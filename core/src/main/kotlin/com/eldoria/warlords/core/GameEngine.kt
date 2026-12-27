@@ -1,0 +1,945 @@
+package com.eldoria.warlords.core
+
+import kotlinx.serialization.json.Json
+import kotlin.math.max
+import kotlin.random.Random
+
+/**
+ * Die zentrale Spiel-Engine: Erzeugt Partien aus Szenarien, wickelt Heldenbewegung
+ * mit Interaktionen ab, steuert den Tag-/Wochen-Rhythmus, Wirtschaft, Bauen,
+ * Rekrutieren und wertet Schlachten aus. Rein funktional: GameState rein, raus.
+ */
+object GameEngine {
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    const val HIRE_HERO_COST = 2500
+    const val FOG_RADIUS = 6
+    const val BASE_GOLD_INCOME = 500
+
+    // ============================================================
+    //  Neues Spiel
+    // ============================================================
+
+    fun newGame(content: GameContent, scenarioId: String, forcedSeed: Int? = null): GameState {
+        val scenario = content.scenarios[scenarioId]
+            ?: content.scenarios.values.firstOrNull()
+            ?: error("Kein Szenario im Content-Pack")
+        val seed = forcedSeed ?: (scenario.seed.takeIf { it != 0 } ?: Random.nextInt(1, 1_000_000))
+        val rng = Random(seed)
+
+        val w = scenario.mapW
+        val h = scenario.mapH
+
+        // --- Terrain ---
+        val terrain = generateTerrain(w, h, rng)
+
+        // --- Startstädte ---
+        val townPositions = townPositions(w, h, scenario.players.size)
+        val towns = mutableListOf<Town>()
+        val players = mutableListOf<Player>()
+        val heroes = mutableListOf<HeroInstance>()
+        var heroCounter = 0
+
+        scenario.players.forEachIndexed { i, sp ->
+            players.add(
+                Player(
+                    id = i,
+                    name = sp.name.ifEmpty { if (sp.isHuman) "Spieler" else "KI ${i + 1}" },
+                    color = sp.color,
+                    factionId = sp.factionId,
+                    isHuman = sp.isHuman,
+                    resources = sp.startResources.ifEmpty {
+                        mapOf(Resource.GOLD to 2000, Resource.WOOD to 10, Resource.ORE to 10)
+                    }
+                )
+            )
+            val pos = townPositions[i]
+            // Startumgebung freiräumen
+            clearArea(terrain, w, h, pos.first, pos.second, 2)
+            val factionDwellings = content.dwellingsFor(sp.factionId)
+            val startBuildings = mutableListOf<String>()
+            content.buildingsFor(sp.factionId).firstOrNull { it.id.endsWith("_core") }?.let {
+                startBuildings.add(it.id)
+            }
+            factionDwellings.sortedBy { it.id }.firstOrNull()?.let { startBuildings.add(it.id) }
+
+            val town = Town(
+                id = "town$i",
+                name = sp.townName.ifEmpty { "Stadt ${i + 1}" },
+                factionId = sp.factionId,
+                owner = i,
+                x = pos.first,
+                y = pos.second,
+                buildings = startBuildings,
+                available = startBuildings.mapNotNull { bId ->
+                    content.building(bId)?.creatureId?.let { cid ->
+                        cid to (content.creature(cid)?.growth ?: 0)
+                    }
+                }.toMap()
+            )
+            towns.add(town)
+
+            // Start Held
+            val heroDefId = sp.heroDefId
+                ?: content.hireableHeroes(sp.factionId).firstOrNull()?.id
+            if (heroDefId != null) {
+                val def = content.heroDef(heroDefId)!!
+                heroes.add(
+                    heroInstance("h${heroCounter++}", def, i, pos.first, pos.second, town.id, content)
+                )
+            }
+        }
+
+        // --- Straßen ---
+        val roads = BooleanArray(w * h)
+        for (i in 0 until towns.size - 1) {
+            buildRoad(terrain, roads, w, h, towns[i].x, towns[i].y, towns[i + 1].x, towns[i + 1].y)
+        }
+
+        // --- Objekte (gespiegelt für Fairness) ---
+        var objCounter = 0
+        val objects = mutableListOf<MapObject>()
+        val proc = scenario.proc
+
+        fun placeMirrored(type: String, resource: String?, amount: Int, artifactId: String?, guards: List<Stack>, rng: Random) {
+            var tries = 0
+            while (tries < 60) {
+                tries++
+                val x = rng.nextInt(1, w / 2)
+                val y = rng.nextInt(1, h - 1)
+                val mx = w - 1 - x
+                if (!isFreeSpot(state0 = null, terrain, w, h, towns, objects, x, y)) continue
+                if (!isFreeSpot(null, terrain, w, h, towns, objects, mx, y)) continue
+                objects.add(
+                    MapObject(
+                        id = "obj${objCounter++}", type = type, x = x, y = y,
+                        resource = resource, amount = amount, artifactId = artifactId, guards = guards
+                    )
+                )
+                objects.add(
+                    MapObject(
+                        id = "obj${objCounter++}", type = type, x = mx, y = y,
+                        resource = resource, amount = amount, artifactId = null, guards = guards.map { it.copy() }
+                    )
+                )
+                return
+            }
+        }
+
+        repeat(proc.goldMines) { placeMirrored("MINE", "GOLD", 1000, null, emptyList(), rng) }
+        repeat(proc.sawmills) { placeMirrored("MINE", "WOOD", 2, null, emptyList(), rng) }
+        repeat(proc.orePits) { placeMirrored("MINE", "ORE", 2, null, emptyList(), rng) }
+        repeat(proc.crystalMines) { placeMirrored("MINE", "CRYSTAL", 1, null, emptyList(), rng) }
+        repeat(proc.gemMines) { placeMirrored("MINE", "GEMS", 1, null, emptyList(), rng) }
+        repeat(proc.aetherMines) { placeMirrored("MINE", "AETHER", 1, null, emptyList(), rng) }
+
+        repeat(proc.piles) {
+            val res = listOf("GOLD", "WOOD", "ORE", "CRYSTAL", "GEMS").random(rng)
+            val amount = if (res == "GOLD") 600 + rng.nextInt(5) * 100 else 3 + rng.nextInt(4)
+            placeMirrored("PILE", res, amount, null, emptyList(), rng)
+        }
+        repeat(proc.chests) {
+            placeMirrored("CHEST", "GOLD", 500 + rng.nextInt(6) * 100, null, emptyList(), rng)
+        }
+        repeat(proc.artifacts) {
+            val art = content.artifacts.values.randomOrNull(rng) ?: return@repeat
+            placeMirrored("ARTIFACT", null, 0, art.id, emptyList(), rng)
+        }
+        val neutralPool = content.neutralCreatures().ifEmpty { content.creatures.values.filter { it.factionId != "neutral" } }
+        repeat(proc.guards) {
+            // Stärke wächst mit Distanz zu den Startstädten
+            val dist = rng.nextInt(2, (w / 2))
+            val budget = proc.guardPowerBase + dist * proc.guardPowerScale
+            val creature = neutralPool.filter { it.factionId == "neutral" }.randomOrNull(rng) ?: neutralPool.random(rng)
+            val count = max(1, budget / max(1, creatureScore(creature)))
+            val guards = listOf(Stack(creature.id, count))
+            placeMirrored("GUARD", null, 0, null, guards, rng)
+        }
+
+        var state = GameState(
+            packId = content.pack.packId,
+            scenarioId = scenario.id,
+            seed = seed,
+            day = 1,
+            activePlayer = firstHumanOrZero(players),
+            players = players,
+            mapW = w,
+            mapH = h,
+            terrain = terrain.toList(),
+            roads = roads.toList(),
+            objects = objects,
+            towns = towns,
+            heroes = heroes,
+            explored = players.map { emptySet<Int>() },
+            log = listOf("📜 ${scenario.name}: Tag 1 – ${scenario.description}"),
+            heroCounter = heroCounter,
+            objCounter = objCounter
+        )
+
+        // Nebel aufdecken
+        state.towns.forEach { state = revealFog(state, it.owner, it.x, it.y) }
+        state.heroes.forEach { state = revealFog(state, it.owner, it.x, it.y) }
+        return state
+    }
+
+    private fun firstHumanOrZero(players: List<Player>): Int =
+        players.indexOfFirst { it.isHuman }.takeIf { it >= 0 } ?: 0
+
+    private fun heroInstance(
+        id: String, def: HeroDef, owner: Int, x: Int, y: Int, inTownId: String?, content: GameContent
+    ): HeroInstance {
+        val h = HeroInstance(
+            id = id, defId = def.id, name = def.name, factionId = def.factionId, owner = owner,
+            baseAtk = def.attack, baseDef = def.defense, basePow = def.power, baseKnow = def.knowledge,
+            skills = def.startSkills.associateWith { 1 },
+            spells = def.startSpells,
+            army = Army(def.startArmy),
+            x = x, y = y, inTownId = inTownId
+        )
+        val stats = HeroSystem.heroStats(h, content)
+        return h.copy(
+            movementLeft = stats.movement,
+            mana = stats.knowledge * 10
+        )
+    }
+
+    private fun generateTerrain(w: Int, h: Int, rng: Random): Array<String> {
+        val weights = listOf(
+            "grass" to 50, "forest" to 14, "hills" to 10, "sand" to 6,
+            "swamp" to 6, "snow" to 6, "mountain" to 5, "water" to 3
+        )
+        val total = weights.sumOf { it.second }
+        val terrains = Array(w * h) { "" }
+        for (i in terrains.indices) {
+            var r = rng.nextInt(total)
+            for ((t, weight) in weights) {
+                r -= weight
+                if (r < 0) { terrains[i] = t; break }
+            }
+        }
+        // Glätten: Mehrheitsentscheid der Nachbarn
+        repeat(2) {
+            val copy = terrains.copyOf()
+            for (y in 0 until h) for (x in 0 until w) {
+                val counts = HashMap<String, Int>()
+                counts[copy[y * w + x]] = (counts[copy[y * w + x]] ?: 0) + 2
+                HexMath.neighbors(x, y).forEach { (nx, ny) ->
+                    if (nx in 0 until w && ny in 0 until h) {
+                        val t = copy[ny * w + nx]
+                        counts[t] = (counts[t] ?: 0) + 1
+                    }
+                }
+                terrains[y * w + x] = counts.maxByOrNull { it.value }!!.key
+            }
+        }
+        return terrains
+    }
+
+    private fun townPositions(w: Int, h: Int, players: Int): List<Pair<Int, Int>> = when {
+        players <= 2 -> listOf(2 to h / 2, w - 3 to h / 2)
+        players == 3 -> listOf(2 to h / 4, w - 3 to h / 4, w / 2 to h - 3)
+        else -> listOf(2 to 2, w - 3 to 2, 2 to h - 3, w - 3 to h - 3)
+    }
+
+    private fun clearArea(terrain: Array<String>, w: Int, h: Int, cx: Int, cy: Int, radius: Int) {
+        for (y in (cy - radius)..(cy + radius)) for (x in (cx - radius)..(cx + radius)) {
+            if (x in 0 until w && y in 0 until h && HexMath.distance(x, y, cx, cy) <= radius) {
+                terrain[y * w + x] = "grass"
+            }
+        }
+    }
+
+    private fun buildRoad(
+        terrain: Array<String>, roads: BooleanArray, w: Int, h: Int,
+        x1: Int, y1: Int, x2: Int, y2: Int
+    ) {
+        var x = x1
+        var y = y1
+        fun mark() {
+            if (x in 0 until w && y in 0 until h) {
+                if (terrain[y * w + x] == "mountain" || terrain[y * w + x] == "water") {
+                    terrain[y * w + x] = "grass"
+                }
+                roads[y * w + x] = true
+            }
+        }
+        // horizontal, dann vertikal
+        while (x != x2) {
+            mark(); x += if (x2 > x) 1 else -1
+        }
+        while (y != y2) {
+            mark(); y += if (y2 > y) 1 else -1
+        }
+        mark()
+    }
+
+    private fun isFreeSpot(
+        @Suppress("UNUSED_PARAMETER") state0: Any?, terrain: Array<String>, w: Int, h: Int,
+        towns: List<Town>, objects: List<MapObject>, x: Int, y: Int
+    ): Boolean {
+        if (x !in 0 until w || y !in 0 until h) return false
+        val t = terrain[y * w + x]
+        if (t == "mountain" || t == "water") return false
+        if (towns.any { HexMath.distance(it.x, it.y, x, y) < 4 }) return false
+        if (objects.any { it.x == x && it.y == y && !it.taken }) return false
+        return true
+    }
+
+    // ============================================================
+    //  Nebel
+    // ============================================================
+
+    fun revealFog(state: GameState, playerId: Int, cx: Int, cy: Int): GameState {
+        val newTiles = mutableSetOf<Int>()
+        for (y in (cy - FOG_RADIUS)..(cy + FOG_RADIUS)) {
+            for (x in (cx - FOG_RADIUS)..(cx + FOG_RADIUS)) {
+                if (state.inBounds(x, y) && HexMath.distance(x, y, cx, cy) <= FOG_RADIUS) {
+                    newTiles.add(state.idx(x, y))
+                }
+            }
+        }
+        val explored = state.explored.mapIndexed { i, set ->
+            if (i == playerId) set + newTiles else set
+        }
+        return state.copy(explored = explored)
+    }
+
+    fun isExplored(state: GameState, playerId: Int, x: Int, y: Int): Boolean =
+        state.explored.getOrNull(playerId)?.contains(state.idx(x, y)) == true
+
+    // ============================================================
+    //  Bewegung
+    // ============================================================
+
+    /** Für die Hervorhebung: erreichbare Felder mit Kosten. */
+    fun reachableTiles(state: GameState, content: GameContent, heroId: String): Map<Int, Int> {
+        val hero = state.hero(heroId) ?: return emptyMap()
+        return HexMath.reachable(
+            state, content, Hex(hero.x, hero.y), hero.movementLeft
+        ) { x, y -> tileBlockedFor(state, x, y) }
+    }
+
+    fun pathTo(state: GameState, content: GameContent, heroId: String, tx: Int, ty: Int): List<Hex>? {
+        val hero = state.hero(heroId) ?: return null
+        if (hero.inTownId != null && hero.x == tx && hero.y == ty) return null
+        return HexMath.path(
+            state, content, Hex(hero.x, hero.y), Hex(tx, ty)
+        ) { x, y -> tileBlockedFor(state, x, y) }
+    }
+
+    fun pathCost(state: GameState, content: GameContent, heroId: String, path: List<Hex>): Int {
+        val hero = state.hero(heroId) ?: return 0
+        var cost = 0
+        var budget = hero.movementLeft
+        for (hex in path) {
+            val c = HexMath.tileCost(state, content, hex.x, hex.y)
+            if (c < 0 || budget < c) break
+            cost += c
+            budget -= c
+        }
+        return cost
+    }
+
+    /** Tiles, die den Weg blockieren (Helden, Wächter, feindliche Städte). */
+    private fun tileBlockedFor(state: GameState, x: Int, y: Int): Boolean {
+        if (state.heroAt(x, y) != null) return true
+        val obj = state.objectAt(x, y)
+        if (obj != null && obj.type == "GUARD") return true
+        val town = state.townAt(x, y)
+        if (town != null && town.owner != state.activePlayer) return true
+        return false
+    }
+
+    /**
+     * Helden bewegen (HoMM-Stil: so weit wie Bewegungspunkte reichen).
+     * Löst Kämpfe, Aufsammeln, Minen-Eroberung und Stadteintritt aus.
+     */
+    fun moveHero(state: GameState, content: GameContent, heroId: String, tx: Int, ty: Int): GameState {
+        var s = state
+        val hero = s.hero(heroId) ?: return s
+        if (hero.owner != s.activePlayer) return s
+        if (s.battle != null) return s
+        if (hero.movementLeft <= 0) return s
+        if (!s.inBounds(tx, ty)) return s
+
+        val path = pathTo(s, content, heroId, tx, ty) ?: return s
+
+        // Held verlässt seine Stadt
+        var cur = if (hero.inTownId != null) hero.copy(inTownId = null) else hero
+        s = s.copy(heroes = s.heroes.map { if (it.id == heroId) cur else it })
+
+        for (hex in path) {
+            val nextX = hex.x
+            val nextY = hex.y
+
+            // Wächter / feindlicher Held / feindliche Stadt → Kampf vom aktuellen Feld
+            val guard = s.objectAt(nextX, nextY)?.takeIf { it.type == "GUARD" }
+            val enemyHero = s.heroAt(nextX, nextY)?.takeIf { it.owner != s.activePlayer }
+            val enemyTown = s.townAt(nextX, nextY)?.takeIf { it.owner != s.activePlayer }
+            if (guard != null || enemyHero != null || enemyTown != null) {
+                if (cur.army.stacks.none { it.count > 0 }) return s // ohne Armee kein Angriff
+                s = startBattleAt(s, content, heroId, nextX, nextY)
+                return s
+            }
+
+            // Eigene Stadt → einreten
+            val ownTown = s.townAt(nextX, nextY)?.takeIf { it.owner == s.activePlayer }
+            if (ownTown != null) {
+                s = s.copy(
+                    heroes = s.heroes.map { if (it.id == heroId) it.copy(x = nextX, y = nextY, inTownId = ownTown.id) else it }
+                )
+                s = revealFog(s, s.activePlayer, nextX, nextY)
+                return s
+            }
+
+            val cost = HexMath.tileCost(s, content, nextX, nextY)
+            if (cost < 0 || cur.movementLeft < cost) break
+
+            cur = cur.copy(x = nextX, y = nextY, movementLeft = cur.movementLeft - cost)
+            s = s.copy(heroes = s.heroes.map { if (it.id == heroId) cur else it })
+            s = revealFog(s, s.activePlayer, nextX, nextY)
+
+            // Interaktionen
+            s = interact(s, content, heroId, nextX, nextY)
+            if (s.battle != null) return s
+        }
+        return s
+    }
+
+    /** Objekte auf dem aktuellen Feld abarbeiten. */
+    private fun interact(state: GameState, content: GameContent, heroId: String, x: Int, y: Int): GameState {
+        var s = state
+        val obj = s.objectAt(x, y) ?: return s
+        val hero = s.hero(heroId) ?: return s
+        when (obj.type) {
+            "PILE" -> {
+                val res = Resource.valueOf(obj.resource ?: "GOLD")
+                s = s.copy(
+                    players = s.players.map {
+                        if (it.id == hero.owner) it.copy(resources = it.resources.gain(mapOf(res to obj.amount))) else it
+                    },
+                    objects = s.objects.map { if (it.id == obj.id) it.copy(taken = true) else it }
+                )
+                s = appendLog(s, "💰 ${hero.name} findet ${obj.amount} ${resName(res)}.")
+            }
+            "CHEST" -> {
+                val xp = obj.amount / 2 + 200
+                s = s.copy(
+                    players = s.players.map {
+                        if (it.id == hero.owner)
+                            it.copy(resources = it.resources.gain(mapOf(Resource.GOLD to obj.amount))) else it
+                    },
+                    objects = s.objects.map { if (it.id == obj.id) it.copy(taken = true) else it }
+                )
+                s = s.copy(heroes = s.heroes.map {
+                    if (it.id == heroId)
+                        HeroSystem.grantXp(it, xp.toLong(), content, Random(s.seed + s.rngCalls)) else it
+                })
+                s = appendLog(s, "🧰 Truhe: ${obj.amount} Gold und $xp EP für ${hero.name}.")
+            }
+            "ARTIFACT" -> {
+                val artId = obj.artifactId ?: return s
+                s = s.copy(
+                    heroes = s.heroes.map { if (it.id == heroId) it.copy(artifacts = it.artifacts + artId) else it },
+                    objects = s.objects.map { if (it.id == obj.id) it.copy(taken = true) else it }
+                )
+                s = appendLog(s, "💎 ${hero.name} findet: ${content.artifact(artId)?.name ?: artId}!")
+            }
+            "MINE" -> {
+                if (obj.owner != hero.owner) {
+                    s = s.copy(objects = s.objects.map { if (it.id == obj.id) it.copy(owner = hero.owner) else it })
+                    val res = Resource.valueOf(obj.resource ?: "GOLD")
+                    s = appendLog(s, "⛏ ${hero.name} erobert: ${mineName(res)}.")
+                }
+            }
+        }
+        return s
+    }
+
+    fun resName(res: Resource): String = when (res) {
+        Resource.GOLD -> "Gold"; Resource.WOOD -> "Holz"; Resource.ORE -> "Erz"
+        Resource.CRYSTAL -> "Kristall"; Resource.GEMS -> "Edelsteine"; Resource.AETHER -> "Äther"
+    }
+
+    private fun mineName(res: Resource): String = when (res) {
+        Resource.GOLD -> "Goldmine"
+        Resource.WOOD -> "Sägewerk"
+        Resource.ORE -> "Erzgrube"
+        Resource.CRYSTAL -> "Kristallmine"
+        Resource.GEMS -> "Edelsteinmine"
+        Resource.AETHER -> "Ätherquelle"
+    }
+
+    /** Kampf gegen das Ziel auf (x, y) starten. */
+    fun startBattleAt(state: GameState, content: GameContent, attackerHeroId: String, tx: Int, ty: Int): GameState {
+        val attacker = state.hero(attackerHeroId) ?: return state
+
+        val guard = state.objectAt(tx, ty)?.takeIf { it.type == "GUARD" }
+        val enemyHero = state.heroAt(tx, ty)?.takeIf { it.owner != state.activePlayer }
+        val enemyTown = state.townAt(tx, ty)?.takeIf { it.owner != state.activePlayer }
+
+        val battle = when {
+            guard != null -> CombatEngine.startBattle(
+                state, content, attackerHeroId, null, attacker.army,
+                Army(guard.guards), -1, null, "guard:${guard.id}"
+            )
+            enemyHero != null -> CombatEngine.startBattle(
+                state, content, attackerHeroId, enemyHero.id, attacker.army,
+                enemyHero.army, enemyHero.owner, null, "hero:${enemyHero.id}"
+            )
+            enemyTown != null -> {
+                val stationed = state.heroes.firstOrNull {
+                    it.alive && it.inTownId == enemyTown.id && it.owner == enemyTown.owner
+                }
+                val defArmy = if (stationed != null) enemyTown.garrison.addAll(stationed.army) else enemyTown.garrison
+                CombatEngine.startBattle(
+                    state, content, attackerHeroId, stationed?.id, attacker.army,
+                    defArmy, enemyTown.owner, enemyTown.id, "town:${enemyTown.id}"
+                )
+            }
+            else -> return state
+        }
+        return state.copy(battle = battle)
+    }
+
+    // ============================================================
+    //  Tag / Woche
+    // ============================================================
+
+    fun endTurn(state: GameState, content: GameContent): GameState {
+        var s = state
+        if (s.battle != null || s.winner != null) return s
+
+        var next = s.activePlayer + 1
+        if (next >= s.players.size) {
+            next = 0
+            s = newDay(s, content)
+        }
+        s = s.copy(activePlayer = next)
+        s = checkEliminations(s)
+
+        // KI-Tage abarbeiten, bis ein Mensch wieder am Zug ist
+        var guard = 0
+        while (s.winner == null && guard++ < 500) {
+            val p = s.players[s.activePlayer]
+            if (p.isHuman && s.activePlayer !in s.eliminated) break
+            if (s.activePlayer !in s.eliminated && !p.isHuman) {
+                s = AiPlayer.aiDay(s, content, s.activePlayer)
+            }
+            var n2 = s.activePlayer + 1
+            if (n2 >= s.players.size) {
+                n2 = 0
+                s = newDay(s, content)
+            }
+            s = s.copy(activePlayer = n2)
+            s = checkEliminations(s)
+        }
+        return s
+    }
+
+    private fun newDay(state: GameState, content: GameContent): GameState {
+        var s = state.copy(day = state.day + 1)
+
+        // Einkommen
+        s.players.forEach { p ->
+            if (s.isAlive(p.id)) {
+                var income = mapOf(Resource.GOLD to BASE_GOLD_INCOME)
+                s.townsOf(p.id).forEach { town ->
+                    town.buildings.forEach { bId ->
+                        val effects = content.building(bId)?.effects ?: return@forEach
+                        effects.forEach { (code, v) ->
+                            val res = when (code) {
+                                "income_gold" -> Resource.GOLD
+                                "income_wood" -> Resource.WOOD
+                                "income_ore" -> Resource.ORE
+                                "income_crystal" -> Resource.CRYSTAL
+                                "income_gems" -> Resource.GEMS
+                                "income_aether" -> Resource.AETHER
+                                else -> null
+                            }
+                            if (res != null) income = income.gain(mapOf(res to v))
+                        }
+                    }
+                }
+                s.objects.filter { it.type == "MINE" && it.owner == p.id && !it.taken }.forEach { mine ->
+                    val res = Resource.valueOf(mine.resource ?: "GOLD")
+                    income = income.gain(mapOf(res to mine.amount))
+                }
+                s.heroesOf(p.id).forEach { hero ->
+                    val stats = HeroSystem.heroStats(hero, content)
+                    if (stats.goldDay > 0) income = income.gain(mapOf(Resource.GOLD to stats.goldDay))
+                }
+                s = s.copy(
+                    players = s.players.map {
+                        if (it.id == p.id) it.copy(resources = it.resources.gain(income)) else it
+                    }
+                )
+            }
+        }
+
+        // Helden: Bewegung & Mana auffrischen, Magiergilde lehrt Zauber
+        s = s.copy(heroes = s.heroes.map { hero ->
+            if (!hero.alive) hero
+            else {
+                val stats = HeroSystem.heroStats(hero, content)
+                var h = hero.copy(movementLeft = stats.movement, mana = stats.knowledge * 10)
+                val town = h.inTownId?.let { s.town(it) }
+                if (town != null && town.owner == h.owner) {
+                    val guildLevel = town.buildings.maxOfOrNull { bId ->
+                        content.building(bId)?.effects?.get("spells") ?: 0
+                    } ?: 0
+                    if (guildLevel > 0) {
+                        val known = content.spells.values.filter { it.level <= guildLevel && it.level <= 2 }
+                            .map { it.id }.filter { it !in h.spells }
+                        if (known.isNotEmpty()) h = h.copy(spells = h.spells + known.take(2))
+                    }
+                }
+                h
+            }
+        })
+
+        // Städte: Bau-Flag zurücksetzen
+        s = s.copy(towns = s.towns.map { it.copy(builtToday = false) })
+
+        // Wochenwachstum
+        if (s.day > 1 && (s.day - 1) % 7 == 0) {
+            s = weeklyGrowth(s, content)
+            s = appendLog(s, "📅 Woche ${(s.day - 1) / 7 + 1}: ${content.text("week_of_growth")}")
+        }
+
+        s = appendLog(s, "— Tag ${s.day} —")
+        return s
+    }
+
+    private fun weeklyGrowth(state: GameState, content: GameContent): GameState {
+        val towns = state.towns.map { town ->
+            var available = town.available
+            val growthPct = town.buildings.sumOf { bId ->
+                content.building(bId)?.effects?.get("growth_pct") ?: 0
+            }
+            town.buildings.forEach { bId ->
+                val b = content.building(bId) ?: return@forEach
+                val cid = b.creatureId ?: return@forEach
+                val creature = content.creature(cid) ?: return@forEach
+                val base = (creature.growth * (100 + growthPct) / 100).coerceAtLeast(1)
+                available = available + (cid to ((available[cid] ?: 0) + base))
+            }
+            town.copy(available = available)
+        }
+        return state.copy(towns = towns)
+    }
+
+    fun checkEliminations(state: GameState): GameState {
+        var s = state
+        val aliveNow = (0 until s.players.size).filter { s.townsOf(it).isNotEmpty() || s.heroesOf(it).isNotEmpty() }
+        val newEliminated = s.eliminated + (0 until s.players.size).filter { it !in aliveNow && it !in s.eliminated }
+        if (newEliminated.size > s.eliminated.size) {
+            s = s.copy(eliminated = newEliminated)
+            s = appendLog(s, "☠ ${contentTextFall()}")
+        }
+        val alive = (0 until s.players.size).filter { it !in s.eliminated }
+        if (alive.size <= 1 && s.winner == null) {
+            s = s.copy(winner = alive.firstOrNull() ?: 0)
+        }
+        // Alle Menschen tot → Partie für den Menschen verloren
+        val humans = (0 until s.players.size).filter { s.players[it].isHuman }
+        if (humans.isNotEmpty() && humans.all { it in s.eliminated } && s.winner == null) {
+            s = s.copy(winner = alive.firstOrNull() ?: 0)
+        }
+        return s
+    }
+
+    private fun contentTextFall(): String = "Ein Herrscher wurde ausgelöscht!"
+
+    // ============================================================
+    //  Stadt: Bauen & Rekrutieren
+    // ============================================================
+
+    fun canBuild(state: GameState, content: GameContent, townId: String, buildingId: String): Boolean {
+        val town = state.town(townId) ?: return false
+        if (town.owner != state.activePlayer) return false
+        if (town.builtToday) return false
+        if (buildingId in town.buildings) return false
+        val def = content.building(buildingId) ?: return false
+        if (def.factionId != null && def.factionId != town.factionId) return false
+        if (def.requires.any { it !in town.buildings }) return false
+        return state.player(town.owner).resources.affords(def.cost)
+    }
+
+    fun build(state: GameState, content: GameContent, townId: String, buildingId: String): GameState {
+        if (!canBuild(state, content, townId, buildingId)) return state
+        val town = state.town(townId)!!
+        val def = content.building(buildingId)!!
+        var s = state.copy(
+            players = state.players.map {
+                if (it.id == town.owner) it.copy(resources = it.resources.pay(def.cost)) else it
+            },
+            towns = state.towns.map {
+                if (it.id == townId) it.copy(
+                    buildings = it.buildings + buildingId,
+                    builtToday = true,
+                    available = def.creatureId?.let { cid ->
+                        it.available + (cid to ((it.available[cid] ?: 0) + (content.creature(cid)?.growth ?: 0)))
+                    } ?: it.available
+                ) else it
+            }
+        )
+        s = appendLog(s, "🏗 ${town.name}: ${def.name} errichtet.")
+        return s
+    }
+
+    fun hireCreatures(state: GameState, content: GameContent, townId: String, creatureId: String, count: Int): GameState {
+        var s = state
+        val town = s.town(townId) ?: return s
+        if (town.owner != s.activePlayer || count <= 0) return s
+        val dwelling = town.buildings.firstOrNull { bId ->
+            content.building(bId)?.creatureId == creatureId
+        } ?: return s
+        val creature = content.creature(creatureId) ?: return s
+        val available = town.available[creatureId] ?: 0
+        val n = count.coerceAtMost(available)
+        if (n <= 0) return s
+
+        var totalCost = emptyMap<Resource, Int>()
+        repeat(n) { totalCost = totalCost.gain(creature.cost) }
+        if (!s.player(town.owner).resources.affords(totalCost)) return s
+
+        s = s.copy(players = s.players.map {
+            if (it.id == town.owner) it.copy(resources = it.resources.pay(totalCost)) else it
+        })
+        s = s.copy(towns = s.towns.map {
+            if (it.id == townId) it.copy(available = it.available + (creatureId to (available - n))) else it
+        })
+
+        val stack = Stack(creatureId, n)
+        val stationed = s.heroes.firstOrNull { it.alive && it.inTownId == townId && it.owner == town.owner }
+        s = if (stationed != null) {
+            s.copy(heroes = s.heroes.map { if (it.id == stationed.id) it.copy(army = it.army.add(stack)) else it })
+        } else {
+            s.copy(towns = s.towns.map { if (it.id == townId) it.copy(garrison = it.garrison.add(stack)) else it })
+        }
+        s = appendLog(s, "⚔ ${creature.name} ×$n rekrutiert (${town.name}).")
+        return s
+    }
+
+    fun heroLimitFor(state: GameState, playerId: Int, content: GameContent): Int {
+        val taverns = state.townsOf(playerId).count { t ->
+            t.buildings.any { bId -> content.building(bId)?.effects?.containsKey("hero_limit") == true }
+        }
+        return (2 + 2 * taverns).coerceAtMost(5)
+    }
+
+    fun hireableHeroDefs(state: GameState, townId: String, content: GameContent): List<HeroDef> {
+        val town = state.town(townId) ?: return emptyList()
+        val already = state.heroes.map { it.defId }.toSet()
+        return content.hireableHeroes(town.factionId).filter { it.id !in already }
+    }
+
+    fun hireHero(state: GameState, content: GameContent, townId: String, heroDefId: String): GameState {
+        var s = state
+        val town = s.town(townId) ?: return s
+        if (town.owner != s.activePlayer) return s
+        val def = content.heroDef(heroDefId) ?: return s
+        val playerId = town.owner
+        if (s.heroesOf(playerId).size >= heroLimitFor(s, playerId, content)) return s
+        if (!s.player(playerId).resources.affords(mapOf(Resource.GOLD to HIRE_HERO_COST))) return s
+        if (s.heroes.any { it.defId == heroDefId && it.owner == playerId && it.alive }) return s
+
+        s = s.copy(players = s.players.map {
+            if (it.id == playerId) it.copy(resources = it.resources.pay(mapOf(Resource.GOLD to HIRE_HERO_COST))) else it
+        })
+        val instance = heroInstance(
+            "h${s.heroCounter}", def, playerId, town.x, town.y, town.id, content
+        )
+        s = s.copy(
+            heroes = s.heroes + instance,
+            heroCounter = s.heroCounter + 1
+        )
+        s = appendLog(s, "🤝 ${def.name} tritt in Eure Dienste (${town.name}).")
+        return s
+    }
+
+    /** Stack zwischen Held und Stadt-Garnison verschieben. */
+    fun transferStack(
+        state: GameState, content: GameContent,
+        fromHero: String?, fromTown: String?, stackIndex: Int,
+        toHero: String?, toTown: String?
+    ): GameState {
+        var s = state
+        val heroSrc = fromHero?.let { s.hero(it) }
+        val townSrc = fromTown?.let { s.town(it) }
+        val stack = when {
+            heroSrc != null -> heroSrc.army.stacks.getOrNull(stackIndex)
+            townSrc != null -> townSrc.garrison.stacks.getOrNull(stackIndex)
+            else -> null
+        } ?: return s
+        if (stack.count <= 0) return s
+
+        val heroDst = toHero?.let { s.hero(it) }
+        val townDst = toTown?.let { s.town(it) }
+
+        if (heroDst != null) {
+            if (heroDst.army.stacks.size >= Army.MAX_STACKS &&
+                heroDst.army.stacks.none { it.creatureId == stack.creatureId }
+            ) return s
+            s = s.copy(
+                heroes = s.heroes.map {
+                    when (it.id) {
+                        heroSrc?.id -> it.copy(army = it.army.replaceAt(stackIndex, Stack(stack.creatureId, 0)))
+                        heroDst.id -> it.copy(army = it.army.add(stack))
+                        else -> it
+                    }
+                },
+                towns = if (townSrc != null) s.towns.map {
+                    if (it.id == townSrc.id) it.copy(garrison = it.garrison.replaceAt(stackIndex, Stack(stack.creatureId, 0))) else it
+                } else s.towns
+            )
+        } else if (townDst != null) {
+            if (townDst.garrison.stacks.size >= Army.MAX_STACKS &&
+                townDst.garrison.stacks.none { it.creatureId == stack.creatureId }
+            ) return s
+            s = s.copy(
+                towns = s.towns.map {
+                    when (it.id) {
+                        townSrc?.id -> it.copy(garrison = it.garrison.replaceAt(stackIndex, Stack(stack.creatureId, 0)))
+                        townDst.id -> it.copy(garrison = it.garrison.add(stack))
+                        else -> it
+                    }
+                },
+                heroes = if (heroSrc != null) s.heroes.map {
+                    if (it.id == heroSrc.id) it.copy(army = it.army.replaceAt(stackIndex, Stack(stack.creatureId, 0))) else it
+                } else s.heroes
+            )
+        }
+        return s
+    }
+
+    // ============================================================
+    //  Level-Up
+    // ============================================================
+
+    fun chooseLevelUp(state: GameState, content: GameContent, heroId: String, skillId: String): GameState {
+        val hero = state.hero(heroId) ?: return state
+        if (hero.pendingLevelUps <= 0) return state
+        val updated = HeroSystem.chooseLevelUp(hero, skillId, content, Random(state.seed + state.rngCalls + hero.level))
+        return appendLog(
+            state.copy(heroes = state.heroes.map { if (it.id == heroId) updated else it }),
+            "⬆ ${hero.name} erlernt ${content.skill(skillId)?.name ?: skillId}."
+        )
+    }
+
+    // ============================================================
+    //  Schlachtauswertung
+    // ============================================================
+
+    fun resolveFinishedBattle(state: GameState, content: GameContent): GameState {
+        val b = state.battle ?: return state
+        if (!b.finished) return state
+        var s = state
+        val winnerSide = b.winner ?: 0
+        val loserSide = 1 - winnerSide
+        val xp = b.initialXp.getOrNull(loserSide) ?: 0
+
+        val atkHeroId = b.attackerHeroId
+        val defHeroId = b.defenderHeroId
+        val atkSurvivors = CombatEngine.survivingArmy(b, 0)
+        val defSurvivors = CombatEngine.survivingArmy(b, 1)
+
+        var heroes = s.heroes
+        var towns = s.towns
+        var objects = s.objects
+        var msg = ""
+
+        when (b.source.substringBefore(':')) {
+            "guard" -> {
+                val objId = b.source.substringAfter(':')
+                if (winnerSide == 0) {
+                    objects = objects.map { if (it.id == objId) it.copy(taken = true) else it }
+                    msg = "🏅 Wächter besiegt!"
+                } else {
+                    msg = "💔 Der Angriff auf die Wächter scheiterte."
+                }
+                if (atkHeroId != null) {
+                    heroes = heroes.map { if (it.id == atkHeroId) it.copy(army = atkSurvivors) else it }
+                }
+            }
+            "hero" -> {
+                val defId = b.source.substringAfter(':')
+                if (winnerSide == 0) {
+                    heroes = heroes.map {
+                        when (it.id) {
+                            atkHeroId -> it.copy(army = atkSurvivors)
+                            defId -> it.copy(alive = false)
+                            else -> it
+                        }
+                    }
+                    msg = "🏅 ${s.hero(atkHeroId ?: "")?.name ?: "Der Held"} besiegt ${s.hero(defId)?.name ?: "den Gegner"}!"
+                } else {
+                    heroes = heroes.map {
+                        when (it.id) {
+                            atkHeroId -> it.copy(alive = false)
+                            defId -> it.copy(army = defSurvivors)
+                            else -> it
+                        }
+                    }
+                    msg = "💔 ${s.hero(atkHeroId ?: "")?.name ?: "Der Held"} unterliegt ${s.hero(defId)?.name ?: "dem Gegner"}."
+                }
+            }
+            "town" -> {
+                val townId = b.source.substringAfter(':')
+                if (winnerSide == 0) {
+                    towns = towns.map {
+                        if (it.id == townId) it.copy(owner = b.attackerPlayer, garrison = Army(), available = emptyMap()) else it
+                    }
+                    heroes = heroes.map {
+                        when {
+                            it.id == atkHeroId -> it.copy(army = atkSurvivors)
+                            it.inTownId == townId && it.owner == b.defenderPlayer -> it.copy(alive = false)
+                            else -> it
+                        }
+                    }
+                    msg = "🏰 ${s.town(townId)?.name ?: "Die Stadt"} wurde erobert!"
+                } else {
+                    towns = towns.map { if (it.id == townId) it.copy(garrison = defSurvivors) else it }
+                    heroes = heroes.map {
+                        if (it.id == atkHeroId) it.copy(alive = false, army = Army()) else it
+                    }
+                    msg = "💔 Der Angriff auf ${s.town(townId)?.name ?: "die Stadt"} wurde abgeschlagen!"
+                }
+            }
+        }
+
+        // XP an den Sieger
+        if (xp > 0) {
+            val winnerHeroId = if (winnerSide == 0) atkHeroId else defHeroId
+            if (winnerHeroId != null) {
+                heroes = heroes.map {
+                    if (it.id == winnerHeroId)
+                        HeroSystem.grantXp(it, xp.toLong(), content, Random(s.seed + s.rngCalls + 7)) else it
+                }
+            }
+        }
+
+        // Helden ohne Armere sterben
+        heroes = heroes.map {
+            if (it.alive && it.army.stacks.none { st -> st.count > 0 }) it.copy(alive = false) else it
+        }
+
+        s = s.copy(heroes = heroes, towns = towns, objects = objects, battle = null)
+        s = appendLog(s, msg)
+        s = checkEliminations(s)
+        return s
+    }
+
+    // ============================================================
+    //  Speichern / Laden
+    // ============================================================
+
+    fun save(state: GameState): String = json.encodeToString(GameState.serializer(), state)
+
+    fun load(raw: String): GameState = json.decodeFromString(GameState.serializer(), raw)
+
+    fun appendLog(state: GameState, msg: String): GameState =
+        state.copy(log = (state.log + msg).takeLast(120))
+}

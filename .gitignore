@@ -1,0 +1,12 @@
+# Build-Artefakte
+build/
+.gradle/
+local.properties
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+
+# Kotlin / Logs
+*.log
