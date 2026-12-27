@@ -193,18 +193,48 @@ fun WinnerDialog(vm: GameViewModel) {
     val s = vm.state ?: return
     val winner = s.winner ?: return
     val humanWon = s.players[winner].isHuman
+    val outcome = vm.campaignOutcome
+
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(if (humanWon) "🏆 Sieg!" else "💀 Niederlage") },
-        text = {
+        title = {
             Text(
-                if (humanWon) "${s.players[winner].name} beherrscht Eldoria!"
-                else "${s.players[winner].name} triumphiert. Eldoria fällt …",
-                color = Color(0xFFe8dcc0)
+                when {
+                    humanWon && outcome?.finished == true -> "🏆 Kampagne vollendet!"
+                    humanWon -> "🏆 Sieg!"
+                    else -> "💀 Niederlage"
+                }
             )
         },
+        text = {
+            Column {
+                Text(
+                    if (humanWon) "${s.players[winner].name} triumphiert!" else "${s.players[winner].name} triumphiert. Eldoria fällt …",
+                    color = Color(0xFFe8dcc0)
+                )
+                if (humanWon && outcome != null && outcome.outro.isNotBlank()) {
+                    Text(
+                        outcome.outro,
+                        color = Color(0xFFc9a34a),
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        },
         confirmButton = {
-            TextButton(onClick = { vm.quitToTitle() }) { Text("Neue Partie") }
+            if (humanWon && outcome != null && !outcome.finished) {
+                TextButton(onClick = { vm.nextCampaignMission() }) {
+                    Text("▶ Mission ${outcome.nextMission + 1} starten")
+                }
+            } else {
+                TextButton(onClick = { vm.quitToTitle() }) { Text("Zum Titelbild") }
+            }
+        },
+        dismissButton = {
+            if (humanWon && outcome != null && !outcome.finished) {
+                TextButton(onClick = { vm.quitToTitle() }) { Text("Später") }
+            }
         }
     )
 }

@@ -190,6 +190,41 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                 }
             }
 
+            // ---------- Marktplatz ----------
+            if (town.buildings.contains("gen_market")) {
+                item { SectionTitle("⚖️ Marktplatz (Gold ⇄ Rohstoffe)") }
+                items(
+                    listOf(Resource.WOOD, Resource.ORE, Resource.CRYSTAL, Resource.GEMS, Resource.AETHER),
+                    key = { "res_" + it.name }
+                ) { res ->
+                    val have = player.resources[res] ?: 0
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF241c13))
+                            .padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("${resourceEmoji(res)} ${have}", fontSize = 16.sp, color = Color(0xFFe8dcc0))
+                        Text(
+                            "  ${GameEngine.resName(res)}",
+                            color = Color(0xFFcbbfa5), fontSize = 12.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            RecruitButton("Verkauf 1 (+${GameEngine.sellValue(res)})", have > 0) {
+                                vm.sellResources(town.id, res, 1)
+                            }
+                            RecruitButton("Kauf 1 (−${GameEngine.buyPrice(res)})", true) {
+                                vm.buyResources(town.id, res, 1)
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---------- Garnison / Armee des Helden ----------
             item { SectionTitle("🏇 Armee & Garnison") }
             item {

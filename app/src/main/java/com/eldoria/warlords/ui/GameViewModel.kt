@@ -1,25 +1,30 @@
 package com.eldoria.warlords.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import com.eldoria.warlords.core.Army
+import com.eldoria.warlords.core.CampaignSystem
 import com.eldoria.warlords.core.CombatEngine
+import com.eldoria.warlords.core.ContentPacks
 import com.eldoria.warlords.core.GameContent
 import com.eldoria.warlords.core.GameEngine
 import com.eldoria.warlords.core.GameState
 import com.eldoria.warlords.core.HeroSystem
+import com.eldoria.warlords.core.Resource
 import java.io.File
 
 /**
  * Brücke zwischen Engine (reines Kotlin) und Compose-UI.
- * Hält den GameState, den ausgewählten Helden und das aktuelle Overlay.
+ * Hält den GameState, den Content-Pack (importierbar), Kampagnen-Fortschritt
+ * und das aktuelle Overlay.
  */
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
-    val content: GameContent = GameContent.default()
+    var content by mutableStateOf(loadContent())
+        private set
 
     var state by mutableStateOf<GameState?>(null)
         private set
@@ -31,6 +36,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Nachricht nach beendeter Schlacht (vor der Auswertung). */
     var battleResultMsg by mutableStateOf<String?>(null)
 
+    /** Info nach gewonnenem Szenario, wenn eine Kampagne läuft. */
+    var campaignOutcome by mutableStateOf<CampaignSystem.CampaignOutcome?>(null)
+
     sealed interface Overlay {
         data object None : Overlay
         data class Town(val townId: String) : Overlay
@@ -41,7 +49,58 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val saveFile: File
         get() = File(getApplication<Application>().filesDir, "eldoria_save.json")
 
-    fun hasSave(): Boolean = saveFile.exists()
+    private val contentFile: File
+        get() = File(getApplication<Application>().filesDir, "content-pack.json")
+
+    private fun campaignFile(id: String): File =
+        File(getApplication<Application>().filesDir, "campaign_$id.json")
+
+    // ------------------------------------------------------------
+    //  Content-Pack
+    // ------------------------------------------------------------
+
+    private fun loadContent(): GameContent {
+        val ctx = getApplication<Application>()
+        val file = File(ctx.filesDir, "content-pack.json")
+        if (file.exists()) {
+            runCatching {
+                val overlay = GameContent.fromJson(file.readText())
+                val merged = ContentPacks.merge(GameContent.default().pack, overlay.pack)
+                return GameContent(merged)
+            }
+        }
+        return GameContent.default()
+    }
+
+    /** Importiert einen Content-Pack (JSON) per SAF-Uri und startet neu. */
+    fun importContentPack(uri: Uri): String? {
+        return runCatching {
+            val ctx = getApplication<Application>()
+            ctx.contentResolver.openInputStream(uri)?.use { input ->
+                contentFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            val raw = contentFile.readText()
+            val pack = GameContent.fromJson(raw) // Validierung
+            content = GameContent(ContentPacks.merge(GameContent.default().pack, pack.pack))
+            state = null
+            overlay = Overlay.None
+            battleResultMsg = null
+            campaignOutcome = null
+            pack.pack.name.ifEmpty { pack.pack.packId }
+        }.getOrElse {
+            contentFile.delete()
+            "Import fehlgeschlagen: ${it.message}"
+        }
+    }
+
+    fun resetContentPack() {
+        contentFile.delete()
+        content = GameContent.default()
+        state = null
+        overlay = Overlay.None
+    }
+
+    fun hasCustomPack(): Boolean = contentFile.exists()
 
     // ------------------------------------------------------------
     //  Partie starten / laden
@@ -53,13 +112,65 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         selectedHeroId = s.heroes.firstOrNull { it.owner == s.activePlayer }?.id
         overlay = Overlay.None
         battleResultMsg = null
+        campaignOutcome = null
         persist()
     }
+
+    // ------------------------------------------------------------
+    //  Kampagnen
+    // ------------------------------------------------------------
+
+    fun campaignProgress(campaignId: String): CampaignSystem.CampaignProgress? {
+        val f = campaignFile(campaignId)
+        if (!f.exists()) return null
+        return runCatching { CampaignSystem.progressFromJson(f.readText()) }.getOrNull()
+    }
+
+    fun startCampaignMission(campaignId: String, missionIndex: Int? = null): Boolean {
+        val progress = campaignProgress(campaignId)
+        val idx = missionIndex ?: progress?.mission ?: 0
+        val carry = progress?.heroes ?: emptyList()
+        val s = CampaignSystem.startMission(content, campaignId, idx, carry) ?: return false
+        state = s
+        selectedHeroId = s.heroes.firstOrNull { it.owner == s.activePlayer }?.id
+        overlay = Overlay.None
+        battleResultMsg = null
+        campaignOutcome = null
+        persist()
+        return true
+    }
+
+    private fun saveCampaignProgress(p: CampaignSystem.CampaignProgress) {
+        runCatching { campaignFile(p.campaignId).writeText(CampaignSystem.progressToJson(p)) }
+    }
+
+    /** Nach Sieg: Kampagnen-Fortschritt extrahieren und speichern. */
+    fun handleCampaignOutcome() {
+        val s = state ?: return
+        if (s.winner == null || campaignOutcome != null) return
+        val progress = CampaignSystem.extractProgress(s, content) ?: return
+        saveCampaignProgress(progress)
+        campaignOutcome = CampaignSystem.CampaignOutcome(
+            campaignId = progress.campaignId,
+            nextMission = progress.mission,
+            finished = progress.finished,
+            outro = CampaignSystem.outroText(content, progress.campaignId, s.campaignMission)
+        )
+    }
+
+    fun nextCampaignMission() {
+        val outcome = campaignOutcome ?: return
+        campaignOutcome = null
+        startCampaignMission(outcome.campaignId, outcome.nextMission)
+    }
+
+    fun hasSave(): Boolean = saveFile.exists()
 
     fun quitToTitle() {
         state = null
         overlay = Overlay.None
         battleResultMsg = null
+        campaignOutcome = null
     }
 
     fun loadGame() {
@@ -101,11 +212,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = state ?: return
         if (s.battle != null || s.winner != null) return
         var next = GameEngine.endTurn(s, content)
-        // Auswahl auffrischen
         next.heroes.firstOrNull { it.owner == next.activePlayer && it.alive && it.army.isNotEmpty }?.let {
             selectedHeroId = it.id
         }
         state = next
+        if (next.winner != null) handleCampaignOutcome()
         persist()
     }
 
@@ -136,6 +247,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val s = state ?: return
         state = GameEngine.transferStack(s, content, fromHero, fromTown, stackIndex, toHero, toTown)
+        persist()
+    }
+
+    fun sellResources(townId: String, res: Resource, count: Int) {
+        val s = state ?: return
+        state = GameEngine.sellResources(s, content, townId, res, count)
+        persist()
+    }
+
+    fun buyResources(townId: String, res: Resource, count: Int) {
+        val s = state ?: return
+        state = GameEngine.buyResources(s, content, townId, res, count)
         persist()
     }
 
@@ -207,6 +330,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (s.battle?.finished == true) {
             state = GameEngine.resolveFinishedBattle(s, content)
             battleResultMsg = null
+            if (state?.winner != null) handleCampaignOutcome()
             persist()
         } else {
             battleResultMsg = null

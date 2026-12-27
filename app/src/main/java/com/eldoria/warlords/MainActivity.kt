@@ -31,6 +31,12 @@ class MainActivity : ComponentActivity() {
 fun EldoriaApp(vm: GameViewModel = viewModel()) {
     val state = vm.state
 
+    // Kampagnen-Fortschritt sicherstellen, sobald ein Sieger feststeht
+    val winnerId = state?.winner
+    androidx.compose.runtime.LaunchedEffect(winnerId) {
+        if (winnerId != null) vm.handleCampaignOutcome()
+    }
+
     when {
         state == null -> TitleScreen(vm)
         // aktive Schlacht → Schlachtfeld zeigen

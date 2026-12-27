@@ -13,9 +13,13 @@ Rundenbasiertes Fantasy-Strategiespiel für Android nach dem Gameplay-Konzept vo
 | **Wirtschaft** | 6 Ressourcen, Tageseinkommen aus Städten/Minen/Skills, Wochenzuwachs |
 | **Städte** | 1 Gebäude/Tag, Gebäudebaum mit Voraussetzungen, Behausungen T1–T5, Garnison, Tavernen-Helden |
 | **Helden** | 4 Attribute, Level-Ups mit Skill-Wahl, 8 Skills, 10 Artefakte, Zauber & Mana |
-| **Taktikschlacht** | Hexfeld 11×9, Initiative-Reihenfolge, Vergeltung, Moral/Glück, Warten/Verteidigen, Heldenzauber, **Autorechner** |
+| **Taktikschlacht** | Hexfeld 11×9, Initiative-Reihenfolge, Vergeltung, Moral/Glück, Warten/Verteidigen, Heldenzauber, **Autorechner**, Kampfkraft-Vergleich |
 | **KI-Spieler** | baut, kauft, erober, greift bei Übermacht an, verteidigt Städte |
-| **Persistenz** | Auto-Save als JSON (identisch zum Content-Format) |
+| **Content-Packs** | JSON-Import direkt in der App (Dateiauswahl) + automatische Zusammenführung mit dem Basis-Pack |
+| **Kampagnen** | Missionsfolgen mit Intro/Outro und **Held-Übernahme** (Level, XP, Skills, Artefakte, Armee) |
+| **Marktplatz** | Gold ⇄ Rohstoffe handeln (benötigt Marktplatz-Gebäude) |
+| **Szenarien** | 2 Karten: „Erste Funken“ (2 Spieler) und „Aschenmarsch“ (3 Spieler) |
+| **Persistenz** | Auto-Save als JSON (identisch zum Content-Format) + Kampagnen-Fortschritt |
 
 ## Architektur
 
@@ -51,7 +55,6 @@ Gradle 9.3.1 (gecached) + AGP 9.1.1 + Kotlin 2.4.21.
 
 ## Nächste Schritte
 
-1. Content-KI mit `CONTENT_PROMPT.md` losschicken → `content-pack.json`
-2. `GameContent.fromJson(...)` statt `default()` laden (Loader existiert)
-3. Kampagnen-Spielstand (Held-Übernahme zwischen Missionen)
-4. Belagerungen (Stadt-Mauern), Held-Flucht, Marktplatz-Handel
+1. Content-KI mit `CONTENT_PROMPT.md` losschicken → JSON → **direkt in der App importieren** (📥 Button auf dem Titelbildschirm, keine Neuinstallation!)
+2. Belagerungen (Stadt-Mauern), Held-Flucht
+3. Multiplayer (Hotseat) und weitere Kampagnen-Mechaniken (Zwischenmissionen, Bonusziele)

@@ -21,7 +21,7 @@ object GameEngine {
     //  Neues Spiel
     // ============================================================
 
-    fun newGame(content: GameContent, scenarioId: String, forcedSeed: Int? = null): GameState {
+    fun newGame(content: GameContent, scenarioId: String, forcedSeed: Int? = null, campaignId: String? = null, campaignMission: Int = -1): GameState {
         val scenario = content.scenarios[scenarioId]
             ?: content.scenarios.values.firstOrNull()
             ?: error("Kein Szenario im Content-Pack")
@@ -174,7 +174,9 @@ object GameEngine {
             explored = players.map { emptySet<Int>() },
             log = listOf("📜 ${scenario.name}: Tag 1 – ${scenario.description}"),
             heroCounter = heroCounter,
-            objCounter = objCounter
+            objCounter = objCounter,
+            campaignId = campaignId,
+            campaignMission = campaignMission
         )
 
         // Nebel aufdecken
@@ -812,6 +814,66 @@ object GameEngine {
                 } else s.heroes
             )
         }
+        return s
+    }
+
+    // ============================================================
+    //  Marktplatz (Handel)
+    // ============================================================
+
+    /** Verkaufswert pro Einheit (in Gold). */
+    fun sellValue(res: Resource): Int = when (res) {
+        Resource.GOLD -> 1
+        Resource.WOOD, Resource.ORE -> 125
+        Resource.CRYSTAL, Resource.GEMS, Resource.AETHER -> 250
+    }
+
+    /** Kaufpreis pro Einheit (in Gold). */
+    fun buyPrice(res: Resource): Int = when (res) {
+        Resource.GOLD -> 1
+        Resource.WOOD, Resource.ORE -> 250
+        Resource.CRYSTAL, Resource.GEMS, Resource.AETHER -> 500
+    }
+
+    private fun hasMarket(state: GameState, content: GameContent, townId: String): Boolean {
+        val town = state.town(townId) ?: return false
+        return town.owner == state.activePlayer &&
+            town.buildings.any { it == "gen_market" }
+    }
+
+    /** Ressourcen verkaufen → Gold erhalten. */
+    fun sellResources(state: GameState, content: GameContent, townId: String, res: Resource, count: Int): GameState {
+        var s = state
+        if (res == Resource.GOLD || count <= 0) return s
+        if (!hasMarket(s, content, townId)) return s
+        val playerId = s.activePlayer
+        val have = s.player(playerId).resources[res] ?: 0
+        val n = count.coerceAtMost(have)
+        if (n <= 0) return s
+        val gold = sellValue(res) * n
+        s = s.copy(players = s.players.map {
+            if (it.id == playerId) {
+                it.copy(resources = it.resources.gain(mapOf(res to -n, Resource.GOLD to gold)))
+            } else it
+        })
+        s = appendLog(s, "⚖️ Markt: $n ${resName(res)} verkauft für $gold Gold.")
+        return s
+    }
+
+    /** Ressourcen mit Gold kaufen. */
+    fun buyResources(state: GameState, content: GameContent, townId: String, res: Resource, count: Int): GameState {
+        var s = state
+        if (res == Resource.GOLD || count <= 0) return s
+        if (!hasMarket(s, content, townId)) return s
+        val playerId = s.activePlayer
+        val cost = buyPrice(res) * count
+        if ((s.player(playerId).resources[Resource.GOLD] ?: 0) < cost) return s
+        s = s.copy(players = s.players.map {
+            if (it.id == playerId) {
+                it.copy(resources = it.resources.gain(mapOf(res to count, Resource.GOLD to -cost)))
+            } else it
+        })
+        s = appendLog(s, "⚖️ Markt: $count ${resName(res)} gekauft für $cost Gold.")
         return s
     }
 

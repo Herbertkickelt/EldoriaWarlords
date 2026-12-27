@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GameEngineTest {
@@ -166,5 +167,180 @@ class GameEngineTest {
         artifacts.forEach { assertNotNull(content.artifact(it), "Artefakt fehlt: $it") }
         buildings.forEach { assertNotNull(content.building(it), "Gebäude fehlt: $it") }
         scenarios.forEach { assertNotNull(content.scenarios[it], "Szenario fehlt: $it") }
+    }
+}
+
+class ContentPackMergeTest {
+
+    private val base = GameContent.default()
+
+    @Test
+    fun `Merge ergaenzt und ueberschreibt korrekt`() {
+        val overlay = ContentPack(
+            packId = "ki-erweiterung",
+            name = "KI-Erweiterung",
+            creatures = listOf(
+                CreatureDef(  // bestehende Kreatur modifizieren
+                    id = "sun_militia", name = "Milizsoldat (Veteran)", factionId = "sonnenbund",
+                    tier = 1, hp = 12
+                ),
+                CreatureDef(  // neue neutrale Kreatur
+                    id = "n_dragon", name = "Drache", factionId = "neutral",
+                    tier = 5, attack = 30, defense = 28, damageMin = 50, damageMax = 70,
+                    hp = 300, speed = 6, initiative = 11
+                )
+            ),
+            scenarios = listOf(
+                ScenarioDef(id = "ki_map_1", name = "KI-Karte", mapW = 17, mapH = 13)
+            )
+        )
+        val merged = ContentPacks.merge(base.pack, overlay)
+
+        // Bestehende modifiziert?
+        assertEquals("Milizsoldat (Veteran)", merged.creatures.first { it.id == "sun_militia" }.name)
+        assertEquals(12, merged.creatures.first { it.id == "sun_militia" }.hp)
+        // Neue ergänzt?
+        assertNotNull(merged.creatures.firstOrNull { it.id == "n_dragon" })
+        // Alte Bestände unangetastet?
+        assertTrue(merged.creatures.any { it.id == "ash_pitlord" })
+        assertTrue(merged.factions.size == base.pack.factions.size)
+        assertTrue(merged.buildings.size == base.pack.buildings.size)
+        // Szenarien ergänzt?
+        assertTrue(merged.scenarios.any { it.id == "ki_map_1" })
+        assertTrue(merged.scenarios.any { it.id == "first_sparks" })
+    }
+}
+
+class CampaignSystemTest {
+
+    private val content = GameContent.default()
+
+    private fun campaignPack(): GameContent {
+        val pack = content.pack.copy(
+            campaigns = listOf(
+                CampaignDef(
+                    id = "test_camp",
+                    name = "Test-Kampagne",
+                    missions = listOf(
+                        CampaignMission(scenarioId = "first_sparks", intro = "Mission 1 Intro", outro = "Mission 1 Outro", carryOver = true),
+                        CampaignMission(scenarioId = "ashen_march", intro = "Mission 2 Intro", carryOver = true)
+                    )
+                )
+            )
+        )
+        return GameContent(pack)
+    }
+
+    @Test
+    fun `StartMission setzt Kampagnen-Felder und wendet Uebernahme an`() {
+        val c = campaignPack()
+        val carry = listOf(
+            CampaignSystem.CarryOverHero(
+                defId = "alaric_dawnblade", level = 7, xp = 25000,
+                baseAtk = 12, baseDef = 9, basePow = 3, baseKnow = 4,
+                skills = mapOf("offense" to 3, "logistics" to 2),
+                artifacts = listOf("a_sword_of_dawn"),
+                army = listOf(Stack("sun_paladin", 8))
+            )
+        )
+        val s = CampaignSystem.startMission(c, "test_camp", 0, carry, forcedSeed = 33)!!
+        assertEquals("test_camp", s.campaignId)
+        assertEquals(0, s.campaignMission)
+
+        val hero = s.heroes.first { it.defId == "alaric_dawnblade" }
+        assertEquals(7, hero.level)
+        assertEquals(25000, hero.xp)
+        assertEquals(12, hero.baseAtk)
+        assertEquals(3, hero.skills["offense"])
+        assertEquals("a_sword_of_dawn", hero.artifacts.first())
+        assertEquals(8, hero.army.stacks.first { it.creatureId == "sun_paladin" }.count)
+    }
+
+    @Test
+    fun `Extraktion nur bei Sieg des Menschen`() {
+        val c = campaignPack()
+        var s = CampaignSystem.startMission(c, "test_camp", 0, emptyList(), forcedSeed = 5)!!
+        // ohne Sieger: null
+        assertNull(CampaignSystem.extractProgress(s, c))
+        // Niederlage: null
+        s = s.copy(winner = 1)
+        assertNull(CampaignSystem.extractProgress(s, c))
+        // Sieg: Fortschritt auf Mission 2
+        s = s.copy(winner = 0)
+        val p = CampaignSystem.extractProgress(s, c)!!
+        assertEquals("test_camp", p.campaignId)
+        assertEquals(1, p.mission)
+        assertEquals(false, p.finished)
+        assertTrue(p.heroes.any { it.defId == "alaric_dawnblade" })
+        // zweite Mission starten → Übernahme angewendet
+        val s2 = CampaignSystem.startMission(c, "test_camp", 1, p.heroes, forcedSeed = 6)!!
+        val hero2 = s2.heroes.first { it.defId == "alaric_dawnblade" }
+        assertEquals(hero2.level, p.heroes.first { it.defId == "alaric_dawnblade" }.level)
+    }
+}
+
+class MarketTest {
+
+    private val content = GameContent.default()
+
+    private fun preparedState(): GameState {
+        val s = GameEngine.newGame(content, "first_sparks", forcedSeed = 11)
+        val town = s.towns.first { it.owner == 0 }
+        return s.copy(
+            activePlayer = 0,
+            towns = s.towns.map { if (it.id == town.id) it.copy(buildings = it.buildings + "gen_market") else it },
+            players = s.players.map {
+                if (it.id == 0) it.copy(
+                    resources = mapOf(
+                        Resource.GOLD to 10000, Resource.WOOD to 10,
+                        Resource.ORE to 10, Resource.CRYSTAL to 5
+                    )
+                ) else it
+            }
+        )
+    }
+
+    @Test
+    fun `Verkaufen tauscht Rohstoffe zu Gold`() {
+        val s = preparedState()
+        val town = s.towns.first { it.owner == 0 }
+        val after = GameEngine.sellResources(s, content, town.id, Resource.CRYSTAL, 3)
+        assertEquals(2, after.player(0).resources[Resource.CRYSTAL])
+        assertEquals(10000 + 3 * 250, after.player(0).resources[Resource.GOLD])
+    }
+
+    @Test
+    fun `Kaufen tauscht Gold zu Rohstoffen`() {
+        val s = preparedState()
+        val town = s.towns.first { it.owner == 0 }
+        val after = GameEngine.buyResources(s, content, town.id, Resource.WOOD, 4)
+        assertEquals(14, after.player(0).resources[Resource.WOOD])
+        assertEquals(10000 - 4 * 250, after.player(0).resources[Resource.GOLD])
+    }
+
+    @Test
+    fun `Ohne Marktplatz kein Handel`() {
+        val s = GameEngine.newGame(content, "first_sparks", forcedSeed = 11)
+        val town = s.towns.first { it.owner == 0 }
+        val after = GameEngine.sellResources(s, content, town.id, Resource.WOOD, 5)
+        assertEquals(s.player(0).resources, after.player(0).resources)
+    }
+}
+
+class Scenario2Test {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Aschenmarsch generierbar mit 3 Spielern`() {
+        val s = GameEngine.newGame(content, "ashen_march", forcedSeed = 21)
+        assertEquals(25, s.mapW)
+        assertEquals(17, s.mapH)
+        assertEquals(3, s.players.size)
+        assertEquals(3, s.towns.size)
+        assertTrue(s.heroes.size >= 3)
+        // Spieler 0 ist Mensch
+        assertTrue(s.players[0].isHuman)
+        assertTrue(s.players[1].isHuman.not())
     }
 }

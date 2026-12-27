@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.BattleStack
 import com.eldoria.warlords.core.CombatEngine
+import com.eldoria.warlords.core.creatureScore
 import kotlin.math.min
 
 @Composable
@@ -67,7 +68,16 @@ fun BattleScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFF0f0c08))) {
 
-        // ---------- Kopf: Runde + Zugreihenfolge ----------
+        // ---------- Kopf: Runde + Kampfkraft + Zugreihenfolge ----------
+        val powers = remember(battle) {
+            battle.stacks.filter { it.count > 0 }
+                .groupBy { it.side }
+                .mapValues { (_, stacks) ->
+                    stacks.sumOf { st ->
+                        (vm.content.creature(st.creatureId)?.let { creatureScore(it) } ?: 0) * st.count
+                    }
+                }
+        }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -76,11 +86,11 @@ fun BattleScreen(vm: GameViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "⚔ Runde ${battle.round}",
+                "⚔ R${battle.round}  💪${powers[0] ?: 0} ⟷ ${powers[1] ?: 0}",
                 color = Color(0xFFe8b64c),
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(end = 10.dp)
+                fontSize = 13.sp,
+                modifier = Modifier.padding(end = 8.dp)
             )
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(battle.queue.take(10)) { actorId ->

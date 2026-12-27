@@ -78,3 +78,38 @@ class GameContent(val pack: ContentPack) {
         fun default(): GameContent = fromJson(DEFAULT_CONTENT_JSON)
     }
 }
+
+/**
+ * Fusioniert Basis-Pack und Erweiterung: gleiche IDs werden überschrieben,
+ * neue Einträge ergänzt. Lücken im Overlay füllt das Basis-Pack auf.
+ */
+object ContentPacks {
+
+    fun merge(base: ContentPack, overlay: ContentPack): ContentPack = base.copy(
+        packId = overlay.packId.ifEmpty { base.packId },
+        name = overlay.name.ifEmpty { base.name },
+        version = maxOf(base.version, overlay.version),
+        factions = base.factions.mergeBy(overlay.factions) { it.id },
+        creatures = base.creatures.mergeBy(overlay.creatures) { it.id },
+        heroClasses = base.heroClasses.mergeBy(overlay.heroClasses) { it.id },
+        heroes = base.heroes.mergeBy(overlay.heroes) { it.id },
+        skills = base.skills.mergeBy(overlay.skills) { it.id },
+        spells = base.spells.mergeBy(overlay.spells) { it.id },
+        artifacts = base.artifacts.mergeBy(overlay.artifacts) { it.id },
+        buildings = base.buildings.mergeBy(overlay.buildings) { it.id },
+        terrains = base.terrains.mergeBy(overlay.terrains) { it.id },
+        scenarios = base.scenarios.mergeBy(overlay.scenarios) { it.id },
+        campaigns = base.campaigns.mergeBy(overlay.campaigns) { it.id },
+        texts = base.texts + overlay.texts
+    )
+
+    private fun <T> List<T>.mergeBy(other: List<T>, id: (T) -> String): List<T> {
+        if (other.isEmpty()) return this
+        val result = toMutableList()
+        other.forEach { item ->
+            val idx = result.indexOfFirst { id(it) == id(item) }
+            if (idx >= 0) result[idx] = item else result.add(item)
+        }
+        return result
+    }
+}
