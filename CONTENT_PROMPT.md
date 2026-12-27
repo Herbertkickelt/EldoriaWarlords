@@ -161,6 +161,9 @@ Startgeld: 3000–8000 je nach Größe. Bei 4-Spieler-Karten (Factionen menschli
      "outro": "…", "carryOver": true}
   ] }
 ```
+**WICHTIG – Held-Übernahme:** Bei `carryOver: true` MUSS das Folgeszenario beim
+menschlichen Spieler denselben `heroDefId` einsetzen wie die Vormission (Level,
+XP, Skills, Artefakte und Armee wandern nur auf Helden gleicher Definitions-ID).
 
 ### texts (Map)
 ```json

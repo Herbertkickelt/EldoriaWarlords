@@ -34,6 +34,24 @@ Helden, Zauber, Skills, Artefakte, Gebäude, Szenarien, Kampagnen.
 Die zweite KI erweitert den Content anhand von **`CONTENT_PROMPT.md`** –
 ohne Recompile, ohne Code-Änderung.
 
+## Werkzeuge
+
+### 2. AI starten (Content-Erzeugung)
+```bash
+bash start-content-ai.sh              # Projekt → Download kopieren + 2. AI (pi/glm) starten
+bash start-content-ai.sh --copy-only  # nur kopieren
+bash start-content-ai.sh --clipboard  # Prompt in Zwischenablage + Web-AI
+bash start-content-ai.sh --validate   # content-pack.json prüfen
+PI_MODEL=glm-5.3-flash bash start-content-ai.sh   # anderes Modell
+```
+Zielordner: `Download/EldoriaWarlords` (komplettes Projekt, APK, Prompt, Ergebnisse).
+Die fertige `content-pack.json` wird direkt in der App importiert (📥 auf dem Titelbild).
+
+### Erster Expansions-Pack (von der 2. AI erzeugt)
+`content-packs/eldoria-expansion.json` – 2 neue Fraktionen (Nebelfall, Dornenwacht),
+16 Kreaturen, 20 Helden, 6 Szenarien, 2 Kampagnen. Von der Engine getestet
+(`ContentPackIntegrationTest`, läuft auch auf GitHub-Actions mit).
+
 ## Bauen (Termux)
 
 ```bash
