@@ -299,7 +299,9 @@ data class ProceduralConfig(
     val guardPowerScale: Int = 90,
     val banks: Int = 2,
     val shrines: Int = 2,
-    val wheels: Int = 2
+    val wheels: Int = 2,
+    val aocForts: Int = 2,
+    val ashas: Int = 1
 )
 
 @Serializable

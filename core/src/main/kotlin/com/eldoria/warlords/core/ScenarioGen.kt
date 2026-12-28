@@ -97,6 +97,8 @@ object ScenarioGen {
                 banks = specials,
                 shrines = specials,
                 wheels = specials,
+                aocForts = specials,
+                ashas = 1,
                 guardPowerBase = (120 * hard).toInt(),
                 guardPowerScale = (90 * hard).toInt()
             )

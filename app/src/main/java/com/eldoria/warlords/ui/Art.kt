@@ -104,7 +104,16 @@ fun figureFor(creature: CreatureDef?): Figure {
         "n_gargoyle" to Figure(body = Body.GOLEM, head = Head.HORNS, weapon = Weapon.CLAWS, wings = true),
         "n_troll" to Figure(weapon = Weapon.CLUB, scale = 1.28f),
         "n_frost_wyrm" to Figure(body = Body.DRAGON, head = Head.HORNS, wings = true, scale = 1.3f),
-        "n_elder_treant" to Figure(body = Body.TREANT, scale = 1.3f)
+        "n_elder_treant" to Figure(body = Body.TREANT, scale = 1.3f),
+        "n_reef_crawler" to Figure(weapon = Weapon.CLAWS, scale = 1.05f),
+        "n_storm_elemental" to Figure(body = Body.WISP, weapon = Weapon.NONE, scale = 1.3f),
+        "n_rune_wraith" to Figure(body = Body.CLOAKED, weapon = Weapon.STAFF),
+        "n_abyss_devourer" to Figure(body = Body.DRAGON, head = Head.HORNS, weapon = Weapon.NONE, scale = 1.25f),
+        "n_rune_behemoth" to Figure(body = Body.GOLEM, weapon = Weapon.CLUB, scale = 1.3f),
+        "n_maelstrom_titan" to Figure(body = Body.GOLEM, head = Head.HORNS, scale = 1.4f),
+        "n_ignarok" to Figure(body = Body.DRAGON, head = Head.HORNS, wings = true, scale = 1.4f),
+        "n_mycelia" to Figure(body = Body.TREANT, head = Head.NONE, weapon = Weapon.NONE, scale = 1.35f),
+        "n_ancient_warden" to Figure(body = Body.GOLEM, head = Head.HALO, weapon = Weapon.SPEAR, scale = 1.4f)
     )[id]
 
     if (explicit != null) return explicit.copy(scale = explicit.scale * big)
@@ -1198,6 +1207,57 @@ fun DrawScope.podest(cx: Float, cy: Float, r: Float, sideColor: Color, active: B
 fun DrawScope.targetHex(cx: Float, cy: Float, size: Float, color: Color) {
     drawPath(hexPath(cx, cy, size * 0.92f), color.copy(alpha = 0.3f))
     drawPath(hexPath(cx, cy, size * 0.92f), color, style = Stroke(width = 2.5f))
+}
+
+/** AoC-Festung: Steinturm mit Zinnen + Besitzer-Fahne. */
+fun DrawScope.fortress(cx: Float, cy: Float, size: Float, ownerColor: Color?) {
+    val groundY = cy + size * 0.4f
+    shadow(cx, groundY, size * 0.6f)
+    // Turmkörper
+    gradRect(cx - size * 0.28f, groundY - size * 0.95f, size * 0.56f, size * 0.95f, Color(0xFF9a9aa2), Color(0xFF5a5a62))
+    // Zinnen
+    for (i in -1..1) {
+        rect(cx + i * size * 0.2f - size * 0.08f, groundY - size * 1.08f, size * 0.16f, size * 0.13f, Color(0xFF8a8a92))
+    }
+    // Fenster + Tor
+    drawCircle(Color(0xFF22180c), size * 0.06f, Offset(cx, groundY - size * 0.6f))
+    rect(cx - size * 0.1f, groundY - size * 0.3f, size * 0.2f, size * 0.3f, Color(0xFF3a2818))
+    // Besitzer-Fahne
+    line(cx + size * 0.28f, groundY - size * 1.0f, cx + size * 0.28f, groundY - size * 1.55f, Color(0xFF5a4228), size * 0.06f)
+    val flag = Path().apply {
+        moveTo(cx + size * 0.28f, groundY - size * 1.55f)
+        lineTo(cx + size * 0.62f, groundY - size * 1.42f)
+        lineTo(cx + size * 0.28f, groundY - size * 1.29f)
+        close()
+    }
+    fillPath(flag, ownerColor ?: Color(0xFFb0a89a))
+}
+
+/** Träne der Ascha: leuchtender Kristallmonolith mit Strahlen. */
+fun DrawScope.tearOfAsha(cx: Float, cy: Float, size: Float) {
+    val groundY = cy + size * 0.4f
+    shadow(cx, groundY, size * 0.5f)
+    // Strahlenaura
+    drawCircle(Color(0x336ad9e8), size * 0.75f, Offset(cx, groundY - size * 0.8f))
+    for (i in 0..5) {
+        val ang = i * kotlin.math.PI.toFloat() / 3f
+        line(
+            cx + sin(ang) * size * 0.45f, groundY - size * 0.8f - kotlin.math.cos(ang) * size * 0.45f,
+            cx + sin(ang) * size * 0.7f, groundY - size * 0.8f - kotlin.math.cos(ang) * size * 0.7f,
+            Color(0x886ad9e8), 2f
+        )
+    }
+    // Monolith (Tropfenform)
+    val p = Path().apply {
+        moveTo(cx, groundY - size * 1.7f)
+        quadraticBezierTo(cx + size * 0.32f, groundY - size * 1.0f, cx + size * 0.16f, groundY)
+        lineTo(cx - size * 0.16f, groundY)
+        quadraticBezierTo(cx - size * 0.32f, groundY - size, cx, groundY - size * 1.7f)
+        close()
+    }
+    fillPathBrush(p, Brush.verticalGradient(listOf(Color(0xFFa8ecf4), Color(0xFF2a6a9a)), startY = groundY - size * 1.7f, endY = groundY))
+    // Funke im Kern
+    drawCircle(Color(0xEEffffff), size * 0.09f, Offset(cx, groundY - size * 0.9f))
 }
 
 @Composable

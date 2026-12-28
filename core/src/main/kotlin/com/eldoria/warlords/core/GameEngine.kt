@@ -187,6 +187,39 @@ object GameEngine {
             placeMirrored("WHEEL", res, 2 + rng.nextInt(3), null, emptyList(), rng)
         }
 
+        // Area-of-Control-Festungen: erobern Minen im Radius
+        repeat(proc.aocForts) {
+            val budget = 220 + rng.nextInt(4) * 90
+            val creature = neutralPool.filter { it.factionId == "neutral" }.randomOrNull(rng) ?: neutralPool.random(rng)
+            val count = max(1, budget / max(1, creatureScore(creature)))
+            placeMirrored("FORT", null, 0, null, listOf(Stack(creature.id, count)), rng)
+        }
+
+        // Träne der Ascha: einzigartig, weit weg, Boss-Wache – Eroberung = sofortiger Sieg
+        if (proc.ashas > 0) {
+            val boss = neutralPool.maxByOrNull { it.tier }
+                ?: content.creatures.values.filter { it.factionId == "neutral" }.maxByOrNull { it.tier }
+            if (boss != null) {
+                val count = max(2, 500 / max(1, creatureScore(boss)))
+                var tries = 0
+                while (tries < 200) {
+                    tries++
+                    val x = rng.nextInt(1, w - 1)
+                    val y = rng.nextInt(1, h - 1)
+                    if (!isFreeSpot(null, terrain, w, h, towns, objects, x, y)) continue
+                    if (towns.any { HexMath.distance(it.x, it.y, x, y) < 7 }) continue
+                    objects.add(
+                        MapObject(
+                            id = "obj${objCounter++}", type = "TEAR", x = x, y = y,
+                            resource = "GOLD", amount = 5000,
+                            guards = listOf(Stack(boss.id, count))
+                        )
+                    )
+                    break
+                }
+            }
+        }
+
         var state = GameState(
             packId = content.pack.packId,
             scenarioId = scenario.id,
@@ -373,11 +406,14 @@ object GameEngine {
         return cost
     }
 
-    /** Tiles, die den Weg blockieren (Helden, Wächter, Banken, feindliche Städte). */
+    /** Radius (in Hexen), in dem eine Area-of-Control-Festung Minen beansprucht. */
+    const val AOC_RADIUS = 3
+
+    /** Tiles, die den Weg blockieren (Helden, Wächter, Banken, Festen, Gral, feindliche Städte). */
     private fun tileBlockedFor(state: GameState, x: Int, y: Int): Boolean {
         if (state.heroAt(x, y) != null) return true
         val obj = state.objectAt(x, y)
-        if (obj != null && (obj.type == "GUARD" || obj.type == "BANK")) return true
+        if (obj != null && obj.type in setOf("GUARD", "BANK", "FORT", "TEAR")) return true
         val town = state.townAt(x, y)
         if (town != null && town.owner != state.activePlayer) return true
         return false
@@ -405,8 +441,8 @@ object GameEngine {
             val nextX = hex.x
             val nextY = hex.y
 
-            // Wächter / Bank / feindlicher Held / feindliche Stadt → Kampf vom aktuellen Feld
-            val guard = s.objectAt(nextX, nextY)?.takeIf { it.type == "GUARD" || it.type == "BANK" }
+            // Wächter / Bank / Festung / Gral / feindlicher Held / feindliche Stadt → Kampf vom aktuellen Feld
+            val guard = s.objectAt(nextX, nextY)?.takeIf { it.type in setOf("GUARD", "BANK", "FORT", "TEAR") }
             val enemyHero = s.heroAt(nextX, nextY)?.takeIf { it.owner != s.activePlayer }
             val enemyTown = s.townAt(nextX, nextY)?.takeIf { it.owner != s.activePlayer }
             if (guard != null || enemyHero != null || enemyTown != null) {
@@ -529,15 +565,22 @@ object GameEngine {
     fun startBattleAt(state: GameState, content: GameContent, attackerHeroId: String, tx: Int, ty: Int): GameState {
         val attacker = state.hero(attackerHeroId) ?: return state
 
-        val guard = state.objectAt(tx, ty)?.takeIf { it.type == "GUARD" }
-        val bank = state.objectAt(tx, ty)?.takeIf { it.type == "BANK" }
+        val guard = state.objectAt(tx, ty)?.takeIf { it.type in setOf("GUARD", "BANK", "FORT", "TEAR") }
         val enemyHero = state.heroAt(tx, ty)?.takeIf { it.owner != state.activePlayer }
         val enemyTown = state.townAt(tx, ty)?.takeIf { it.owner != state.activePlayer }
 
         val battle = when {
-            bank != null -> CombatEngine.startBattle(
+            guard != null && guard.type == "BANK" -> CombatEngine.startBattle(
                 state, content, attackerHeroId, null, attacker.army,
-                Army(bank.guards), -1, null, "bank:${bank.id}"
+                Army(guard.guards), -1, null, "bank:${guard.id}"
+            )
+            guard != null && guard.type == "FORT" -> CombatEngine.startBattle(
+                state, content, attackerHeroId, null, attacker.army,
+                Army(guard.guards), -1, null, "fort:${guard.id}"
+            )
+            guard != null && guard.type == "TEAR" -> CombatEngine.startBattle(
+                state, content, attackerHeroId, null, attacker.army,
+                Army(guard.guards), -1, null, "tear:${guard.id}"
             )
             guard != null -> CombatEngine.startBattle(
                 state, content, attackerHeroId, null, attacker.army,
@@ -1088,6 +1131,52 @@ object GameEngine {
                         (bank.artifactId?.let { " und ${content.artifact(it)?.name ?: it}!" } ?: "!")
                 } else {
                     msg = "💔 Der Überfall auf die Bank scheiterte."
+                }
+                if (atkHeroId != null) {
+                    heroes = heroes.map { if (it.id == atkHeroId) it.copy(army = atkSurvivors) else it }
+                }
+            }
+            "fort" -> {
+                val objId = b.source.substringAfter(':')
+                val fort = objects.firstOrNull { it.id == objId }
+                if (winnerSide == 0 && fort != null) {
+                    objects = objects.map { if (it.id == objId) it.copy(owner = b.attackerPlayer) else it }
+                    // AoC: Minen im Radius wechseln den Besitzer
+                    var flipped = 0
+                    objects = objects.map { m ->
+                        if (m.type == "MINE" && m.owner != b.attackerPlayer &&
+                            HexMath.distance(fort.x, fort.y, m.x, m.y) <= AOC_RADIUS
+                        ) {
+                            flipped++
+                            m.copy(owner = b.attackerPlayer)
+                        } else m
+                    }
+                    msg = "🏰 Festung erobert" + if (flipped > 0) " – $flipped Minen wechseln im Umkreis!" else "!"
+                } else {
+                    msg = "💔 Die Festung hält stand."
+                }
+                if (atkHeroId != null) {
+                    heroes = heroes.map { if (it.id == atkHeroId) it.copy(army = atkSurvivors) else it }
+                }
+            }
+            "tear" -> {
+                val objId = b.source.substringAfter(':')
+                val tear = objects.firstOrNull { it.id == objId }
+                if (winnerSide == 0 && tear != null) {
+                    objects = objects.map { if (it.id == objId) it.copy(taken = true) else it }
+                    if (b.attackerPlayer in s.players.indices) {
+                        s = s.copy(
+                            winner = b.attackerPlayer,
+                            players = s.players.map {
+                                if (it.id == b.attackerPlayer)
+                                    it.copy(resources = it.resources.gain(mapOf(Resource.GOLD to tear.amount)))
+                                else it
+                            }
+                        )
+                    }
+                    msg = "🏆 TRÄNE DER ASCHA EROBERT – ${s.players[b.attackerPlayer].name} gewinnt die Partie!"
+                } else {
+                    msg = "💔 Der Gral bleibt verteidigt."
                 }
                 if (atkHeroId != null) {
                     heroes = heroes.map { if (it.id == atkHeroId) it.copy(army = atkSurvivors) else it }

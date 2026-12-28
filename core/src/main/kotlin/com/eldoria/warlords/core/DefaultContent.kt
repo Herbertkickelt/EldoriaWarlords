@@ -73,7 +73,11 @@ val DEFAULT_CONTENT_JSON = """
       "growth": 0, "traits": [], "description": "Prügelriese mit Baumstamm." },
     { "id": "n_stonegiant", "name": "Steinriese", "factionId": "neutral", "tier": 5,
       "attack": 22, "defense": 20, "damageMin": 34, "damageMax": 50, "hp": 170, "speed": 4, "initiative": 8,
-      "growth": 0, "traits": [], "description": "Wächter der Berge seit dem Splitterfall." }
+      "growth": 0, "traits": [], "description": "Wächter der Berge seit dem Splitterfall." },
+    { "id": "n_ancient_warden", "name": "Uralter Wächter", "factionId": "neutral", "tier": 6,
+      "cost": {"GOLD": 5000},
+      "attack": 25, "defense": 24, "damageMin": 80, "damageMax": 120, "hp": 400, "speed": 4, "initiative": 10,
+      "growth": 0, "traits": [], "description": "Ein Relikt des Splitterfalls: regeneriert, und sein Groll erschüttert die Reihen." }
   ],
   "heroClasses": [
     { "id": "sun_knight", "name": "Ritter", "factionId": "sonnenbund",

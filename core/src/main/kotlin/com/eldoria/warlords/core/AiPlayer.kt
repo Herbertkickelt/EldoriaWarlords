@@ -183,7 +183,10 @@ object AiPlayer {
                 "PILE" -> v = 140 + obj.amount / 10
                 "CHEST" -> v = 160
                 "ARTIFACT" -> v = 220
+                "FORT" -> if (obj.owner != hero.owner) v = 450
+                "TEAR" -> v = 2500
                 "GUARD" -> v = 0
+                "BANK" -> v = 320
             }
             if (v > 0) result.add(Target(x, y, v - cost / 25))
         }
@@ -225,8 +228,8 @@ object AiPlayer {
         s.towns.filter { it.owner != hero.owner }.forEach {
             candidates.add(Hex(it.x, it.y) to 500)
         }
-        s.objects.filter { !it.taken && (it.type == "PILE" || it.type == "CHEST" || it.type == "ARTIFACT") }
-            .forEach { candidates.add(Hex(it.x, it.y) to 100) }
+        s.objects.filter { !it.taken && (it.type == "PILE" || it.type == "CHEST" || it.type == "ARTIFACT" || it.type == "FORT" || it.type == "TEAR") }
+            .forEach { candidates.add(Hex(it.x, it.y) to (if (it.type == "TEAR") 900 else 150)) }
         return candidates
             .filter { GameEngine.isExplored(s, hero.owner, it.first.x, it.first.y) }
             .maxByOrNull { (hex, value) ->

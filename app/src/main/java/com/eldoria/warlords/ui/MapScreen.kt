@@ -427,6 +427,13 @@ private fun DrawScope.drawWorld(
             "BANK" -> bank(cx, cy, HEX_SIZE)
             "SHRINE" -> shrine(cx, cy, HEX_SIZE)
             "WHEEL" -> windmill(cx, cy, HEX_SIZE)
+            "FORT" -> {
+                // AoC-Halo: Radius andeuten
+                drawCircle(Color(0x22ffffff), HEX_SIZE * 2.6f, Offset(cx, cy))
+                drawCircle(Color(0x33e8b64c), HEX_SIZE * 2.6f, Offset(cx, cy), style = Stroke(width = 2f))
+                fortress(cx, cy, HEX_SIZE, obj.owner?.let { playerColor(state, it) })
+            }
+            "TEAR" -> tearOfAsha(cx, cy, HEX_SIZE)
         }
     }
 

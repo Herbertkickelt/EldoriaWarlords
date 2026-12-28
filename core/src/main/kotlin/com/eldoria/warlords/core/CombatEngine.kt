@@ -161,9 +161,57 @@ object CombatEngine {
             },
             castThisRound = listOf(false, false)
         )
+        battle = bossSpecial(ctx, battle)
         battle = battle.copy(queue = buildQueue(battle, ctx.content), actor = buildQueue(battle, ctx.content).firstOrNull())
         battle = log(battle, "— Runde ${battle.round} —")
         return advanceTurn(ctx, battle)
+    }
+
+    /**
+     * Boss-Battles (Tier 6): 1 Sonderaktion pro Runde –
+     * Regeneration (immer), Schockwelle (jede 2. Runde), Kriegsruf (jede 3.).
+     */
+    private fun bossSpecial(ctx: Ctx, b: BattleState): BattleState {
+        val boss = b.stacks.firstOrNull {
+            it.count > 0 && (ctx.content.creature(it.creatureId)?.tier ?: 0) >= 6
+        } ?: return b
+        val c = ctx.content.creature(boss.creatureId)!!
+        var out = b
+
+        // Regeneration (immer): 6 % der Max-HP
+        val maxHp = boss.count * c.hp
+        if (boss.hpLeft < maxHp) {
+            val regen = (maxHp * 6 / 100).coerceAtLeast(1)
+            out = out.copy(stacks = out.stacks.map {
+                if (it.id == boss.id) it.copy(hpLeft = min(maxHp, it.hpLeft + regen)) else it
+            })
+            out = log(out, "🔮 ${c.name} regeneriert $regen TP!")
+        }
+        // Schockwelle (jede 2. Runde): Flächenschaden an allen Gegnern
+        if (b.round % 2 == 0) {
+            val dmg = 6 * c.tier
+            out.stacks.filter { it.count > 0 && it.side != boss.side }.forEach { victim ->
+                val nv = applyDamage(victim, dmg, ctx.content)
+                out = out.copy(stacks = out.stacks.map { if (it.id == victim.id) nv else it })
+                out = if (nv.count <= 0)
+                    log(out, "💥 Schockwelle vernichtet ${stackName(victim, ctx.content)}!")
+                else
+                    log(out, "💥 Schockwelle: $dmg Schaden an ${stackName(victim, ctx.content)} (${nv.count} verbleiben)")
+            }
+        }
+        // Kriegsruf (jede 3. Runde): +2 Angriff für Verbündete
+        if (b.round % 3 == 0) {
+            val allies = out.stacks.filter { it.count > 0 && it.side == boss.side && it.id != boss.id }
+            if (allies.isNotEmpty()) {
+                out = out.copy(stacks = out.stacks.map { st ->
+                    if (st.side == boss.side && st.id != boss.id && st.count > 0)
+                        st.copy(buffs = st.buffs + Buff("ATK", 2, 3))
+                    else st
+                })
+                out = log(out, "🐉 Kriegsruf: +2 Angriff für ${allies.size} Verbündete!")
+            }
+        }
+        return out
     }
 
     /** Nächster Akteur; Moral-Ausfälle werden sofort übersprungen. */
@@ -682,11 +730,36 @@ object CombatEngine {
         val rng = Random(state.seed * 77 + state.rngCalls)
 
         var stacksMap = battle.stacks.filter { it.count > 0 }.associateBy { it.id }
+        val bossLog = mutableListOf<String>()
         var rounds = 0
         while (stacksMap.values.any { it.side == 0 && it.count > 0 } &&
             stacksMap.values.any { it.side == 1 && it.count > 0 } && rounds < 300
         ) {
             rounds++
+            // Boss-Spezial im Autorechner: Regeneration + Schockwelle alle 2 Runden
+            val boss = stacksMap.values.firstOrNull {
+                it.count > 0 && (content.creature(it.creatureId)?.tier ?: 0) >= 6
+            }
+            if (boss != null) {
+                val bc = content.creature(boss.creatureId)!!
+                val maxHp = boss.count * bc.hp
+                if (boss.hpLeft < maxHp) {
+                    val regen = maxHp * 6 / 100
+                    stacksMap = stacksMap.toMutableMap().apply {
+                        put(boss.id, boss.copy(hpLeft = min(maxHp, boss.hpLeft + regen)))
+                    }
+                    bossLog.add("🔮 ${bc.name} regeneriert $regen TP!")
+                }
+                if (rounds % 2 == 0) {
+                    val dmg = 6 * bc.tier
+                    stacksMap.values.filter { it.count > 0 && it.side != boss.side }.forEach { victim ->
+                        stacksMap = stacksMap.toMutableMap().apply {
+                            put(victim.id, applyDamage(victim, dmg, content))
+                        }
+                    }
+                    bossLog.add("💥 Schockwelle: $dmg Schaden an allen Gegnern")
+                }
+            }
             for (side in intArrayOf(0, 1)) {
                 val attackers = stacksMap.values.filter { it.side == side && it.count > 0 }
                 val defenders = stacksMap.values.filter { it.side != side && it.count > 0 }
@@ -713,7 +786,7 @@ object CombatEngine {
             finished = true,
             winner = winner,
             actor = null,
-            log = battle.log + "🤖 Autorechner: ${if (winner == 0) "Angreifer" else "Verteidiger"} siegt."
+            log = (battle.log + bossLog + "🤖 Autorechner: ${if (winner == 0) "Angreifer" else "Verteidiger"} siegt.").takeLast(60)
         )
         return state.copy(battle = b2, rngCalls = state.rngCalls + 1)
     }
