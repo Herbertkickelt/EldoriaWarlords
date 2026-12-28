@@ -70,16 +70,20 @@ fun BattleScreen(vm: GameViewModel) {
     val mySide = 0 // Der Mensch ist immer der Angreifer (er initiiert)
 
     // Puls-Animation für die aktive Einheit
-    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "activePulse")
-        .animateFloat(
-            initialValue = 0.88f,
-            targetValue = 1.06f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                animation = androidx.compose.animation.core.tween(650),
-                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
-            ),
-            label = "pulse"
-        )
+    val pulse = if (vm.settings.animations) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "activePulse")
+            .animateFloat(
+                initialValue = 0.88f,
+                targetValue = 1.06f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(650),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ),
+                label = "pulse"
+            )
+    } else {
+        androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(1f) }
+    }
 
     val actorStack = battle.actor?.takeIf { it >= 0 }?.let { id -> battle.stacks.firstOrNull { it.id == id } }
     val heroTurn = battle.actor == CombatEngine.HERO_TURN_ATTACKER

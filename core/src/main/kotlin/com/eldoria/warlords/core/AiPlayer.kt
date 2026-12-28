@@ -1,6 +1,7 @@
 package com.eldoria.warlords.core
 
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 
 /**
@@ -71,22 +72,24 @@ object AiPlayer {
         val dwellings = town.buildings.mapNotNull { bId ->
             content.building(bId)?.creatureId
         }
-        // teuerste zuerst (Beste zuerst), aber Goldreserve von 1500 einhalten
+        // teuerste zuerst: Goldreserve 1500 UND Tages-Budget 1200 Gold
+        var budget = 1200
         dwellings.sortedByDescending { cid ->
             content.creature(cid)?.let { c ->
                 (c.attack + c.defense + (c.damageMin + c.damageMax) / 2 + c.hp / 6)
             } ?: 0
         }.forEach { cid ->
             val creature = content.creature(cid) ?: return@forEach
+            val unitCost = creature.cost[Resource.GOLD] ?: 0
             var available = s.town(town.id)?.available?.get(cid) ?: 0
-            while (available > 0) {
+            while (available > 0 && budget >= unitCost) {
                 val gold = s.player(town.owner).resources[Resource.GOLD] ?: 0
-                if (gold < 1500 + (creature.cost[Resource.GOLD] ?: 0)) break
-                val n = 1
+                if (gold < 1500 + unitCost) break
                 val before = s.player(town.owner).resources[Resource.GOLD] ?: 0
-                s = GameEngine.hireCreatures(s, content, town.id, cid, n)
+                s = GameEngine.hireCreatures(s, content, town.id, cid, 1)
                 val after = s.player(town.owner).resources[Resource.GOLD] ?: 0
                 if (before == after) break // Kauf fehlgeschlagen
+                budget -= unitCost
                 available = s.town(town.id)?.available?.get(cid) ?: 0
             }
         }
@@ -191,8 +194,11 @@ object AiPlayer {
             if (v > 0) result.add(Target(x, y, v - cost / 25))
         }
 
-        // feindliche Helden angreifen, wenn klar stärker
-        s.heroes.filter { it.alive && it.owner != hero.owner && it.inTownId == null }.forEach { enemy ->
+        // Fruehspiel-Frieden: Helden ab Tag 5, Staedte erst ab Tag 8 angreifen
+        val peace = s.day < 8
+        val heroPeace = s.day < 5
+        // feindliche Helden angreifen, wenn klar staerker
+        s.heroes.filter { it.alive && it.owner != hero.owner && it.inTownId == null && !heroPeace }.forEach { enemy ->
             val p = GameEngine.pathTo(s, content, hero.id, enemy.x, enemy.y) ?: return@forEach
             val cost = GameEngine.pathCost(s, content, hero.id, p)
             if (cost <= hero.movementLeft) {
@@ -204,14 +210,16 @@ object AiPlayer {
         }
 
         // feindliche Städte erobern, wenn stärker als Verteidigung
-        s.towns.filter { it.owner != hero.owner }.forEach { town ->
+        s.towns.filter { it.owner != hero.owner && !peace }.forEach { town ->
             val p = GameEngine.pathTo(s, content, hero.id, town.x, town.y) ?: return@forEach
             val cost = GameEngine.pathCost(s, content, hero.id, p)
             if (cost <= hero.movementLeft) {
                 val stationed = s.heroes.firstOrNull { it.alive && it.inTownId == town.id && it.owner == town.owner }
+                // Mauern in der Bewertung: wachsender Bonus wie im Kampf
+                val wallBonus = 30 + 10 * min(s.day, 8)
                 val defPower = town.garrison.totalPower(content) +
-                    (stationed?.let { HeroSystem.heroPower(it, content) } ?: 0)
-                if (myPower > max(1, defPower) * 13 / 10) {
+                    (stationed?.let { HeroSystem.heroPower(it, content) } ?: 0) + wallBonus
+                if (myPower > max(1, defPower) * 12 / 10) {
                     result.add(Target(town.x, town.y, 1200))
                 }
             }

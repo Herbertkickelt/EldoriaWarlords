@@ -89,6 +89,8 @@ fun TitleScreen(vm: GameViewModel) {
 
 @Composable
 private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Unit, onOptions: () -> Unit, onDynasty: () -> Unit) {
+    val L = { key: String -> com.eldoria.warlords.core.L.t(vm.settings.language, key) }
+    MenuBackdrop()
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -109,21 +111,23 @@ private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Uni
             fontWeight = FontWeight.Bold, letterSpacing = 8.sp
         )
         Text(
-            "Rundenstrategie nach dem Vorbild von\nHeroes of Might and Magic 5",
+            L("tagline"),
             color = Color(0xFFa89877), fontSize = 11.sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
         )
         Text(
-            "8 Fraktionen · 21 Szenarien · 7 Kampagnen",
+            "" + vm.content.factions.size + (if (vm.settings.language == "en") " factions · " else " Fraktionen · ") +
+                vm.content.scenarios.size + (if (vm.settings.language == "en") " scenarios · " else " Szenarien · ") +
+                vm.content.pack.campaigns.size + (if (vm.settings.language == "en") " campaigns" else " Kampagnen"),
             color = Color(0xFF8a7a5f), fontSize = 10.sp
         )
 
         Spacer(Modifier.weight(1f))
 
-        MenuButton("⚔️  EINZELSPIELER", "Kampagnen · Szenarien · Zufallskarte", onSingle, big = true)
-        MenuButton("⚜️  DYNASTIE", "Titel · Talente · Tränen/Blut · Chronik", onDynasty, big = true)
-        MenuButton("👥  MEHRSPIELER", "Hotseat – 2 Spieler, ein Gerät", onMulti, big = true)
-        MenuButton("⚙️  OPTIONEN", "Content-Packs · Spielstand · Info", onOptions, big = true)
+        MenuButton(L("singleplayer"), L("singleplayer_sub"), onSingle, big = true)
+        MenuButton(L("dynasty"), L("dynasty_sub"), onDynasty, big = true)
+        MenuButton(L("multiplayer"), L("multiplayer_sub"), onMulti, big = true)
+        MenuButton(L("options"), L("options_sub"), onOptions, big = true)
 
         if (vm.hasSave()) {
             Spacer(Modifier.height(10.dp))
@@ -220,6 +224,36 @@ private fun MultiplayerScreen(vm: GameViewModel, onBack: () -> Unit, onRandom: (
                 "Zwei Spieler am selben Gerät: Das Spiel wechselt beim Zugwechsel automatisch den Blick auf die eigene Karte, Ressourcen und Helden.",
                 color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp)
             )
+        }
+        // ---------- MP-Optionen ----------
+        item {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF241c13))
+                    .padding(12.dp)
+            ) {
+                Text("👥 Hotseat", color = Color(0xFFe8b64c), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Zwei Spieler am selben Gerät: Beim Zugwechsel übernimmt das Spiel automatisch die Sicht des anderen (Karte, Ressourcen, Helden).",
+                    color = Color(0xFFcbbfa5), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF1a1610))
+                    .border(1.dp, Color(0xFF3a2f22), RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Text("🌐 Online-Multiplayer", color = Color(0xFFa89877), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "In Entwicklung: P2P über WLAN/Hotspot (UDP), Dynastie-Rangliste. Hotseat ist heute voll spielbar.",
+                    color = Color(0xFF8a7a5f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)
+                )
+            }
         }
         item { SectionLabel("🗺 Hotseat-Szenarien") }
         if (hotseatScenarios.isEmpty()) {
@@ -399,8 +433,55 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
         uri?.let { importMsg = vm.importContentPack(it) }
     }
 
-    SubScreen(title = "⚙️ Optionen", onBack = onBack) {
-        item { SectionLabel("📦 Content") }
+    val L = { key: String -> com.eldoria.warlords.core.L.t(vm.settings.language, key) }
+    SubScreen(title = L("options"), onBack = onBack) {
+        // ---------- Sprache ----------
+        item { SectionLabel(L("language")) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(
+                    text = L("german"),
+                    selected = vm.settings.language == "de",
+                    onClick = { vm.updateSettings { it.copy(language = "de") } }
+                )
+                ChoiceChip(
+                    text = L("english"),
+                    selected = vm.settings.language == "en",
+                    onClick = { vm.updateSettings { it.copy(language = "en") } }
+                )
+            }
+        }
+
+        // ---------- Grafik ----------
+        item { SectionLabel(L("graphics")) }
+        item {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF241c13)).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ToggleRow(L("fancy"), vm.settings.fancyTerrain, L("on"), L("off")) {
+                    vm.updateSettings { it.copy(fancyTerrain = it.fancyTerrain.not()) }
+                }
+                ToggleRow(L("animations"), vm.settings.animations, L("on"), L("off")) {
+                    vm.updateSettings { it.copy(animations = it.animations.not()) }
+                }
+                ToggleRow(L("reachable"), vm.settings.showReachable, L("on"), L("off")) {
+                    vm.updateSettings { it.copy(showReachable = it.showReachable.not()) }
+                }
+                Text(
+                    if (vm.settings.language == "en")
+                        "Tip: Disable nature details on large maps (41×29) for slow devices."
+                    else
+                        "Tipp: Natur-Details auf großen Karten (41×29) für langsame Geräte abschalten.",
+                    color = Color(0xFF8a7a5f), fontSize = 10.sp
+                )
+            }
+        }
+
+        // ---------- Content ----------
+        item { SectionLabel(L("content")) }
         item {
             OptionCard(
                 title = if (vm.hasCustomPack()) "Content: ${vm.content.pack.name} (importiert)" else "Content: Standard + Erweiterungen",
@@ -598,5 +679,29 @@ private fun SubScreen(title: String, onBack: () -> Unit, content: androidx.compo
             Text(title, color = Color(0xFFe8b64c), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         LazyColumn(Modifier.fillMaxSize(), content = content)
+    }
+}
+
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onText: String, offText: String, onToggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = Color(0xFFe8dcc0), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (checked) Color(0xFF4a6b3a) else Color(0xFF3a2f22))
+                .border(1.dp, if (checked) Color(0xFF8fb58f) else Color(0xFF6b6355), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            Text(
+                if (checked) onText else offText,
+                color = if (checked) Color(0xFFd8f0d8) else Color(0xFFa89877),
+                fontSize = 11.sp, fontWeight = FontWeight.Bold
+            )
+        }
     }
 }

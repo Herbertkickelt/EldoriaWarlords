@@ -1,6 +1,7 @@
 package com.eldoria.warlords.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -1281,5 +1282,78 @@ fun CreatureIcon(creatureId: String, content: GameContent, sizeDp: Dp) {
     Canvas(modifier = Modifier.size(sizeDp)) {
         val s = sizeDp.toPx()
         creatureFigure(s / 2f, s / 2f + s * 0.1f, s, creatureId, content)
+    }
+}
+
+// ============================================================
+//  Hauptmenü-Backdrop: Nachthimmel, Mond, Berge, Nadelwald
+// ============================================================
+
+@Composable
+fun MenuBackdrop() {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        // Nachthimmel
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color(0xFF0d1420), Color(0xFF16233a), Color(0xFF1d2b3a)),
+                startY = 0f, endY = h
+            )
+        )
+        // Sterne (deterministisch)
+        val rnd = java.util.Random(7)
+        repeat(60) {
+            val sx = rnd.nextFloat() * w
+            val sy = rnd.nextFloat() * h * 0.55f
+            val r = rnd.nextFloat() * 1.6f + 0.5f
+            drawCircle(Color(0xFFdce8f4).copy(alpha = 0.15f + rnd.nextFloat() * 0.6f), r, Offset(sx, sy))
+        }
+        // Mond
+        val moon = Offset(w * 0.82f, h * 0.12f)
+        drawCircle(Color(0x22f4e8c0), w * 0.09f, moon)
+        drawCircle(Color(0xFFf4e8c0), w * 0.05f, moon)
+        drawCircle(Color(0xFF16233a), w * 0.012f, Offset(moon.x + w * 0.02f, moon.y - w * 0.015f))
+        // Berge: 3 Silhouetten-Ebenen
+        fun ridge(baseY: Float, height: Float, color: Color, seed: Int) {
+            val r = java.util.Random(seed.toLong())
+            val p = Path().apply {
+                moveTo(-20f, h)
+                var x = -20f
+                var y = baseY
+                while (x < w + 40f) {
+                    lineTo(x, y)
+                    x += w * (0.06f + r.nextFloat() * 0.1f)
+                    y = baseY - r.nextFloat() * height
+                }
+                lineTo(w + 20f, h)
+                close()
+            }
+            drawPath(p, color)
+        }
+        ridge(h * 0.58f, h * 0.16f, Color(0xFF243447), 11)
+        ridge(h * 0.66f, h * 0.14f, Color(0xFF1c2a3a), 22)
+        ridge(h * 0.74f, h * 0.11f, Color(0xFF14202e), 33)
+        // Nadelwald-Silhouette vorne
+        fun pines(baseY: Float, treeH: Float, color: Color, seed: Int) {
+            val r = java.util.Random(seed.toLong())
+            var x = -10f
+            while (x < w + 20f) {
+                val th = treeH * (0.7f + r.nextFloat() * 0.6f)
+                val tw = th * 0.42f
+                val p = Path().apply {
+                    moveTo(x, baseY)
+                    lineTo(x + tw / 2, baseY - th)
+                    lineTo(x + tw, baseY)
+                    close()
+                }
+                drawPath(p, color)
+                x += tw * 0.8f
+            }
+        }
+        pines(h * 0.94f, h * 0.14f, Color(0xFF0e1810), 44)
+        pines(h * 1.0f, h * 0.1f, Color(0xFF091009), 55)
+        // Boden
+        drawRect(Color(0xFF091009), topLeft = Offset(0f, h * 0.97f), size = Size(w, h * 0.03f))
     }
 }

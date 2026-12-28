@@ -89,7 +89,14 @@ object GameEngine {
                     }
                 }.toMap()
             )
-            towns.add(town)
+            // Start-Garnison: kleine T1-Wache verteidigt die Stadt in der Fruehphase
+            val starterGarrison = Army(
+                factionDwellings.sortedBy { it.id }.firstOrNull()?.creatureId
+                    ?.takeIf { content.creature(it) != null }
+                    ?.let { cid -> listOf(Stack(cid, 6)) }
+                    ?: emptyList()
+            )
+            towns.add(town.copy(garrison = starterGarrison))
 
             // Start Held
             val heroDefId = sp.heroDefId

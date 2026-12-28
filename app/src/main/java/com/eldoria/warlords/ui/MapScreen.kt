@@ -83,16 +83,20 @@ fun MapScreen(vm: GameViewModel) {
         }
     }
     // pulsierender Auswahl-Ring
-    val selPulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "selPulse")
-        .animateFloat(
-            initialValue = 0.92f,
-            targetValue = 1.1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                animation = androidx.compose.animation.core.tween(700),
-                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
-            ),
-            label = "sel"
-        )
+    val selPulse = if (vm.settings.animations) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "selPulse")
+            .animateFloat(
+                initialValue = 0.92f,
+                targetValue = 1.1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(700),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ),
+                label = "sel"
+            )
+    } else {
+        androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(1f) }
+    }
     if (showHandoff) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showHandoff = false },
@@ -382,7 +386,7 @@ private fun DrawScope.drawWorld(
                 else -> { top = Color(0xFF5a8a48); side = Color(0xFF5a8a48) }
             }
             hexPrism(cx, cyTop, HEX_SIZE, elev, top, side)
-            terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
+            if (vm.settings.fancyTerrain) terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
         }
     }
 
@@ -441,7 +445,9 @@ private fun DrawScope.drawWorld(
 
 
     // Erreichbarkeit des ausgewählten Helden (auf den Deckflächen)
+    val showReach = vm.settings.showReachable
     reachable.forEach { (idx, _) ->
+        if (!showReach) return@forEach
         val x = idx % state.mapW
         val y = idx / state.mapW
         val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)

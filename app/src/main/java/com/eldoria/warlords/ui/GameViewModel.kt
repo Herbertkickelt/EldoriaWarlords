@@ -9,6 +9,8 @@ import androidx.lifecycle.AndroidViewModel
 import com.eldoria.warlords.core.CampaignSystem
 import com.eldoria.warlords.core.Dynasty
 import com.eldoria.warlords.core.DynastySystem
+import com.eldoria.warlords.core.GameSettings
+import com.eldoria.warlords.core.SettingsSystem
 import com.eldoria.warlords.core.CombatEngine
 import com.eldoria.warlords.core.ContentPacks
 import com.eldoria.warlords.core.GameContent
@@ -50,6 +52,22 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Verhindert doppelte Abschluss-Buchung pro Partie. */
     var dynGameClosed by mutableStateOf(false)
         private set
+
+    /** Spiel-Einstellungen (Sprache/Grafik), persistent. */
+    var settings by mutableStateOf(SettingsSystem.fromJson(null))
+        private set
+
+    private val settingsFile: File
+        get() = File(getApplication<Application>().filesDir, "settings.json")
+
+    init {
+        settings = SettingsSystem.fromJson(runCatching { settingsFile.readText() }.getOrNull())
+    }
+
+    fun updateSettings(transform: (GameSettings) -> GameSettings) {
+        settings = transform(settings)
+        runCatching { settingsFile.writeText(SettingsSystem.toJson(settings)) }
+    }
 
     sealed interface Overlay {
         data object None : Overlay

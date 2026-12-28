@@ -809,13 +809,15 @@ object CombatEngine {
         val hero = heroId?.let { ctx.state.hero(it) }
         val dyn = ctx.state.dynasty?.takeIf { hero != null && it.appliesToPlayer == hero.owner }
         var stats = if (hero != null) HeroSystem.heroStats(hero, ctx.content, dyn) else HeroSystem.HeroStats()
-        // Stadtverteidigung (Festung)
+        // Stadtverteidigung: Festung + strukturbedingter Fruehphasen-Bonus
         if (side == 1 && battle.defenderTownId != null) {
             val town = ctx.state.town(battle.defenderTownId!!)
             val fortDef = town?.buildings?.sumOf { id ->
                 ctx.content.building(id)?.effects?.get("fort_def") ?: 0
             } ?: 0
-            stats = stats.copy(defense = stats.defense + fortDef)
+            // Fruehphasen-Mauern: wachsender Bonus, damit Tag-1-Eroberungen verhindert werden
+            val earlyDef = 10 + min(15, ctx.state.day * 2)
+            stats = stats.copy(defense = stats.defense + fortDef + earlyDef)
         }
         return stats
     }
