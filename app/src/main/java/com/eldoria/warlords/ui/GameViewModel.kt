@@ -352,6 +352,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    fun battleFlee() {
+        val s = state ?: return
+        state = CombatEngine.attackerFlee(s, content)
+        afterBattleAction()
+        persist()
+    }
+
     fun battleAutoResolve() {
         val s = state ?: return
         state = CombatEngine.autoResolve(s, content)

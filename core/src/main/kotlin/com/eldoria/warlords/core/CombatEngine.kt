@@ -17,6 +17,39 @@ object CombatEngine {
     const val HERO_TURN_ATTACKER = -1
     const val HERO_TURN_DEFENDER = -2
 
+    // Belagerung: Mauersegmente (Wand-Target-Ids -10..-14)
+    const val WALL_X = 6
+    const val WALL_ID_BASE = -10
+    const val WALL_HP = 150
+    const val GATE_HP = 120
+    const val WALL_DEFENSE = 25
+
+    /** Segment-Index eines Hexes in der Mauerspalte (Tor = Index 2). */
+    fun wallSegmentAt(y: Int): Int = when {
+        y <= 1 -> 0
+        y <= 3 -> 1
+        y == 4 -> 2
+        y <= 6 -> 3
+        else -> 4
+    }
+
+    fun wallHexesOfSegment(seg: Int): List<Int> = when (seg) {
+        0 -> listOf(0, 1); 1 -> listOf(2, 3); 2 -> listOf(4); 3 -> listOf(5, 6); else -> listOf(7, 8)
+    }
+
+    fun wallAlive(b: BattleState, seg: Int): Boolean =
+        b.siege && (b.walls.getOrNull(seg) ?: 0) > 0
+
+    fun isWallHexBlocked(b: BattleState, x: Int, y: Int, side: Int): Boolean {
+        if (!b.siege || x != WALL_X) return false
+        val seg = wallSegmentAt(y)
+        if (!wallAlive(b, seg)) return false
+        // Verteidiger dürfen durch das eigene Tor
+        return !(side == 1 && seg == 2)
+    }
+
+    fun siegeWalls(): List<Int> = listOf(WALL_HP, WALL_HP, GATE_HP, WALL_HP, WALL_HP)
+
     private class Ctx(val state: GameState, val content: GameContent)
 
     // ------------------------------------------------------------
@@ -32,7 +65,8 @@ object CombatEngine {
         defenderArmy: Army,
         defenderPlayer: Int,
         townId: String?,
-        source: String
+        source: String,
+        siege: Boolean = false
     ): BattleState {
         val attackerPlayer = attackerHeroId?.let { state.hero(it)?.owner }
             ?: state.player(0).let { if (state.isAlive(0)) 0 else state.activePlayer }
@@ -51,9 +85,12 @@ object CombatEngine {
             defenderPlayer = defenderPlayer,
             attackerPlayer = attackerPlayer,
             source = source,
+            siege = siege,
+            walls = if (siege) siegeWalls() else emptyList(),
             initialXp = listOf(xpValue(attackerArmy), xpValue(defenderArmy)),
             log = listOf(
-                "⚔ ${state.player(attackerPlayer).name} greift ${if (defenderPlayer in state.players.indices) state.player(defenderPlayer).name else "Wächter"} an!"
+                "⚔ ${state.player(attackerPlayer).name} greift ${if (defenderPlayer in state.players.indices) state.player(defenderPlayer).name else "Wächter"} an!" +
+                    if (siege) " 🏰 BELAGERUNG: Mauern halten!" else ""
             )
         )
         b = beginRound(ctx, b)
@@ -179,22 +216,73 @@ object CombatEngine {
     fun enemyAdjacent(battle: BattleState, stack: BattleStack): Boolean =
         battle.stacks.any { it.count > 0 && it.side != stack.side && adjacent(it, stack) }
 
-    /** Nahkampf-Ziele: in dieser Aktion erreichbar. */
+    /** Nahkampf-Ziele: in dieser Aktion erreichbar (inkl. Mauersegmente beim Angreifer). */
     fun meleeTargets(battle: BattleState, content: GameContent, stackId: Int): List<Int> {
         val stack = battle.stacks.firstOrNull { it.id == stackId && it.count > 0 } ?: return emptyList()
         val speed = content.creature(stack.creatureId)?.speed ?: 4
         val flying = content.creature(stack.creatureId)?.traits?.contains("flying") == true
-        return battle.stacks.filter { it.count > 0 && it.side != stack.side }
+        val targets = battle.stacks.filter { it.count > 0 && it.side != stack.side }
             .filter { reachableAdjacentHex(battle, stack, it, speed, flying) != null }
-            .map { it.id }
+            .map { it.id }.toMutableList()
+        // Angreifer können Mauern/Tor angreifen
+        if (stack.side == 0 && battle.siege) {
+            for (seg in 0..4) {
+                if (wallAlive(battle, seg)) {
+                    val reachable = wallHexesOfSegment(seg).any { hy ->
+                        reachableAdjacentToHex(battle, stack, WALL_X, hy, speed, flying)
+                    }
+                    if (reachable) targets.add(WALL_ID_BASE - seg)
+                }
+            }
+        }
+        return targets
     }
 
-    /** Fernkampf-Ziele (Schütze mit Munition, ohne blockierenden Nachbarn). */
+    /** Fernkampf-Ziele (Schütze mit Munition, Mauern zuschießbar). */
     fun rangedTargets(battle: BattleState, content: GameContent, stackId: Int): List<Int> {
         val stack = battle.stacks.firstOrNull { it.id == stackId && it.count > 0 } ?: return emptyList()
         if (stack.shotsLeft <= 0) return emptyList()
         if (enemyAdjacent(battle, stack)) return emptyList()
-        return battle.stacks.filter { it.count > 0 && it.side != stack.side }.map { it.id }
+        val targets = battle.stacks.filter { it.count > 0 && it.side != stack.side }.map { it.id }.toMutableList()
+        if (stack.side == 0 && battle.siege) {
+            for (seg in 0..4) {
+                if (wallAlive(battle, seg)) targets.add(WALL_ID_BASE - seg)
+            }
+        }
+        return targets
+    }
+
+    /** Erreichbarkeit eines freien Nachbarfeldes von (hx, hy). */
+    private fun reachableAdjacentToHex(
+        battle: BattleState, stack: BattleStack, hx: Int, hy: Int, speed: Int, flying: Boolean
+    ): Boolean {
+        val occupied = battle.stacks.filter { it.count > 0 && it.id != stack.id }
+            .map { it.x to it.y }.toSet()
+        val adj = HexMath.neighbors(hx, hy)
+            .filter { (x, y) -> x in 0 until FIELD_W && y in 0 until FIELD_H && (x to y) !in occupied }
+        if (adj.isEmpty()) return false
+        if (flying) return HexMath.distance(stack.x, stack.y, hx, hy) <= speed + 1
+        // BFS ohne besetzte Hexes und lebende Mauern
+        val dist = HashMap<Pair<Int, Int>, Int>()
+        dist[stack.x to stack.y] = 0
+        val queue = ArrayDeque<Pair<Int, Int>>()
+        queue.add(stack.x to stack.y)
+        while (queue.isNotEmpty()) {
+            val cur = queue.removeFirst()
+            val d = dist[cur] ?: continue
+            if (d >= speed) continue
+            for ((nx, ny) in HexMath.neighbors(cur.first, cur.second)) {
+                if (nx !in 0 until FIELD_W || ny !in 0 until FIELD_H) continue
+                val p = nx to ny
+                if (p in occupied) continue
+                if (isWallHexBlocked(battle, nx, ny, stack.side)) continue
+                if (d + 1 < (dist[p] ?: Int.MAX_VALUE)) {
+                    dist[p] = d + 1
+                    queue.add(p)
+                }
+            }
+        }
+        return adj.any { (dist[it] ?: Int.MAX_VALUE) <= speed }
     }
 
     private fun reachableAdjacentHex(
@@ -222,6 +310,7 @@ object CombatEngine {
                 if (nx !in 0 until FIELD_W || ny !in 0 until FIELD_H) continue
                 val p = nx to ny
                 if (p in occupied) continue
+                if (isWallHexBlocked(battle, nx, ny, stack.side)) continue
                 if (d + 1 < (dist[p] ?: Int.MAX_VALUE)) {
                     dist[p] = d + 1
                     queue.add(p)
@@ -236,7 +325,110 @@ object CombatEngine {
     //  Angriff
     // ------------------------------------------------------------
 
+    /** Angriff auf ein Mauer-/Tor-Segment (Nahkampf mit Anlauf, Fernkampf). */
+    private fun attackWall(state: GameState, content: GameContent, stackId: Int, targetId: Int): GameState {
+        val battle = state.battle ?: return state
+        if (battle.finished || battle.actor != stackId || !battle.siege) return state
+        val segment = -targetId - 10
+        if (segment < 0 || segment > 4) return state
+        if (!wallAlive(battle, segment)) return state
+        val stack = battle.stacks.firstOrNull { it.id == stackId && it.count > 0 } ?: return state
+        if (stack.side != 0) return state
+        val ctx = Ctx(state, content)
+        val rng = Random(state.seed * 1_000_003 + state.rngCalls)
+
+        val isShooter = (content.creature(stack.creatureId)?.shots ?: 0) > 0
+        val ranged = isShooter && stack.shotsLeft > 0 && !enemyAdjacent(battle, stack)
+
+        var stacks = battle.stacks.toList()
+        if (ranged) {
+            stacks = stacks.map { if (it.id == stackId) it.copy(shotsLeft = it.shotsLeft - 1) else it }
+        } else {
+            // Anlauf: freies Feld neben einem Hex des Segments suchen
+            val speed = content.creature(stack.creatureId)?.speed ?: 4
+            val flying = content.creature(stack.creatureId)?.traits?.contains("flying") == true
+            val occupied = stacks.filter { it.count > 0 && it.id != stackId }.map { it.x to it.y }.toSet()
+            val candidates = wallHexesOfSegment(segment).flatMap { hy ->
+                HexMath.neighbors(WALL_X, hy).map { it.first to it.second }
+            }.filter { (x, y) ->
+                x in 0 until FIELD_W && y in 0 until FIELD_H && (x to y) !in occupied
+            }
+            if (candidates.isNotEmpty() && !flying) {
+                val dist = HashMap<Pair<Int, Int>, Int>()
+                dist[stack.x to stack.y] = 0
+                val queue = ArrayDeque<Pair<Int, Int>>()
+                queue.add(stack.x to stack.y)
+                while (queue.isNotEmpty()) {
+                    val cur = queue.removeFirst()
+                    val d = dist[cur] ?: continue
+                    if (d >= speed) continue
+                    for ((nx, ny) in HexMath.neighbors(cur.first, cur.second)) {
+                        if (nx !in 0 until FIELD_W || ny !in 0 until FIELD_H) continue
+                        val p = nx to ny
+                        if (p in occupied) continue
+                        if (isWallHexBlocked(battle, nx, ny, stack.side)) continue
+                        if (d + 1 < (dist[p] ?: Int.MAX_VALUE)) {
+                            dist[p] = d + 1
+                            queue.add(p)
+                        }
+                    }
+                }
+                val reachable = candidates.filter { (dist[it] ?: Int.MAX_VALUE) <= speed }
+                val hex = reachable.minByOrNull { HexMath.distance(stack.x, stack.y, it.first, it.second) }
+                    ?: candidates.minByOrNull { HexMath.distance(stack.x, stack.y, it.first, it.second) }
+                if (hex == null) return state
+                stacks = stacks.map { if (it.id == stackId) it.copy(x = hex.first, y = hex.second) else it }
+            } else if (candidates.isNotEmpty() && flying) {
+                val hex = candidates.minByOrNull { HexMath.distance(stack.x, stack.y, it.first, it.second) }!!
+                stacks = stacks.map { if (it.id == stackId) it.copy(x = hex.first, y = hex.second) else it }
+            }
+        }
+
+        // Schaden gegen Mauer: Mauer-Verteidigung 25, keine Moral/Glück
+        val attacker = stacks.first { it.id == stackId }
+        val c = content.creature(attacker.creatureId)
+        val atkStats = heroStatsForSide(ctx, battle, stack.side)
+        val roll1 = rng.nextInt(c?.damageMin ?: 1, (c?.damageMax ?: 2) + 1)
+        val roll2 = rng.nextInt(c?.damageMin ?: 1, (c?.damageMax ?: 2) + 1)
+        val atk = (c?.attack ?: 1) + atkStats.attack
+        val diff = (atk - WALL_DEFENSE).coerceAtMost(30)
+        val mult = if (diff >= 0) 1 + 0.05 * diff else 1.0 / (1 + 0.05 * (-diff))
+        var dmg = ((roll1 + roll2) / 2.0) * attacker.count * (1 + atkStats.dmgPct / 100.0) * mult
+        if (ranged) dmg *= 0.5   // Fernkampf gegen Stein halbiert
+        val damage = dmg.toInt().coerceAtLeast(1)
+
+        val oldHp = battle.walls[segment]
+        val newHp = (oldHp - damage).coerceAtLeast(0)
+        val newWalls = battle.walls.toMutableList().also { it[segment] = newHp }
+        val segName = if (segment == 2) "Tor" else "Mauer ${segment + 1}"
+        var b = battle.copy(stacks = stacks, walls = newWalls)
+        b = log(
+            b,
+            if (newHp <= 0) "💥 $segName ZERSTÖRT! ($damage Schaden)"
+            else "🧱 $segName: $damage Schaden (${newHp} HP)"
+        )
+
+        b = nextInQueue(ctx, b)
+        b = checkEnd(b)
+        return state.copy(battle = b, rngCalls = state.rngCalls + 1)
+    }
+
+    // ------------------------------------------------------------
+    //  Flucht
+    // ------------------------------------------------------------
+
+    /** Angreifer-Held flieht: Schlacht endet, Held überlebt (Rumpfarmee). */
+    fun attackerFlee(state: GameState, content: GameContent): GameState {
+        val battle = state.battle ?: return state
+        if (battle.finished) return state
+        var b = battle.copy(finished = true, winner = 1, fled = true, actor = null)
+        b = log(b, "🏃 Der Angreifer flieht!")
+        return state.copy(battle = b)
+    }
+
     fun stackAttack(state: GameState, content: GameContent, stackId: Int, targetId: Int): GameState {
+        // Mauersegmente als Ziel (Ids -10..-14)
+        if (targetId <= WALL_ID_BASE) return attackWall(state, content, stackId, targetId)
         val battle = state.battle ?: return state
         if (battle.finished || battle.actor != stackId) return state
         val stack = battle.stacks.firstOrNull { it.id == stackId && it.count > 0 } ?: return state
@@ -327,8 +519,9 @@ object CombatEngine {
         lucky: Boolean
     ): Int {
         val c = content.creature(attacker.creatureId) ?: return 1
+        val vc = content.creature(victim.creatureId)   // Verteidigung des OPFERS zählt!
         val atk = c.attack + atkStats.attack + attacker.buffs.filter { it.code == "ATK" }.sumOf { it.value }
-        var def = c.defense + defStats.defense + victim.buffs.filter { it.code == "DEF" }.sumOf { it.value }
+        var def = (vc?.defense ?: 0) + defStats.defense + victim.buffs.filter { it.code == "DEF" }.sumOf { it.value }
         if (victim.defending) def = (def * 1.3f).toInt()
 
         val diff = atk - def

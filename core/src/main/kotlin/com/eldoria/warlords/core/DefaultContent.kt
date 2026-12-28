@@ -148,6 +148,12 @@ val DEFAULT_CONTENT_JSON = """
       "requires": [], "effects": {"hero_limit": 2}, "description": "+2 Heldenplätze." },
     { "id": "gen_mage_guild", "name": "Magiergilde", "factionId": null, "cost": {"GOLD": 1200, "WOOD": 5, "ORE": 5, "CRYSTAL": 2},
       "requires": [], "effects": {"spells": 1}, "description": "Stufe-1-Zauber für Helden in der Stadt." },
+    { "id": "gen_mage_guild_2", "name": "Magiergilde II", "factionId": null, "cost": {"GOLD": 2500, "ORE": 10, "CRYSTAL": 4},
+      "requires": ["gen_mage_guild"], "effects": {"spells": 2}, "description": "Lehrt auch Stufe-2-Zauber." },
+    { "id": "gen_mage_guild_3", "name": "Magiergilde III", "factionId": null, "cost": {"GOLD": 5000, "CRYSTAL": 8, "GEMS": 4},
+      "requires": ["gen_mage_guild_2"], "effects": {"spells": 3}, "description": "Lehrt auch Stufe-3-Zauber." },
+    { "id": "gen_mage_guild_4", "name": "Magiergilde IV", "factionId": null, "cost": {"GOLD": 9000, "CRYSTAL": 15, "GEMS": 10, "AETHER": 5},
+      "requires": ["gen_mage_guild_3"], "effects": {"spells": 4}, "description": "Lehrt auch Stufe-4-Zauber." },
     { "id": "gen_fort", "name": "Festung", "factionId": null, "cost": {"GOLD": 1500, "WOOD": 5, "ORE": 10},
       "requires": [], "effects": {"fort_def": 4, "growth_pct": 20}, "description": "+4 Stadtverteidigung, +20% Wachstum." },
 

@@ -948,8 +948,157 @@ fun DrawScope.guard(cx: Float, cy: Float, size: Float, creatureId: String?, cont
 }
 
 // ============================================================
-//  Kleines Icon für Listen (Compose)
+//  Bank, Lernstein, Windmühle, Belagerungsmauer
 // ============================================================
+
+/** Kreaturenbank: Steingewölbe mit Goldhaufen. */
+fun DrawScope.bank(cx: Float, cy: Float, size: Float) {
+    val groundY = cy + size * 0.4f
+    shadow(cx, groundY, size * 0.55f)
+    // Gewölbe
+    val vault = Path().apply {
+        moveTo(cx - size * 0.5f, groundY)
+        quadraticBezierTo(cx - size * 0.55f, groundY - size * 0.9f, cx, groundY - size * 1.0f)
+        quadraticBezierTo(cx + size * 0.55f, groundY - size * 0.9f, cx + size * 0.5f, groundY)
+        close()
+    }
+    fillPathBrush(vault, Brush.verticalGradient(listOf(Color(0xFF7a7a82), Color(0xFF44444c)), startY = groundY - size, endY = groundY))
+    // Gold im Eingang
+    drawCircle(Color(0xFFe8b64c), size * 0.1f, Offset(cx - size * 0.12f, groundY - size * 0.2f))
+    drawCircle(Color(0xFFf4d06a), size * 0.13f, Offset(cx + size * 0.05f, groundY - size * 0.22f))
+    drawCircle(Color(0xFFe8b64c), size * 0.09f, Offset(cx + size * 0.22f, groundY - size * 0.18f))
+    // Gitterstäbe
+    for (i in -1..1) {
+        line(cx + i * size * 0.18f, groundY, cx + i * size * 0.18f, groundY - size * 0.55f, Color(0xFF2a2a30), size * 0.05f)
+    }
+}
+
+/** Lernstein: Runen-Obelisk mit Glut. */
+fun DrawScope.shrine(cx: Float, cy: Float, size: Float) {
+    val groundY = cy + size * 0.4f
+    shadow(cx, groundY, size * 0.4f)
+    // Obelisk
+    val obelisk = Path().apply {
+        moveTo(cx - size * 0.18f, groundY)
+        lineTo(cx - size * 0.12f, groundY - size * 1.0f)
+        lineTo(cx, groundY - size * 1.2f)
+        lineTo(cx + size * 0.12f, groundY - size * 1.0f)
+        lineTo(cx + size * 0.18f, groundY)
+        close()
+    }
+    fillPathBrush(obelisk, Brush.verticalGradient(listOf(Color(0xFF5a6a7a), Color(0xFF2e3a48)), startY = groundY - size * 1.2f, endY = groundY))
+    // Leuchtrune
+    drawCircle(Color(0x446ad9e8), size * 0.22f, Offset(cx, groundY - size * 0.75f))
+    line(cx - size * 0.07f, groundY - size * 0.68f, cx + size * 0.07f, groundY - size * 0.68f, Color(0xFF6ad9e8), 3f)
+    line(cx, groundY - size * 0.82f, cx, groundY - size * 0.62f, Color(0xFF6ad9e8), 3f)
+}
+
+/** Windmühle: Turm mit Flügeln. */
+fun DrawScope.windmill(cx: Float, cy: Float, size: Float) {
+    val groundY = cy + size * 0.4f
+    shadow(cx, groundY, size * 0.5f)
+    // Turm
+    gradRect(cx - size * 0.16f, groundY - size * 0.8f, size * 0.32f, size * 0.8f, Color(0xFFc9b8a0), Color(0xFF8a7a62))
+    // Kegel-Dach
+    val roof = Path().apply {
+        moveTo(cx - size * 0.22f, groundY - size * 0.8f)
+        lineTo(cx, groundY - size * 1.05f)
+        lineTo(cx + size * 0.22f, groundY - size * 0.8f)
+        close()
+    }
+    fillPath(roof, Color(0xFF6b4a2a))
+    // Flügel (X)
+    val hub = Offset(cx, groundY - size * 0.72f)
+    for (dx in listOf(-1f, 1f)) {
+        line(hub.x, hub.y, hub.x + dx * size * 0.55f, hub.y - size * 0.5f, Color(0xFFd9c8a0), size * 0.1f)
+        line(hub.x, hub.y, hub.x + dx * size * 0.55f, hub.y + size * 0.5f, Color(0xFFd9c8a0), size * 0.1f)
+    }
+    circleAt(hub.x, hub.y, size * 0.07f, Color(0xFF5a3818))
+}
+
+/** Mauer-/Tor-Segment im Schlachtfeld zeichnen (x-Spalte 6). */
+fun DrawScope.siegeWallHex(cx: Float, cy: Float, hex: Float, isGate: Boolean, hp: Int, hpMax: Int) {
+    val w = hex * 1.35f
+    val h = hex * 1.5f
+    val top = cy - h / 2
+    if (hp <= 0) {
+        // Trümmer
+        drawCircle(Color(0xFF6a6a6a), w * 0.18f, Offset(cx - w * 0.2f, cy + h * 0.25f))
+        drawCircle(Color(0xFF555555), w * 0.14f, Offset(cx + w * 0.15f, cy + h * 0.3f))
+        drawCircle(Color(0xFF7a7a7a), w * 0.1f, Offset(cx, cy + h * 0.1f))
+        return
+    }
+    if (isGate) {
+        // Holztor mit Metallbändern
+        fillPathBrush(
+            Path().apply { addRect(Rect(cx - w / 2, top + h * 0.15f, cx + w / 2, cy + h / 2)) },
+            Brush.verticalGradient(listOf(Color(0xFF8a5a2a), Color(0xFF5a3818)), startY = top + h * 0.15f, endY = cy + h / 2)
+        )
+        line(cx, top + h * 0.2f, cx, cy + h / 2, Color(0xFFc2ccd4), 3f)
+        line(cx - w / 2, cy, cx + w / 2, cy, Color(0xFFc2ccd4), 3f)
+        // Torbogen oben
+        drawPath(
+            Path().apply {
+                arcTo(rect = Rect(cx - w / 2, top, cx + w / 2, top + h * 0.4f), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
+            },
+            Color(0xFF7a7a82), style = Fill
+        )
+    } else {
+        // Steinmauer mit Fugen
+        fillPathBrush(
+            Path().apply { addRect(Rect(cx - w / 2, top + h * 0.1f, cx + w / 2, cy + h / 2)) },
+            Brush.verticalGradient(listOf(Color(0xFF9a9aa2), Color(0xFF5a5a62)), startY = top + h * 0.1f, endY = cy + h / 2)
+        )
+        line(cx - w / 2, cy - h * 0.15f, cx + w / 2, cy - h * 0.15f, Color(0xFF44444c), 1.5f)
+        line(cx - w / 2, cy + h * 0.1f, cx + w / 2, cy + h * 0.1f, Color(0xFF44444c), 1.5f)
+        line(cx - w * 0.15f, cy - h * 0.15f, cx - w * 0.05f, cy + h * 0.1f, Color(0xFF44444c), 1.5f)
+        line(cx + w * 0.05f, cy - h * 0.15f, cx + w * 0.15f, cy + h * 0.1f, Color(0xFF44444c), 1.5f)
+        // Zinnen oben
+        for (i in -1..1) {
+            rect(cx + i * w * 0.3f - w * 0.08f, top, w * 0.16f, h * 0.12f, Color(0xFF8a8a92))
+        }
+    }
+    // HP-Anzeige
+    if (hp < hpMax) {
+        drawRect(Color(0xFF553322), topLeft = Offset(cx - w / 2, cy + h / 2 + 2f), size = Size(w, 4f))
+        drawRect(Color(0xFFc8b23c), topLeft = Offset(cx - w / 2, cy + h / 2 + 2f), size = Size(w * hp / hpMax, 4f))
+    }
+}
+
+/** Schlachtfeld-Hex mit Bevel. */
+fun DrawScope.battleHex(cx: Float, cy: Float, size: Float) {
+    val path = hexPath(cx, cy, size)
+    fillPathBrush(path, Brush.verticalGradient(listOf(Color(0xFF3d4a2e), Color(0xFF2a3320)), startY = cy - size, endY = cy + size))
+    drawPath(hexPath(cx, cy + 0.9f, size), Color(0x32000000), style = Stroke(width = 1.6f))
+    drawPath(hexPath(cx, cy - 0.9f, size), Color(0x26FFFFFF), style = Stroke(width = 1.6f))
+}
+
+/** Podest unter einer Kampffigur (Seitenfarbe, aktiv = Goldring). */
+fun DrawScope.podest(cx: Float, cy: Float, r: Float, sideColor: Color, active: Boolean, pulse: Float = 1f) {
+    drawOval(Color(0x55000000), topLeft = Offset(cx - r * 1.05f, cy - r * 0.4f), size = Size(r * 2.1f, r * 0.8f))
+    drawOval(
+        brush = Brush.verticalGradient(
+            listOf(sideColor.copy(alpha = 0.9f), sideColor.copy(alpha = 0.35f)),
+            startY = cy - r * 0.35f, endY = cy + r * 0.35f
+        ),
+        topLeft = Offset(cx - r, cy - r * 0.35f),
+        size = Size(r * 2, r * 0.7f)
+    )
+    if (active) {
+        drawOval(
+            Color(0xFFe8b64c),
+            topLeft = Offset(cx - r * pulse, cy - r * 0.35f * pulse),
+            size = Size(r * 2 * pulse, r * 0.7f * pulse),
+            style = Stroke(width = 3f)
+        )
+    }
+}
+
+/** Hex-Markierung für Ziele. */
+fun DrawScope.targetHex(cx: Float, cy: Float, size: Float, color: Color) {
+    drawPath(hexPath(cx, cy, size * 0.92f), color.copy(alpha = 0.3f))
+    drawPath(hexPath(cx, cy, size * 0.92f), color, style = Stroke(width = 2.5f))
+}
 
 @Composable
 fun CreatureIcon(creatureId: String, content: GameContent, sizeDp: Dp) {

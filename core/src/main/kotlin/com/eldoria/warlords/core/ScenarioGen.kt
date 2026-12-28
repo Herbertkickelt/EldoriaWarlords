@@ -74,10 +74,10 @@ object ScenarioGen {
         }
 
         val hard = if (opts.difficulty >= 1) 1.35f else 1.0f
-        val (guards, mines) = when (opts.mapSize) {
-            "small" -> 8 to 1
-            "large" -> 15 to 3
-            else -> 11 to 2
+        val (guards, mines, specials) = when (opts.mapSize) {
+            "small" -> Triple(8, 1, 1)
+            "large" -> Triple(15, 3, 3)
+            else -> Triple(11, 2, 2)
         }
         val rare = (mines / 2).coerceAtLeast(1)
 
@@ -94,6 +94,9 @@ object ScenarioGen {
                 chests = (guards / 2).coerceAtLeast(4),
                 artifacts = (guards / 3).coerceAtLeast(2),
                 guards = guards,
+                banks = specials,
+                shrines = specials,
+                wheels = specials,
                 guardPowerBase = (120 * hard).toInt(),
                 guardPowerScale = (90 * hard).toInt()
             )

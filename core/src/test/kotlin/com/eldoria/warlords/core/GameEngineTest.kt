@@ -442,3 +442,253 @@ class ScenarioGenTest {
         }
     }
 }
+
+class SiegeTest {
+
+    private val content = GameContent.default()
+
+    /** Belagerungsschlacht gegen eine Stadt mit Festung aufbauen. */
+    private fun siegeState(): GameState {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 42)
+        val ownTown = s.towns.first { it.owner == 0 }
+        val enemyTown = s.towns.first { it.owner == 1 }
+        // Held mit Armee direkt vor die feindliche (befestigte) Stadt setzen
+        s = s.copy(
+            heroes = s.heroes.map {
+                if (it.owner == 0) it.copy(
+                    x = enemyTown.x, y = (enemyTown.y - 1).coerceAtLeast(0),
+                    inTownId = null, movementLeft = 1500,
+                    army = Army(listOf(Stack("sun_militia", 100), Stack("sun_archer", 60), Stack("sun_paladin", 20)))
+                ) else it
+            },
+            towns = s.towns.map { if (it.id == enemyTown.id) it.copy(buildings = it.buildings + "gen_fort") else it }
+        )
+        // Marker, damit eigene Stadt existiert (für Flucht): ownTown reicht
+        return s
+    }
+
+    @Test
+    fun `Festung startet Belagerung mit fuenf Segmenten`() {
+        val s = siegeState()
+        val attacker = s.heroes.first { it.owner == 0 }
+        val battle = GameEngine.startBattleAt(s, content, attacker.id, s.towns.first { it.owner == 1 }.x, s.towns.first { it.owner == 1 }.y).battle
+        assertNotNull(battle) { "Belagerung sollte starten" }
+        assertTrue(battle!!.siege)
+        assertEquals(5, battle.walls.size)
+        assertTrue(battle.walls.all { it > 0 })
+        // ohne Festung: keine Mauern
+        val noFort = siegeState().let { st ->
+            val t = st.towns.first { it.owner == 1 }
+            st.copy(towns = st.towns.map { if (it.id == t.id) it.copy(buildings = it.buildings - "gen_fort") else it })
+        }
+        val b2 = GameEngine.startBattleAt(noFort, content, noFort.heroes.first { it.owner == 0 }.id, noFort.towns.first { it.owner == 1 }.x, noFort.towns.first { it.owner == 1 }.y).battle
+        assertTrue(b2?.siege != true)
+        assertEquals(true, b2?.walls?.isEmpty())
+    }
+
+    @Test
+    fun `Mauern blocken Fussgaenger, Flieger und Schuetzen umgehen sie`() {
+        var s = siegeState()
+        val attacker = s.heroes.first { it.owner == 0 }
+        s = GameEngine.startBattleAt(s, content, attacker.id, s.towns.first { it.owner == 1 }.x, s.towns.first { it.owner == 1 }.y)
+        val battle = s.battle!!
+
+        // Walker NAHE an die Mauer setzen (x=5, direkt vor Segment 2 = Tor)
+        val nearBattle = battle.copy(
+            stacks = battle.stacks.map { if (it.side == 0) it.copy(x = 5, y = 4) else it }
+        )
+        val walker = nearBattle.stacks.first { it.side == 0 }
+        // Fussgänger: Feinde hinter der Mauer unerreichbar …
+        val enemyTargets = CombatEngine.meleeTargets(nearBattle, content, walker.id).filter { it > 0 }
+        assertTrue(enemyTargets.isEmpty(), "Walker vor der Mauer sollte keine Feinde erreichen (hat ${enemyTargets.size})")
+        // … aber Mauern sind zuschlagbar
+        val wallTargets = CombatEngine.meleeTargets(nearBattle, content, walker.id)
+            .filter { it <= CombatEngine.WALL_ID_BASE }
+        assertTrue(wallTargets.isNotEmpty(), "Walker sollte die Mauer angreifen können")
+
+        // Flieger an derselben Position: kommt über die Mauer hinweg
+        val flyerBattle = nearBattle.copy(
+            stacks = nearBattle.stacks.map {
+                if (it.side == 0) it.copy(creatureId = "sun_griffin_rider") else it
+            }
+        )
+        val flyer = flyerBattle.stacks.first { it.side == 0 }
+        val flyerEnemy = CombatEngine.meleeTargets(flyerBattle, content, flyer.id).filter { it > 0 }
+        assertTrue(flyerEnemy.isNotEmpty(), "Flieger sollte über die Mauer kommen")
+
+        // Mauer zerstört -> Walker kommt durch
+        val openBattle = nearBattle.copy(
+            walls = nearBattle.walls.mapIndexed { i, hp -> if (i == 2) 0 else hp }
+        )
+        val openTargets = CombatEngine.meleeTargets(openBattle, content, walker.id).filter { it > 0 }
+        assertTrue(openTargets.isNotEmpty(), "Nach Torbruch sollte der Walker durchkommen")
+
+        // Schütze kann Mauern zuschießen
+        val shooterBattle = battle.copy(
+            stacks = battle.stacks.map {
+                if (it.side == 0) it.copy(creatureId = "sun_archer", shotsLeft = 12) else it
+            }
+        )
+        val shooter = shooterBattle.stacks.first { it.side == 0 }
+        val rangedWalls = CombatEngine.rangedTargets(shooterBattle, content, shooter.id)
+            .filter { it <= CombatEngine.WALL_ID_BASE }
+        assertTrue(rangedWalls.isNotEmpty(), "Schütze sollte Mauern beschießen können")
+    }
+
+    @Test
+    fun `Mauer-Angriff senkt HP bis zur Zerstoerung`() {
+        var s = siegeState()
+        val attacker = s.heroes.first { it.owner == 0 }
+        // Ein Paladin-Riese + Held-Stats: zerstört Segmente sicher irgendwann
+        s = s.copy(heroes = s.heroes.map {
+            if (it.owner == 0) it.copy(army = Army(listOf(Stack("sun_archangel", 40)))) else it
+        })
+        s = GameEngine.startBattleAt(s, content, attacker.id, s.towns.first { it.owner == 1 }.x, s.towns.first { it.owner == 1 }.y)
+        var battle = s.battle!!
+        val segBefore = battle.walls[1]
+        val angel = battle.stacks.first { it.side == 0 }
+        // Mauer 2 (Index 1) als Ziel
+        val s2 = CombatEngine.stackAttack(s, content, angel.id, CombatEngine.WALL_ID_BASE - 1)
+        val after = s2.battle!!
+        assertTrue(after.walls[1] < segBefore, "Mauer-HP sollte sinken: ${segBefore} -> ${after.walls[1]}")
+        // log erwähnt die Mauer
+        assertTrue(after.log.any { it.contains("Mauer") })
+    }
+
+    @Test
+    fun `Flucht rettet den Helden mit Rumpfarmee in die eigene Stadt`() {
+        var s = siegeState()
+        val attacker = s.heroes.first { it.owner == 0 }
+        val ownTown = s.towns.first { it.owner == 0 }
+        s = GameEngine.startBattleAt(s, content, attacker.id, s.towns.first { it.owner == 1 }.x, s.towns.first { it.owner == 1 }.y)
+        assertTrue(s.battle != null)
+        s = CombatEngine.attackerFlee(s, content)
+        assertTrue(s.battle!!.finished)
+        assertTrue(s.battle!!.fled)
+        val s2 = GameEngine.resolveFinishedBattle(s, content)
+        val hero = s2.heroes.first { it.id == attacker.id }
+        assertTrue(hero.alive, "Held sollte überleben")
+        assertEquals(ownTown.id, hero.inTownId)
+        assertTrue(hero.army.stacks.all { it.count <= 25 }, "Rumpfarmee höchstens 25 je Stack")
+    }
+}
+
+class MapObjectsTest {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Welt enthaelt Banken Lernsteine und Windmuehlen`() {
+        val s = GameEngine.newGame(content, "first_sparks", forcedSeed = 33)
+        assertTrue(s.objects.any { it.type == "BANK" }, "Banken erwartet")
+        assertTrue(s.objects.any { it.type == "SHRINE" }, "Lernsteine erwartet")
+        assertTrue(s.objects.any { it.type == "WHEEL" }, "Windmühlen erwartet")
+        assertTrue(s.objects.all { it.type != "BANK" || it.guards.isNotEmpty() })
+        assertTrue(s.objects.all { it.type != "BANK" || it.amount >= 1200 })
+    }
+
+    @Test
+    fun `Lernstein und Windmuehle werden beim Betreten eingesammelt`() {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 33)
+        // Lernstein direkt neben die Stadt des Spielers teleportieren
+        val town = s.towns.first { it.owner == 0 }
+        val shrine = s.objects.first { it.type == "SHRINE" }
+        val hero = s.heroes.first { it.owner == 0 }
+        s = s.copy(
+            heroes = s.heroes.map {
+                if (it.id == hero.id) it.copy(
+                    x = (shrine.x + 1).coerceAtMost(s.mapW - 1), y = shrine.y,
+                    inTownId = null, movementLeft = 1500
+                ) else it
+            }
+        )
+        val h = s.heroes.first { it.id == hero.id }
+        s = GameEngine.moveHero(s, content, hero.id, shrine.x, shrine.y)
+        assertTrue(s.objects.first { it.id == shrine.id }.taken, "Lernstein sollte verbraucht sein")
+        assertTrue(s.hero(hero.id)!!.xp > h.xp, "XP sollte steigen")
+    }
+
+    @Test
+    fun `Bank-Kampf belohnt Gold`() {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 77)
+        val bank = s.objects.first { it.type == "BANK" }
+        val hero = s.heroes.first { it.owner == 0 }
+        val goldBefore = s.player(0).resources[Resource.GOLD] ?: 0
+        // Held mit Übermacht neben die Bank
+        s = s.copy(heroes = s.heroes.map {
+            if (it.id == hero.id) it.copy(
+                x = (bank.x + 1).coerceAtMost(s.mapW - 1), y = bank.y,
+                inTownId = null, movementLeft = 1500,
+                army = Army(listOf(Stack("sun_archangel", 200)))
+            ) else it
+        })
+        s = GameEngine.moveHero(s, content, hero.id, bank.x, bank.y)
+        assertNotNull(s.battle) { "Bank-Kampf sollte starten" }
+        s = CombatEngine.autoResolve(s, content)
+        assertTrue(s.battle!!.finished)
+        s = GameEngine.resolveFinishedBattle(s, content)
+        val goldAfter = s.player(0).resources[Resource.GOLD] ?: 0
+        assertTrue(goldAfter > goldBefore, "Bank-Lohn fehlt: $goldBefore -> $goldAfter")
+        assertTrue(s.objects.first { it.id == bank.id }.taken)
+    }
+}
+
+class MageGuildTest {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Gilde II lehrt Stufe-2-Zauber`() {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 5)
+        val town = s.towns.first { it.owner == 0 }
+        val hero = s.heroes.first { it.owner == 0 }
+        // Gilde I+II bauen und Helden ALLE Stufe-1-Zauber vorab geben
+        val l1Spells = content.spells.values.filter { it.level == 1 }.map { it.id }
+        s = s.copy(
+            towns = s.towns.map { if (it.id == town.id) it.copy(buildings = it.buildings + "gen_mage_guild" + "gen_mage_guild_2") else it },
+            heroes = s.heroes.map { if (it.id == hero.id) it.copy(spells = l1Spells) else it }
+        )
+        // Tag weiterdrehen (KI-Spieler zieht mit, Tag endet, Gilde lehrt)
+        s = GameEngine.endTurn(s, content)
+        val learned = s.hero(hero.id)!!.spells
+        assertTrue(
+            learned.any { content.spell(it)?.level ?: 0 >= 2 },
+            "Stufe-2-Zauber sollte gelernt sein, gelernt: ${learned.filter { it !in l1Spells }}"
+        )
+    }
+}
+
+class DamageFormulaTest {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Verteidigung des Opfers reduziert den Schaden`() {
+        // Gleicher Angreifer, zwei verschiedene Opfer: hoher vs. niedriger Def-Wert
+        fun damageAgainst(victimId: String): Int {
+            var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 100)
+            val hero = s.heroes.first { it.owner == 0 }
+            val enemy = s.heroes.first { it.owner == 1 }
+            val victim = Stack(victimId, 500)
+            val battle = CombatEngine.startBattle(
+                s, content, hero.id, enemy.id,
+                Army(listOf(Stack("sun_archer", 100))), Army(listOf(victim)),
+                1, null, "hero:${enemy.id}"
+            )
+            s = s.copy(battle = battle)
+            // Angreifer zum Akteur machen (Initiative egal – Formel testen)
+            val attacker = s.battle!!.stacks.first { it.side == 0 }
+            s = s.copy(battle = s.battle!!.copy(actor = attacker.id, queue = listOf(attacker.id)))
+            val target = s.battle!!.stacks.first { it.side == 1 }
+            val s2 = CombatEngine.stackAttack(s, content, attacker.id, target.id)
+            val dmgLine = s2.battle!!.log.first { it.contains("Schaden") && !it.contains("Mauer") }
+            return Regex("(\\d+) Schaden").find(dmgLine)!!.groupValues[1].toInt()
+        }
+        val vsLowDef = damageAgainst("n_wolf")       // defense 3
+        val vsHighDef = damageAgainst("n_stonegiant") // defense 20
+        assertTrue(
+            vsHighDef < vsLowDef,
+            "Hohe Verteidigung sollte weniger Schaden bedeuten: Wolf=$vsLowDef, Riese=$vsHighDef"
+        )
+    }
+}

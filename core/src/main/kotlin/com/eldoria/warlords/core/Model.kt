@@ -296,7 +296,10 @@ data class ProceduralConfig(
     val artifacts: Int = 3,
     val guards: Int = 9,
     val guardPowerBase: Int = 120,
-    val guardPowerScale: Int = 90
+    val guardPowerScale: Int = 90,
+    val banks: Int = 2,
+    val shrines: Int = 2,
+    val wheels: Int = 2
 )
 
 @Serializable
@@ -380,9 +383,14 @@ data class BattleState(
     val log: List<String> = emptyList(),
     val finished: Boolean = false,
     val winner: Int? = null,
-    val source: String = "",      // "guard:<objId>" | "hero:<heroId>" | "town:<townId>"
+    val source: String = "",      // "guard:<objId>" | "hero:<heroId>" | "town:<townId>" | "bank:<objId>"
     val started: Boolean = false,
-    val initialXp: List<Int> = listOf(0, 0)   // XP-Wert je Seite bei Beginn (für Sieger-XP)
+    val initialXp: List<Int> = listOf(0, 0),   // XP-Wert je Seite bei Beginn (für Sieger-XP)
+    // Belagerung: Mauer-/Tor-Segmente (Index 0-4, Tor = Index 2), HP je Segment
+    val siege: Boolean = false,
+    val walls: List<Int> = emptyList(),
+    // Angreifer ist geflohen (Held überlebt mit Rumpfarmee)
+    val fled: Boolean = false
 )
 
 // ============================================================

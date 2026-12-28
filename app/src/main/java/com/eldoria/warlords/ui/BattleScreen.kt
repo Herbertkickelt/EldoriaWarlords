@@ -1,5 +1,9 @@
 package com.eldoria.warlords.ui
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -63,8 +69,28 @@ fun BattleScreen(vm: GameViewModel) {
 
     val mySide = 0 // Der Mensch ist immer der Angreifer (er initiiert)
 
+    // Puls-Animation für die aktive Einheit
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "activePulse")
+        .animateFloat(
+            initialValue = 0.88f,
+            targetValue = 1.06f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(650),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "pulse"
+        )
+
     val actorStack = battle.actor?.takeIf { it >= 0 }?.let { id -> battle.stacks.firstOrNull { it.id == id } }
     val heroTurn = battle.actor == CombatEngine.HERO_TURN_ATTACKER
+
+    // Zielberechnung außerhalb des Canvas (Redraws durch Puls-Animation!)
+    val targetIds = remember(battle) {
+        if (actorStack != null && !battle.finished) {
+            CombatEngine.meleeTargets(battle, vm.content, actorStack.id) to
+                CombatEngine.rangedTargets(battle, vm.content, actorStack.id)
+        } else emptyList<Int>() to emptyList<Int>()
+    }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF0f0c08))) {
 
@@ -144,6 +170,28 @@ fun BattleScreen(vm: GameViewModel) {
                                 if (d < bestD) { bestD = d; best = s }
                             }
                             val tapped = if (bestD < (hexSize * 1.4f) * (hexSize * 1.4f)) best else null
+
+                            // Mauer-/Tor-Segment angetippt? (leere Hexes in Spalte 6)
+                            if (battle.siege && actorStack != null && actorStack.side == 0) {
+                                var wallY = -1
+                                var wallD = Float.MAX_VALUE
+                                for (wy in 0 until CombatEngine.FIELD_H) {
+                                    val (cx, cy) = CombatEngineHex.center(CombatEngine.WALL_X, wy, hexSize)
+                                    val d = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy)
+                                    if (d < wallD) { wallD = d; wallY = wy }
+                                }
+                                if (wallY >= 0 && wallD < (hexSize * 1.4f) * (hexSize * 1.4f) && tapped == null) {
+                                    val seg = CombatEngine.wallSegmentAt(wallY)
+                                    if (CombatEngine.wallAlive(battle, seg)) {
+                                        if (pendingSpell != null) {
+                                            pendingSpell = null // Zauber wirken nicht auf Stein
+                                            return@detectTapGestures
+                                        }
+                                        vm.battleAttack(actorStack.id, CombatEngine.WALL_ID_BASE - seg)
+                                        return@detectTapGestures
+                                    }
+                                }
+                            }
                             if (tapped == null) return@detectTapGestures
 
                             // Zauber wirken?
@@ -176,20 +224,75 @@ fun BattleScreen(vm: GameViewModel) {
                 val originY = (size.height - mapH * scale) / 2f
                 fieldOrigin = Offset(originX, originY)
 
-                // Hintergrund
-                drawRect(Color(0xFF1d2416))
+                // Hintergrund: radiales Licht + Terrainflecken
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF2b3820), Color(0xFF141a0e)),
+                        center = Offset(size.width / 2f, size.height / 2f),
+                        radius = size.width * 0.75f
+                    )
+                )
+                val bgRnd = java.util.Random(42)
+                repeat(14) {
+                    val bx = bgRnd.nextFloat() * size.width
+                    val by = bgRnd.nextFloat() * size.height
+                    drawOval(
+                        Color(0x14FFFFFF),
+                        topLeft = Offset(bx, by),
+                        size = Size(bgRnd.nextFloat() * 60f + 20f, bgRnd.nextFloat() * 24f + 8f)
+                    )
+                }
 
                 for (y in 0 until fieldH) {
                     for (x in 0 until fieldW) {
                         val px = x * w2 + (if (y % 2 == 0) 0f else w2 / 2f)
                         val py = y * effHex * 1.5f
-                        val path = battleHexPath(originX + px, originY + py, effHex)
-                        drawPath(path, Color(0xFF2e3a24))
-                        drawPath(path, Color(0x331b140e), style = Stroke(width = 1f))
+                        battleHex(originX + px, originY + py, effHex)
+                    }
+                }
+
+                // Ziel-Markierungen für den aktiven Stack (Feinde & Mauern)
+                if (actorStack != null && !battle.finished) {
+                    val (meleeIds, rangedIds) = targetIds
+                    battle.stacks.filter { it.count > 0 && it.id in meleeIds && it.id !in rangedIds }.forEach { t ->
+                        val px = t.x * w2 + (if (t.y % 2 == 0) 0f else w2 / 2f)
+                        val py = t.y * effHex * 1.5f
+                        targetHex(originX + px, originY + py, effHex, Color(0xFFe05a3a))
+                    }
+                    battle.stacks.filter { it.count > 0 && it.id in rangedIds }.forEach { t ->
+                        val px = t.x * w2 + (if (t.y % 2 == 0) 0f else w2 / 2f)
+                        val py = t.y * effHex * 1.5f
+                        targetHex(originX + px, originY + py, effHex, Color(0xFFc8a23c))
+                    }
+                    if (battle.siege) {
+                        for (seg in 0..4) {
+                            val wallId = CombatEngine.WALL_ID_BASE - seg
+                            if (CombatEngine.wallAlive(battle, seg) && (wallId in meleeIds || wallId in rangedIds)) {
+                                CombatEngine.wallHexesOfSegment(seg).forEach { wy ->
+                                    val px = CombatEngine.WALL_X * w2 + (if (wy % 2 == 0) 0f else w2 / 2f)
+                                    val py = wy * effHex * 1.5f
+                                    targetHex(originX + px, originY + py, effHex, Color(0xFFc8a23c))
+                                }
+                            }
+                        }
                     }
                 }
 
                 val countSp = with(density) { (effHex * 0.45f).toSp() }
+
+                // Belagerungsmauern (Spalte 6) unter den Einheiten zeichnen
+                if (battle.siege) {
+                    for (seg in 0..4) {
+                        val hp = battle.walls.getOrNull(seg) ?: 0
+                        val hpMax = if (seg == 2) CombatEngine.GATE_HP else CombatEngine.WALL_HP
+                        val hexes = CombatEngine.wallHexesOfSegment(seg)
+                        hexes.forEach { wy ->
+                            val px = CombatEngine.WALL_X * w2 + (if (wy % 2 == 0) 0f else w2 / 2f)
+                            val py = wy * effHex * 1.5f
+                            siegeWallHex(originX + px, originY + py, effHex, seg == 2, hp, hpMax)
+                        }
+                    }
+                }
 
                 battle.stacks.filter { it.count > 0 }.forEach { stack ->
                     val px = stack.x * w2 + (if (stack.y % 2 == 0) 0f else w2 / 2f)
@@ -199,11 +302,8 @@ fun BattleScreen(vm: GameViewModel) {
                     val isActor = stack.id == battle.actor
                     val sideColor = if (stack.side == 0) Color(0xFF4a90d9) else Color(0xFFd94a4a)
 
-                    if (isActor) {
-                        drawCircle(Color(0xFFe8b64c), radius = effHex * 0.72f, center = Offset(cx, cy))
-                    }
-                    drawCircle(sideColor, radius = effHex * 0.6f, center = Offset(cx, cy))
-                    drawCircle(Color(0xFF241c13), radius = effHex * 0.5f, center = Offset(cx, cy))
+                    // Podest mit Puls für die aktive Einheit
+                    podest(cx, cy + effHex * 0.42f, effHex * 0.52f, sideColor, isActor, pulse.value)
 
                     creatureFigure(cx, cy + effHex * 0.05f, effHex * 1.15f, stack.creatureId, vm.content, facing = if (stack.side == 0) 1 else -1)
                     drawText(
@@ -306,6 +406,12 @@ fun BattleScreen(vm: GameViewModel) {
                 onClick = { vm.battleAutoResolve() },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f))
             ) { Text("🤖 Auto", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            if (battle.siege || battle.source.startsWith("bank") || battle.source.startsWith("guard")) {
+                Button(
+                    onClick = { vm.battleFlee() },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6b2a1f))
+                ) { Text("🏃 Fliehen", fontSize = 12.sp) }
+            }
         }
     }
 

@@ -167,6 +167,26 @@ object GameEngine {
             placeMirrored("GUARD", null, 0, null, guards, rng)
         }
 
+        // Kreaturenbanken: starke Wächter, hoher Lohn
+        repeat(proc.banks) {
+            val budget = 350 + rng.nextInt(4) * 150
+            val creature = neutralPool.filter { it.factionId == "neutral" }.randomOrNull(rng) ?: neutralPool.random(rng)
+            val count = max(1, budget / max(1, creatureScore(creature)))
+            val guards = listOf(Stack(creature.id, count))
+            val gold = 1200 + rng.nextInt(6) * 200
+            val art = if (rng.nextInt(100) < 45) content.artifacts.values.randomOrNull(rng)?.id else null
+            placeMirrored("BANK", "GOLD", gold, art, guards, rng)
+        }
+        // Lernsteine: einmalige EP
+        repeat(proc.shrines) {
+            placeMirrored("SHRINE", null, 400 + rng.nextInt(4) * 150, null, emptyList(), rng)
+        }
+        // Windmühlen: einmalige Rohstoffe
+        repeat(proc.wheels) {
+            val res = listOf("WOOD", "ORE", "CRYSTAL", "GEMS", "AETHER").random(rng)
+            placeMirrored("WHEEL", res, 2 + rng.nextInt(3), null, emptyList(), rng)
+        }
+
         var state = GameState(
             packId = content.pack.packId,
             scenarioId = scenario.id,
@@ -353,11 +373,11 @@ object GameEngine {
         return cost
     }
 
-    /** Tiles, die den Weg blockieren (Helden, Wächter, feindliche Städte). */
+    /** Tiles, die den Weg blockieren (Helden, Wächter, Banken, feindliche Städte). */
     private fun tileBlockedFor(state: GameState, x: Int, y: Int): Boolean {
         if (state.heroAt(x, y) != null) return true
         val obj = state.objectAt(x, y)
-        if (obj != null && obj.type == "GUARD") return true
+        if (obj != null && (obj.type == "GUARD" || obj.type == "BANK")) return true
         val town = state.townAt(x, y)
         if (town != null && town.owner != state.activePlayer) return true
         return false
@@ -385,8 +405,8 @@ object GameEngine {
             val nextX = hex.x
             val nextY = hex.y
 
-            // Wächter / feindlicher Held / feindliche Stadt → Kampf vom aktuellen Feld
-            val guard = s.objectAt(nextX, nextY)?.takeIf { it.type == "GUARD" }
+            // Wächter / Bank / feindlicher Held / feindliche Stadt → Kampf vom aktuellen Feld
+            val guard = s.objectAt(nextX, nextY)?.takeIf { it.type == "GUARD" || it.type == "BANK" }
             val enemyHero = s.heroAt(nextX, nextY)?.takeIf { it.owner != s.activePlayer }
             val enemyTown = s.townAt(nextX, nextY)?.takeIf { it.owner != s.activePlayer }
             if (guard != null || enemyHero != null || enemyTown != null) {
@@ -465,6 +485,28 @@ object GameEngine {
                     s = appendLog(s, "⛏ ${hero.name} erobert: ${mineName(res)}.")
                 }
             }
+            "SHRINE" -> {
+                // Lernstein: einmalige Erfahrung
+                s = s.copy(
+                    objects = s.objects.map { if (it.id == obj.id) it.copy(taken = true) else it },
+                    heroes = s.heroes.map {
+                        if (it.id == heroId)
+                            HeroSystem.grantXp(it, obj.amount.toLong(), content, Random(s.seed + s.rngCalls)) else it
+                    }
+                )
+                s = appendLog(s, "📜 Lernstein: ${hero.name} gewinnt ${obj.amount} EP.")
+            }
+            "WHEEL" -> {
+                // Windmühle: einmalige Rohstoffe
+                val res = Resource.valueOf(obj.resource ?: "WOOD")
+                s = s.copy(
+                    players = s.players.map {
+                        if (it.id == hero.owner) it.copy(resources = it.resources.gain(mapOf(res to obj.amount))) else it
+                    },
+                    objects = s.objects.map { if (it.id == obj.id) it.copy(taken = true) else it }
+                )
+                s = appendLog(s, "🌬 Windmühle: ${obj.amount} ${resName(res)} geschenkt.")
+            }
         }
         return s
     }
@@ -488,10 +530,15 @@ object GameEngine {
         val attacker = state.hero(attackerHeroId) ?: return state
 
         val guard = state.objectAt(tx, ty)?.takeIf { it.type == "GUARD" }
+        val bank = state.objectAt(tx, ty)?.takeIf { it.type == "BANK" }
         val enemyHero = state.heroAt(tx, ty)?.takeIf { it.owner != state.activePlayer }
         val enemyTown = state.townAt(tx, ty)?.takeIf { it.owner != state.activePlayer }
 
         val battle = when {
+            bank != null -> CombatEngine.startBattle(
+                state, content, attackerHeroId, null, attacker.army,
+                Army(bank.guards), -1, null, "bank:${bank.id}"
+            )
             guard != null -> CombatEngine.startBattle(
                 state, content, attackerHeroId, null, attacker.army,
                 Army(guard.guards), -1, null, "guard:${guard.id}"
@@ -505,9 +552,11 @@ object GameEngine {
                     it.alive && it.inTownId == enemyTown.id && it.owner == enemyTown.owner
                 }
                 val defArmy = if (stationed != null) enemyTown.garrison.addAll(stationed.army) else enemyTown.garrison
+                // Belagerung, wenn eine Festung steht
+                val siege = enemyTown.buildings.contains("gen_fort")
                 CombatEngine.startBattle(
                     state, content, attackerHeroId, stationed?.id, attacker.army,
-                    defArmy, enemyTown.owner, enemyTown.id, "town:${enemyTown.id}"
+                    defArmy, enemyTown.owner, enemyTown.id, "town:${enemyTown.id}", siege = siege
                 )
             }
             else -> return state
@@ -602,7 +651,7 @@ object GameEngine {
                         content.building(bId)?.effects?.get("spells") ?: 0
                     } ?: 0
                     if (guildLevel > 0) {
-                        val known = content.spells.values.filter { it.level <= guildLevel && it.level <= 2 }
+                        val known = content.spells.values.filter { it.level <= guildLevel }
                             .map { it.id }.filter { it !in h.spells }
                         if (known.isNotEmpty()) h = h.copy(spells = h.spells + known.take(2))
                     }
@@ -923,7 +972,57 @@ object GameEngine {
         var objects = s.objects
         var msg = ""
 
+        // Flucht: Angreifer überlebt mit Rumpfarmee, Rückzug in eigene Stadt
+        if (b.fled && atkHeroId != null) {
+            val fledArmy = Army(atkSurvivors.stacks.map { it.copy(count = (it.count + 3) / 4) })
+            val ownTowns = s.townsOf(s.player(b.attackerPlayer).id)
+            val heroNow = s.hero(atkHeroId)
+            val retreatTown = ownTowns.minByOrNull {
+                heroNow?.let { h -> HexMath.distance(h.x, h.y, it.x, it.y) } ?: 999
+            }
+            heroes = heroes.map {
+                when {
+                    it.id == atkHeroId && retreatTown != null -> it.copy(
+                        army = fledArmy,
+                        x = retreatTown.x, y = retreatTown.y, inTownId = retreatTown.id
+                    )
+                    it.id == atkHeroId -> it.copy(army = fledArmy)
+                    else -> it
+                }
+            }
+            s = s.copy(heroes = heroes, battle = null)
+            s = appendLog(s, "🏃 ${s.hero(atkHeroId)?.name ?: "Der Held"} entkommt mit Rumpfarmee" +
+                (retreatTown?.let { " nach ${it.name}." } ?: "."))
+            return s
+        }
+
         when (b.source.substringBefore(':')) {
+            "bank" -> {
+                val objId = b.source.substringAfter(':')
+                val bank = objects.firstOrNull { it.id == objId }
+                if (winnerSide == 0 && bank != null) {
+                    objects = objects.map { if (it.id == objId) it.copy(taken = true) else it }
+                    s = s.copy(
+                        players = s.players.map {
+                            if (it.id == b.attackerPlayer)
+                                it.copy(resources = it.resources.gain(mapOf(Resource.GOLD to bank.amount)))
+                            else it
+                        }
+                    )
+                    if (bank.artifactId != null && atkHeroId != null) {
+                        heroes = heroes.map {
+                            if (it.id == atkHeroId) it.copy(artifacts = it.artifacts + bank.artifactId!!) else it
+                        }
+                    }
+                    msg = "🏦 Bank geplündert: ${bank.amount} Gold" +
+                        (bank.artifactId?.let { " und ${content.artifact(it)?.name ?: it}!" } ?: "!")
+                } else {
+                    msg = "💔 Der Überfall auf die Bank scheiterte."
+                }
+                if (atkHeroId != null) {
+                    heroes = heroes.map { if (it.id == atkHeroId) it.copy(army = atkSurvivors) else it }
+                }
+            }
             "guard" -> {
                 val objId = b.source.substringAfter(':')
                 if (winnerSide == 0) {

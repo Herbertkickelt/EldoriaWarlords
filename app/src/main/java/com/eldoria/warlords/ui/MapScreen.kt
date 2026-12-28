@@ -1,5 +1,9 @@
 package com.eldoria.warlords.ui
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,6 +81,17 @@ fun MapScreen(vm: GameViewModel) {
             showHandoff = true
         }
     }
+    // pulsierender Auswahl-Ring
+    val selPulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "selPulse")
+        .animateFloat(
+            initialValue = 0.92f,
+            targetValue = 1.1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(700),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "sel"
+        )
     if (showHandoff) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showHandoff = false },
@@ -189,7 +204,7 @@ fun MapScreen(vm: GameViewModel) {
                     translate(camera.offsetX, camera.offsetY)
                     scale(camera.scale, camera.scale, pivot = Offset.Zero)
                 }) {
-                    drawWorld(state, vm, textMeasurer, textSizes, reachable)
+                    drawWorld(state, vm, textMeasurer, textSizes, reachable, selPulse.value)
                 }
             }
 
@@ -321,7 +336,8 @@ private fun DrawScope.drawWorld(
     vm: GameViewModel,
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
     textSizes: TextSizes,
-    reachable: Map<Int, Int>
+    reachable: Map<Int, Int>,
+    selPulse: Float = 1f
 ) {
     // Terrain + Nebel (2.5D mit Details)
     for (y in 0 until state.mapH) {
@@ -368,6 +384,9 @@ private fun DrawScope.drawWorld(
                     style = TextStyle(fontSize = textSizes.small, color = Color(0xFFe8b64c), fontWeight = FontWeight.Bold)
                 )
             }
+            "BANK" -> bank(cx, cy, HEX_SIZE)
+            "SHRINE" -> shrine(cx, cy, HEX_SIZE)
+            "WHEEL" -> windmill(cx, cy, HEX_SIZE)
         }
     }
 
@@ -384,6 +403,12 @@ private fun DrawScope.drawWorld(
         val (cx, cy) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
         val selected = vm.selectedHeroId == hero.id
         heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected)
+        if (selected) {
+            drawCircle(
+                Color(0x66e8b64c), HEX_SIZE * 0.62f * selPulse,
+                center = Offset(cx, cy + HEX_SIZE * 0.1f)
+            )
+        }
         drawText(
             textMeasurer, hero.name.take(1),
             topLeft = Offset(cx - HEX_SIZE * 0.1f, cy - HEX_SIZE * 0.05f),

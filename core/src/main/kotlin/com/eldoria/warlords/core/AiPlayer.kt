@@ -46,6 +46,8 @@ object AiPlayer {
             add("gen_tavern")
             add("gen_fort")
             add("gen_mage_guild")
+            add("gen_mage_guild_2")
+            add("gen_mage_guild_3")
         }
         val wasActive = s.activePlayer
         // Bauen erfordert aktiven Spieler = Stadtbesitzer

@@ -92,7 +92,15 @@ private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Uni
     ) {
         Spacer(Modifier.height(28.dp))
         Text("⚔️", fontSize = 52.sp)
-        Text("ELDORIA", color = Color(0xFFe8b64c), fontSize = 44.sp, fontWeight = FontWeight.Black)
+        Text(
+            "ELDORIA",
+            fontSize = 44.sp, fontWeight = FontWeight.Black,
+            style = androidx.compose.ui.text.TextStyle(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0xFFF6D97B), Color(0xFFB0761f), Color(0xFF8a5a12))
+                )
+            )
+        )
         Text(
             "WARLORDS", color = Color(0xFFc9a34a), fontSize = 22.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 8.sp
