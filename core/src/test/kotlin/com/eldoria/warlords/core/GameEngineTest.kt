@@ -986,7 +986,8 @@ class BossBattleTest {
     private val content = GameContent.default()
 
     @Test
-    fun `Boss regeneriert und Schockwelle trifft im Autorechner`() {
+    fun `Boss ist im Attrition-Modell uebermaechtig stark`() {
+        // Uralter Waechter (Tier 6, +25 % Boss-Bonus) schlaegt kleine Militia-Armee
         var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 30)
         val hero = s.heroes.first { it.owner == 0 }
         val enemy = s.heroes.first { it.owner == 1 }
@@ -997,19 +998,18 @@ class BossBattleTest {
             1, null, "test"
         )
         s = s.copy(battle = battle)
-        val s2 = CombatEngine.autoResolve(s, content)
-        val logText = s2.battle!!.log.joinToString("\n")
-        assertTrue(logText.contains("regeneriert"), "Boss-Regeneration fehlt")
-        assertTrue(logText.contains("Schockwelle"), "Boss-Schockwelle fehlt")
-        assertTrue(s2.battle!!.finished)
+        s = CombatEngine.autoResolve(s, content)
+        assertTrue(s.battle!!.finished)
+        assertEquals(1, s.battle!!.winner, "Boss soll kleine Armee schlagen")
+        assertTrue(s.battle!!.log.any { it.contains("Autorechner") })
+        assertTrue(s.battle!!.stacks.filter { it.side == 0 }.all { it.count == 0 })
     }
 
     @Test
-    fun `Boss-Schockwelle verursacht Schaden an allen Gegnern`() {
+    fun `Uebermaechtige Engelsarmee schlaegt Boss+Wache`() {
         var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 31)
         val hero = s.heroes.first { it.owner == 0 }
         val enemy = s.heroes.first { it.owner == 1 }
-        // Boss + eigenes Tier-1 auf Boss-Seite, damit Kriegsruf greift
         val battle = CombatEngine.startBattle(
             s, content, hero.id, enemy.id,
             Army(listOf(Stack("sun_archangel", 100))),
@@ -1017,13 +1017,14 @@ class BossBattleTest {
             1, null, "test"
         )
         s = s.copy(battle = battle)
-        val s2 = CombatEngine.autoResolve(s, content)
-        // whatever Ergebnis: Log der taktischen Phase ist im AutoResolve nicht gefuellt,
-        // aber die Boss-Spezial im AutoResolve wirkt direkt. Verifikation: Kampf beendet.
-        assertTrue(s2.battle!!.finished)
+        s = CombatEngine.autoResolve(s, content)
+        assertTrue(s.battle!!.finished)
+        assertEquals(0, s.battle!!.winner, "100 Erzengel sollen Boss+Wache schlagen")
+        val survivors = CombatEngine.survivingArmy(s.battle!!, 0)
+        assertTrue(survivors.stacks.isNotEmpty())
+        assertTrue(survivors.stacks.sumOf { it.count } < 100, "Verluste sollten sichtbar sein")
     }
 }
-
 class MapConnectivityTest {
 
     private val content = GameContent.default()

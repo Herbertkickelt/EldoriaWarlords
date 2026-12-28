@@ -19,7 +19,7 @@ val DEFAULT_CONTENT_JSON = """
       "attack": 2, "defense": 3, "damageMin": 1, "damageMax": 2, "hp": 8, "speed": 4, "initiative": 6, "upgradesTo": "sun_legionnaire",
       "growth": 14, "traits": [], "description": "Landwehr mit Spieß und Schild." },
     { "id": "sun_archer", "name": "Bogenschütze", "factionId": "sonnenbund", "tier": 2, "cost": {"GOLD": 70},
-      "attack": 4, "defense": 3, "damageMin": 2, "damageMax": 4, "hp": 10, "speed": 4, "initiative": 7, "shots": 12, "upgradesTo": "sun_marksman",
+      "attack": 5, "defense": 4, "damageMin": 3, "damageMax": 4, "hp": 10, "speed": 4, "initiative": 7, "shots": 12, "upgradesTo": "sun_marksman",
       "growth": 9, "traits": ["shooter"], "description": "Langbogenschützen der Lichtwacht." },
     { "id": "sun_griffin_rider", "name": "Greifenreiter", "factionId": "sonnenbund", "tier": 3, "cost": {"GOLD": 240, "CRYSTAL": 1},
       "attack": 9, "defense": 8, "damageMin": 6, "damageMax": 9, "hp": 32, "speed": 6, "initiative": 9, "upgradesTo": "sun_royal_griffin",

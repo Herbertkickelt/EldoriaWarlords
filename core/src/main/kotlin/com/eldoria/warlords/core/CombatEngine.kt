@@ -727,71 +727,65 @@ object CombatEngine {
         return b2
     }
 
-    /** Autorechner: schnelle Simulation, Verluste bleiben proportional erhalten. */
+    /**
+     * Autorechner (Attrition-Modell): vergleicht die effektive Kampfkraft
+     * beider Seiten (Armee + Held + Boss-Bonus, ±8 % Varianz) und setzt
+     * Verluste proportional zum Stärkeverhältnis. Fair, schnell, ohne
+     * First-Strike-/Snowball-Bias.
+     */
     fun autoResolve(state: GameState, content: GameContent): GameState {
         val battle = state.battle ?: return state
         if (battle.finished) return state
-        val ctx = Ctx(state, content)
         val rng = Random(state.seed * 77 + state.rngCalls)
 
-        var stacksMap = battle.stacks.filter { it.count > 0 }.associateBy { it.id }
-        val bossLog = mutableListOf<String>()
-        var rounds = 0
-        while (stacksMap.values.any { it.side == 0 && it.count > 0 } &&
-            stacksMap.values.any { it.side == 1 && it.count > 0 } && rounds < 300
-        ) {
-            rounds++
-            // Boss-Spezial im Autorechner: Regeneration + Schockwelle alle 2 Runden
-            val boss = stacksMap.values.firstOrNull {
-                it.count > 0 && (content.creature(it.creatureId)?.tier ?: 0) >= 6
+        fun sideStrength(side: Int): Double {
+            val heroId = if (side == 0) battle.attackerHeroId else battle.defenderHeroId
+            val hero = heroId?.let { state.hero(it) }
+            val stats = if (hero != null) HeroSystem.heroStats(hero, content) else HeroSystem.HeroStats()
+            // HP-gewichtete Kampfkraft der KAMPF-Stacks + Held-Faktor
+            var str = battle.stacks.filter { it.count > 0 && it.side == side }.sumOf { st ->
+                val c = content.creature(st.creatureId)
+                val dmgAvg = if (c != null) (c.damageMin + c.damageMax) / 2.0 else 1.0
+                (dmgAvg * 8 + (c?.attack ?: 0) * 4 + (c?.defense ?: 0) * 4 + (c?.hp ?: 0) * 0.8) * st.count
+            } * (1 + (stats.attack + stats.defense) / 40.0)
+            str *= 1 + stats.dmgPct / 100.0
+            str *= 1 - stats.dmgReduce / 100.0
+            // Tier-6-Bosse: Skript-Fähigkeiten als Staerken-Bonus
+            val boss = battle.stacks.firstOrNull {
+                it.count > 0 && it.side == side && (content.creature(it.creatureId)?.tier ?: 0) >= 6
             }
-            if (boss != null) {
-                val bc = content.creature(boss.creatureId)!!
-                val maxHp = boss.count * bc.hp
-                if (boss.hpLeft < maxHp) {
-                    val regen = maxHp * 6 / 100
-                    stacksMap = stacksMap.toMutableMap().apply {
-                        put(boss.id, boss.copy(hpLeft = min(maxHp, boss.hpLeft + regen)))
-                    }
-                    bossLog.add("🔮 ${bc.name} regeneriert $regen TP!")
+            if (boss != null) str *= 1.5
+            return (str * (0.92 + rng.nextDouble() * 0.16)).coerceAtLeast(1.0)
+        }
+
+        val s0 = sideStrength(0)
+        val s1 = sideStrength(1)
+        val winner = if (s0 >= s1) 0 else 1
+        val sWin = max(s0, s1)
+        val sLose = min(s0, s1)
+        // Sieger-Verlustquote sinkt mit Uebermacht (5 % .. 90 %)
+        val lossFrac = Math.pow(sLose / sWin, 1.5).coerceIn(0.05, 0.9)
+
+        val newStacks = battle.stacks.map { st ->
+            when {
+                st.count <= 0 -> st
+                st.side == winner -> {
+                    val keep = Math.max(1, Math.ceil(st.count * (1 - lossFrac)).toInt())
+                    val hp = content.creature(st.creatureId)?.hp ?: 10
+                    st.copy(count = keep, hpLeft = keep * hp)
                 }
-                if (rounds % 2 == 0) {
-                    val dmg = 6 * bc.tier
-                    stacksMap.values.filter { it.count > 0 && it.side != boss.side }.forEach { victim ->
-                        stacksMap = stacksMap.toMutableMap().apply {
-                            put(victim.id, applyDamage(victim, dmg, content))
-                        }
-                    }
-                    bossLog.add("💥 Schockwelle: $dmg Schaden an allen Gegnern")
-                }
-            }
-            for (side in intArrayOf(0, 1)) {
-                val attackers = stacksMap.values.filter { it.side == side && it.count > 0 }
-                val defenders = stacksMap.values.filter { it.side != side && it.count > 0 }
-                if (attackers.isEmpty() || defenders.isEmpty()) break
-                val atkStats = heroStatsForSide(ctx, battle, side)
-                val defStats = heroStatsForSide(ctx, battle, 1 - side)
-                for (a in attackers) {
-                    val target = stacksMap.values.filter { it.side != side && it.count > 0 }
-                        .maxByOrNull { it.count } ?: break
-                    val variance = 0.85 + rng.nextDouble() * 0.3
-                    val dmg = (computeDamage(content, a, atkStats, target, defStats, rng, ranged = true, lucky = false) * variance).toInt()
-                    val newTarget = applyDamage(target, dmg, content)
-                    stacksMap = stacksMap.toMutableMap().apply { put(target.id, newTarget) }
-                }
+                else -> st.copy(count = 0, hpLeft = 0)
             }
         }
-        val alive0 = stacksMap.values.any { it.side == 0 && it.count > 0 }
-        val winner = if (alive0) 0 else 1
         val b2 = battle.copy(
-            stacks = stacksMap.values.map {
-                val hp = content.creature(it.creatureId)?.hp ?: 10
-                it.copy(hpLeft = it.count * hp)
-            },
+            stacks = newStacks,
             finished = true,
             winner = winner,
             actor = null,
-            log = (battle.log + bossLog + "🤖 Autorechner: ${if (winner == 0) "Angreifer" else "Verteidiger"} siegt.").takeLast(60)
+            log = (battle.log + listOf(
+                "🤖 Autorechner: Kraft " + s0.toInt() + " vs " + s1.toInt() +
+                    " – Sieger verliert " + (lossFrac * 100).toInt() + " %."
+            )).takeLast(60)
         )
         return state.copy(battle = b2, rngCalls = state.rngCalls + 1)
     }

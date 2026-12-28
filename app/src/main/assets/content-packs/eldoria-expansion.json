@@ -2,487 +2,2073 @@
   "packId": "eldoria-expansion",
   "name": "Warlords of Eldoria – Erweiterung: Nebelfall & Dornenwacht",
   "version": 2,
-
   "factions": [
-    { "id": "mistfall", "name": "Nebelfall", "moraleBonus": -1, "luckBonus": 0,
-      "description": "Untote Schatten aus den Mooren des Splitterfalls. Ihre Legion ermüdet nicht, verwäst nicht – und zermürbt jeden Widerstand." },
-    { "id": "thornwatch", "name": "Dornenwacht", "moraleBonus": 0, "luckBonus": 1,
-      "description": "Waldläufer und Hainhüter der Dornengrenze. Schnelle Klingen, schärfere Augen – wer sie jagt, läuft in die Falle." }
+    {
+      "id": "mistfall",
+      "name": "Nebelfall",
+      "moraleBonus": -1,
+      "luckBonus": 0,
+      "description": "Untote Schatten aus den Mooren des Splitterfalls. Ihre Legion ermüdet nicht, verwäst nicht – und zermürbt jeden Widerstand."
+    },
+    {
+      "id": "thornwatch",
+      "name": "Dornenwacht",
+      "moraleBonus": 0,
+      "luckBonus": 1,
+      "description": "Waldläufer und Hainhüter der Dornengrenze. Schnelle Klingen, schärfere Augen – wer sie jagt, läuft in die Falle."
+    }
   ],
-
   "creatures": [
-    { "id": "mistfall_wisp", "name": "Nebelgeist", "factionId": "mistfall", "tier": 1, "cost": {"GOLD": 30},
-      "attack": 3, "defense": 3, "damageMin": 1, "damageMax": 3, "hp": 8, "speed": 5, "initiative": 6,
-      "growth": 14, "traits": ["undead"], "description": "Halbgedächtnis aus Nebel und Grabhauch – wo es wispert, folgt die Kälte." },
-    { "id": "mistfall_bone_archer", "name": "Knochenschütze", "factionId": "mistfall", "tier": 2, "cost": {"GOLD": 100},
-      "attack": 6, "defense": 5, "damageMin": 2, "damageMax": 4, "hp": 14, "speed": 4, "initiative": 7, "shots": 12,
-      "growth": 9, "traits": ["undead", "shooter"], "description": "Sehnen aus Schatten, Pfeile aus Rippen – schießen, als läge der Tod schon zurück." },
-    { "id": "mistfall_gravewight", "name": "Grabwächter", "factionId": "mistfall", "tier": 3, "cost": {"GOLD": 260, "CRYSTAL": 1},
-      "attack": 9, "defense": 8, "damageMin": 6, "damageMax": 9, "hp": 32, "speed": 5, "initiative": 8,
-      "growth": 6, "traits": ["undead"], "description": "Knochengolem mit rostiger Glefe – mahlt jede Furt unter sich fein." },
-    { "id": "mistfall_dread_knight", "name": "Schattenritter", "factionId": "mistfall", "tier": 4, "cost": {"GOLD": 800, "CRYSTAL": 2, "GEMS": 2},
-      "attack": 13, "defense": 11, "damageMin": 14, "damageMax": 19, "hp": 85, "speed": 6, "initiative": 9,
-      "growth": 3, "traits": ["undead"], "description": "Rüstung ohne Inneres: Der Greifer saugt die Fackeln leer, bevor er die Reihe bricht." },
-    { "id": "mistfall_mist_lord", "name": "Nebellord", "factionId": "mistfall", "tier": 5, "cost": {"GOLD": 2400, "CRYSTAL": 5, "GEMS": 4, "AETHER": 3},
-      "attack": 20, "defense": 13, "damageMin": 44, "damageMax": 60, "hp": 210, "speed": 6, "initiative": 11, "shots": 16,
-      "growth": 1, "traits": ["undead", "shooter"], "description": "Ein Thron aus Dunst, der geht. Sein Atem ist Winter, sein Wort Gesetz." },
-
-    { "id": "thornwatch_scout", "name": "Grünwart", "factionId": "thornwatch", "tier": 1, "cost": {"GOLD": 40},
-      "attack": 4, "defense": 2, "damageMin": 2, "damageMax": 3, "hp": 9, "speed": 6, "initiative": 7,
-      "growth": 13, "traits": [], "description": "Späherin des Hains – läuft Pfade, die es auf Karten nicht gibt." },
-    { "id": "thornwatch_thorn_archer", "name": "Dornenschütze", "factionId": "thornwatch", "tier": 2, "cost": {"GOLD": 105},
-      "attack": 7, "defense": 4, "damageMin": 3, "damageMax": 5, "hp": 13, "speed": 5, "initiative": 8, "shots": 14,
-      "growth": 8, "traits": ["shooter"], "description": "Gebogene Eichenbögen mit Wurzelfiederung – der Schuss pflanzt sich fort." },
-    { "id": "thornwatch_stag_rider", "name": "Hirschreiter", "factionId": "thornwatch", "tier": 3, "cost": {"GOLD": 250, "CRYSTAL": 1},
-      "attack": 10, "defense": 7, "damageMin": 6, "damageMax": 8, "hp": 30, "speed": 7, "initiative": 8,
-      "growth": 5, "traits": [], "description": "Weißgeweihte Hirsche – überfliegen Furten, bevor das Wasser sie bemerkt." },
-    { "id": "thornwatch_forest_guardian", "name": "Waldschrat", "factionId": "thornwatch", "tier": 4, "cost": {"GOLD": 750, "CRYSTAL": 2, "GEMS": 2},
-      "attack": 11, "defense": 12, "damageMin": 13, "damageMax": 18, "hp": 90, "speed": 5, "initiative": 8,
-      "growth": 3, "traits": [], "description": "Zornige Rinde auf zornigen Schultern – wächst um jeden Treffer heran." },
-    { "id": "thornwatch_wild_hunt_lord", "name": "Herr der Wilden Jagd", "factionId": "thornwatch", "tier": 5, "cost": {"GOLD": 2300, "CRYSTAL": 4, "GEMS": 6},
-      "attack": 19, "defense": 14, "damageMin": 42, "damageMax": 58, "hp": 190, "speed": 8, "initiative": 11,
-      "growth": 2, "traits": [], "description": "Hörnerklang zwischen den Bäumen: Wer das Horn hört, ist schon Beute." },
-
-    { "id": "n_bandit", "name": "Wegelagerer", "factionId": "neutral", "tier": 2, "cost": {"GOLD": 80},
-      "attack": 6, "defense": 4, "damageMin": 2, "damageMax": 5, "hp": 15, "speed": 6, "initiative": 7,
-      "growth": 9, "traits": [], "description": "Deserteure und Räuber der Vorlande – kämpfen, solange es Gold gibt." },
-    { "id": "n_harpy", "name": "Harpyie", "factionId": "neutral", "tier": 2, "cost": {"GOLD": 100},
-      "attack": 7, "defense": 4, "damageMin": 3, "damageMax": 4, "hp": 12, "speed": 7, "initiative": 8,
-      "growth": 8, "traits": ["flying"], "description": "Klippenplage mit Messerfedern – stößt, wo man nicht hinsieht." },
-    { "id": "n_gargoyle", "name": "Gargoyle", "factionId": "neutral", "tier": 3, "cost": {"GOLD": 220, "CRYSTAL": 1},
-      "attack": 8, "defense": 9, "damageMin": 5, "damageMax": 7, "hp": 26, "speed": 6, "initiative": 7,
-      "growth": 5, "traits": ["flying"], "description": "Wächterstein, dem der Splitterfall Flügel gab – hält Wacht über Ruinen." },
-    { "id": "n_troll", "name": "Troll", "factionId": "neutral", "tier": 4, "cost": {"GOLD": 700, "ORE": 3, "CRYSTAL": 2},
-      "attack": 12, "defense": 12, "damageMin": 12, "damageMax": 16, "hp": 95, "speed": 5, "initiative": 8,
-      "growth": 3, "traits": [], "description": "Brückenwächter mit Knüppel und Gedächtnis für Beleidigungen." },
-    { "id": "n_frost_wyrm", "name": "Frostwyrm", "factionId": "neutral", "tier": 4, "cost": {"GOLD": 850, "CRYSTAL": 3, "GEMS": 2},
-      "attack": 14, "defense": 9, "damageMin": 15, "damageMax": 20, "hp": 70, "speed": 7, "initiative": 9,
-      "growth": 3, "traits": ["flying"], "description": "Gletscherschlange – ihr Schatten friert die Furt, ehe sie schlägt." },
-    { "id": "n_elder_treant", "name": "Uralter Treant", "factionId": "neutral", "tier": 5, "cost": {"GOLD": 2000, "CRYSTAL": 4, "GEMS": 4, "AETHER": 2},
-      "attack": 16, "defense": 18, "damageMin": 40, "damageMax": 55, "hp": 240, "speed": 4, "initiative": 10,
-      "growth": 1, "traits": [], "description": "Tausendjährige Eiche mit Wut – ihre Wurzeln halten das Schlachtfeld fest." }
+    {
+      "id": "mistfall_wisp",
+      "name": "Nebelgeist",
+      "factionId": "mistfall",
+      "tier": 1,
+      "cost": {
+        "GOLD": 30
+      },
+      "attack": 3,
+      "defense": 3,
+      "damageMin": 1,
+      "damageMax": 3,
+      "hp": 8,
+      "speed": 5,
+      "initiative": 6,
+      "growth": 14,
+      "traits": [
+        "undead"
+      ],
+      "description": "Halbgedächtnis aus Nebel und Grabhauch – wo es wispert, folgt die Kälte."
+    },
+    {
+      "id": "mistfall_bone_archer",
+      "name": "Knochenschütze",
+      "factionId": "mistfall",
+      "tier": 2,
+      "cost": {
+        "GOLD": 100
+      },
+      "attack": 6,
+      "defense": 5,
+      "damageMin": 2,
+      "damageMax": 4,
+      "hp": 13,
+      "speed": 4,
+      "initiative": 7,
+      "shots": 12,
+      "growth": 9,
+      "traits": [
+        "undead",
+        "shooter"
+      ],
+      "description": "Sehnen aus Schatten, Pfeile aus Rippen – schießen, als läge der Tod schon zurück."
+    },
+    {
+      "id": "mistfall_gravewight",
+      "name": "Grabwächter",
+      "factionId": "mistfall",
+      "tier": 3,
+      "cost": {
+        "GOLD": 260,
+        "CRYSTAL": 1
+      },
+      "attack": 9,
+      "defense": 8,
+      "damageMin": 6,
+      "damageMax": 9,
+      "hp": 30,
+      "speed": 5,
+      "initiative": 8,
+      "growth": 6,
+      "traits": [
+        "undead"
+      ],
+      "description": "Knochengolem mit rostiger Glefe – mahlt jede Furt unter sich fein."
+    },
+    {
+      "id": "mistfall_dread_knight",
+      "name": "Schattenritter",
+      "factionId": "mistfall",
+      "tier": 4,
+      "cost": {
+        "GOLD": 800,
+        "CRYSTAL": 2,
+        "GEMS": 2
+      },
+      "attack": 13,
+      "defense": 11,
+      "damageMin": 14,
+      "damageMax": 19,
+      "hp": 85,
+      "speed": 6,
+      "initiative": 9,
+      "growth": 3,
+      "traits": [
+        "undead"
+      ],
+      "description": "Rüstung ohne Inneres: Der Greifer saugt die Fackeln leer, bevor er die Reihe bricht."
+    },
+    {
+      "id": "mistfall_mist_lord",
+      "name": "Nebellord",
+      "factionId": "mistfall",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2400,
+        "CRYSTAL": 5,
+        "GEMS": 4,
+        "AETHER": 3
+      },
+      "attack": 20,
+      "defense": 13,
+      "damageMin": 44,
+      "damageMax": 60,
+      "hp": 210,
+      "speed": 6,
+      "initiative": 11,
+      "shots": 16,
+      "growth": 1,
+      "traits": [
+        "undead",
+        "shooter"
+      ],
+      "description": "Ein Thron aus Dunst, der geht. Sein Atem ist Winter, sein Wort Gesetz."
+    },
+    {
+      "id": "thornwatch_scout",
+      "name": "Grünwart",
+      "factionId": "thornwatch",
+      "tier": 1,
+      "cost": {
+        "GOLD": 40
+      },
+      "attack": 4,
+      "defense": 2,
+      "damageMin": 2,
+      "damageMax": 3,
+      "hp": 8,
+      "speed": 6,
+      "initiative": 7,
+      "growth": 13,
+      "traits": [],
+      "description": "Späherin des Hains – läuft Pfade, die es auf Karten nicht gibt."
+    },
+    {
+      "id": "thornwatch_thorn_archer",
+      "name": "Dornenschütze",
+      "factionId": "thornwatch",
+      "tier": 2,
+      "cost": {
+        "GOLD": 105
+      },
+      "attack": 7,
+      "defense": 4,
+      "damageMin": 3,
+      "damageMax": 4,
+      "hp": 11,
+      "speed": 5,
+      "initiative": 8,
+      "shots": 14,
+      "growth": 8,
+      "traits": [
+        "shooter"
+      ],
+      "description": "Gebogene Eichenbögen mit Wurzelfiederung – der Schuss pflanzt sich fort."
+    },
+    {
+      "id": "thornwatch_stag_rider",
+      "name": "Hirschreiter",
+      "factionId": "thornwatch",
+      "tier": 3,
+      "cost": {
+        "GOLD": 250,
+        "CRYSTAL": 1
+      },
+      "attack": 10,
+      "defense": 7,
+      "damageMin": 5,
+      "damageMax": 8,
+      "hp": 28,
+      "speed": 7,
+      "initiative": 8,
+      "growth": 5,
+      "traits": [],
+      "description": "Weißgeweihte Hirsche – überfliegen Furten, bevor das Wasser sie bemerkt."
+    },
+    {
+      "id": "thornwatch_forest_guardian",
+      "name": "Waldschrat",
+      "factionId": "thornwatch",
+      "tier": 4,
+      "cost": {
+        "GOLD": 750,
+        "CRYSTAL": 2,
+        "GEMS": 2
+      },
+      "attack": 11,
+      "defense": 12,
+      "damageMin": 13,
+      "damageMax": 18,
+      "hp": 90,
+      "speed": 5,
+      "initiative": 8,
+      "growth": 3,
+      "traits": [],
+      "description": "Zornige Rinde auf zornigen Schultern – wächst um jeden Treffer heran."
+    },
+    {
+      "id": "thornwatch_wild_hunt_lord",
+      "name": "Herr der Wilden Jagd",
+      "factionId": "thornwatch",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2300,
+        "CRYSTAL": 4,
+        "GEMS": 6
+      },
+      "attack": 19,
+      "defense": 14,
+      "damageMin": 42,
+      "damageMax": 58,
+      "hp": 190,
+      "speed": 8,
+      "initiative": 11,
+      "growth": 2,
+      "traits": [],
+      "description": "Hörnerklang zwischen den Bäumen: Wer das Horn hört, ist schon Beute."
+    },
+    {
+      "id": "n_bandit",
+      "name": "Wegelagerer",
+      "factionId": "neutral",
+      "tier": 2,
+      "cost": {
+        "GOLD": 80
+      },
+      "attack": 6,
+      "defense": 4,
+      "damageMin": 2,
+      "damageMax": 5,
+      "hp": 15,
+      "speed": 6,
+      "initiative": 7,
+      "growth": 9,
+      "traits": [],
+      "description": "Deserteure und Räuber der Vorlande – kämpfen, solange es Gold gibt."
+    },
+    {
+      "id": "n_harpy",
+      "name": "Harpyie",
+      "factionId": "neutral",
+      "tier": 2,
+      "cost": {
+        "GOLD": 100
+      },
+      "attack": 7,
+      "defense": 4,
+      "damageMin": 3,
+      "damageMax": 4,
+      "hp": 12,
+      "speed": 7,
+      "initiative": 8,
+      "growth": 8,
+      "traits": [
+        "flying"
+      ],
+      "description": "Klippenplage mit Messerfedern – stößt, wo man nicht hinsieht."
+    },
+    {
+      "id": "n_gargoyle",
+      "name": "Gargoyle",
+      "factionId": "neutral",
+      "tier": 3,
+      "cost": {
+        "GOLD": 220,
+        "CRYSTAL": 1
+      },
+      "attack": 8,
+      "defense": 9,
+      "damageMin": 5,
+      "damageMax": 7,
+      "hp": 26,
+      "speed": 6,
+      "initiative": 7,
+      "growth": 5,
+      "traits": [
+        "flying"
+      ],
+      "description": "Wächterstein, dem der Splitterfall Flügel gab – hält Wacht über Ruinen."
+    },
+    {
+      "id": "n_troll",
+      "name": "Troll",
+      "factionId": "neutral",
+      "tier": 4,
+      "cost": {
+        "GOLD": 700,
+        "ORE": 3,
+        "CRYSTAL": 2
+      },
+      "attack": 12,
+      "defense": 12,
+      "damageMin": 12,
+      "damageMax": 16,
+      "hp": 95,
+      "speed": 5,
+      "initiative": 8,
+      "growth": 3,
+      "traits": [],
+      "description": "Brückenwächter mit Knüppel und Gedächtnis für Beleidigungen."
+    },
+    {
+      "id": "n_frost_wyrm",
+      "name": "Frostwyrm",
+      "factionId": "neutral",
+      "tier": 4,
+      "cost": {
+        "GOLD": 850,
+        "CRYSTAL": 3,
+        "GEMS": 2
+      },
+      "attack": 14,
+      "defense": 9,
+      "damageMin": 15,
+      "damageMax": 20,
+      "hp": 70,
+      "speed": 7,
+      "initiative": 9,
+      "growth": 3,
+      "traits": [
+        "flying"
+      ],
+      "description": "Gletscherschlange – ihr Schatten friert die Furt, ehe sie schlägt."
+    },
+    {
+      "id": "n_elder_treant",
+      "name": "Uralter Treant",
+      "factionId": "neutral",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2000,
+        "CRYSTAL": 4,
+        "GEMS": 4,
+        "AETHER": 2
+      },
+      "attack": 16,
+      "defense": 18,
+      "damageMin": 40,
+      "damageMax": 55,
+      "hp": 240,
+      "speed": 4,
+      "initiative": 10,
+      "growth": 1,
+      "traits": [],
+      "description": "Tausendjährige Eiche mit Wut – ihre Wurzeln halten das Schlachtfeld fest."
+    }
   ],
-
   "heroClasses": [
-    { "id": "mistfall_reaper", "name": "Sensenmann", "factionId": "mistfall",
-      "statWeights": {"ATTACK": 2, "DEFENSE": 2, "POWER": 3, "KNOWLEDGE": 3},
-      "skillPool": ["necromancy", "logistics", "wisdom", "sorcery", "offense", "learning"] },
-    { "id": "mistfall_soul_weaver", "name": "Seelenweber", "factionId": "mistfall",
-      "statWeights": {"ATTACK": 1, "DEFENSE": 1, "POWER": 4, "KNOWLEDGE": 4},
-      "skillPool": ["wisdom", "sorcery", "necromancy", "learning", "logistics", "luck"] },
-    { "id": "thornwatch_warden", "name": "Hainwächter", "factionId": "thornwatch",
-      "statWeights": {"ATTACK": 3, "DEFENSE": 3, "POWER": 1, "KNOWLEDGE": 1},
-      "skillPool": ["offense", "defense_art", "archery", "scouting", "leadership", "logistics"] },
-    { "id": "thornwatch_druid", "name": "Druide", "factionId": "thornwatch",
-      "statWeights": {"ATTACK": 1, "DEFENSE": 1, "POWER": 3, "KNOWLEDGE": 4},
-      "skillPool": ["wisdom", "sorcery", "scouting", "learning", "luck", "logistics"] }
+    {
+      "id": "mistfall_reaper",
+      "name": "Sensenmann",
+      "factionId": "mistfall",
+      "statWeights": {
+        "ATTACK": 2,
+        "DEFENSE": 2,
+        "POWER": 3,
+        "KNOWLEDGE": 3
+      },
+      "skillPool": [
+        "necromancy",
+        "logistics",
+        "wisdom",
+        "sorcery",
+        "offense",
+        "learning"
+      ]
+    },
+    {
+      "id": "mistfall_soul_weaver",
+      "name": "Seelenweber",
+      "factionId": "mistfall",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 4,
+        "KNOWLEDGE": 4
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "necromancy",
+        "learning",
+        "logistics",
+        "luck"
+      ]
+    },
+    {
+      "id": "thornwatch_warden",
+      "name": "Hainwächter",
+      "factionId": "thornwatch",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "POWER": 1,
+        "KNOWLEDGE": 1
+      },
+      "skillPool": [
+        "offense",
+        "defense_art",
+        "archery",
+        "scouting",
+        "leadership",
+        "logistics"
+      ]
+    },
+    {
+      "id": "thornwatch_druid",
+      "name": "Druide",
+      "factionId": "thornwatch",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 3,
+        "KNOWLEDGE": 4
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "scouting",
+        "learning",
+        "luck",
+        "logistics"
+      ]
+    }
   ],
-
   "heroes": [
-    { "id": "varra_ashmoor", "name": "Varra Aschmoor", "title": "Die stille Gräbin", "classId": "mistfall_reaper", "factionId": "mistfall",
-      "attack": 1, "defense": 1, "power": 3, "knowledge": 2,
-      "startArmy": [{"creatureId": "mistfall_wisp", "count": 20}],
-      "startSkills": ["necromancy"], "startSpells": ["shadow_bolt"],
+    {
+      "id": "varra_ashmoor",
+      "name": "Varra Aschmoor",
+      "title": "Die stille Gräbin",
+      "classId": "mistfall_reaper",
+      "factionId": "mistfall",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "mistfall_wisp",
+          "count": 20
+        }
+      ],
+      "startSkills": [
+        "necromancy"
+      ],
+      "startSpells": [
+        "shadow_bolt"
+      ],
       "biography": "Man versenkte Varra einst als Ketzerin im Moor, mit einem Stein auf der Zunge. Der Splitterfall fand sie dort dreihundert Jahre später, geduldig wie Wasser. Sie spricht selten; ihre Befehle flüstert der Nebel für sie. Was sie wirklich will, verrät nur ihr Grab: Es ist leer – und wächst trotzdem.",
-      "portraitSeed": 7 },
-    { "id": "morwen_duskwhisper", "name": "Morwen Düsterflüstern", "title": "Kultfürstin des Nebels", "classId": "mistfall_soul_weaver", "factionId": "mistfall",
-      "attack": 1, "defense": 1, "power": 4, "knowledge": 3,
-      "startArmy": [{"creatureId": "mistfall_wisp", "count": 14}, {"creatureId": "mistfall_bone_archer", "count": 6}],
-      "startSkills": ["sorcery"], "startSpells": ["shadow_bolt", "weakness"],
+      "portraitSeed": 7
+    },
+    {
+      "id": "morwen_duskwhisper",
+      "name": "Morwen Düsterflüstern",
+      "title": "Kultfürstin des Nebels",
+      "classId": "mistfall_soul_weaver",
+      "factionId": "mistfall",
+      "attack": 1,
+      "defense": 1,
+      "power": 4,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "mistfall_wisp",
+          "count": 14
+        },
+        {
+          "creatureId": "mistfall_bone_archer",
+          "count": 6
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "shadow_bolt",
+        "weakness"
+      ],
       "biography": "Morwen hielt die Totenliturgien der Nekropole – dann tötete sie ein Ordensgift, und sie sang trotzdem weiter. Heute flüstert sie Gruftformeln wie Wiegenlieder, und die Legion marschiert im Takt. Ihre Macke: Sie sammelt letzte Worte in silbernen Glöckchen und weint nie, wenn eines zerbricht.",
-      "portraitSeed": 21 },
-    { "id": "ulric_gravemund", "name": "Ulric Grabmund", "title": "Der stumme Torwächter", "classId": "mistfall_reaper", "factionId": "mistfall",
-      "attack": 3, "defense": 3, "power": 1, "knowledge": 1,
-      "startArmy": [{"creatureId": "mistfall_wisp", "count": 26}],
-      "startSkills": ["offense"], "startSpells": ["slow"],
+      "portraitSeed": 21
+    },
+    {
+      "id": "ulric_gravemund",
+      "name": "Ulric Grabmund",
+      "title": "Der stumme Torwächter",
+      "classId": "mistfall_reaper",
+      "factionId": "mistfall",
+      "attack": 3,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "mistfall_wisp",
+          "count": 26
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [
+        "slow"
+      ],
       "biography": "Ulric Grabmund hütete ein Leben lang das Tor von Düstermoor – und hütet es nun ein zweites, als Toter. Er spricht nicht, seit man ihm die Zunge nahm, und schreibt Ansprüche in den Staub. Wer sein Tor unrecht passieren will, lernt seine Glefe kennen. Er vergisst nichts. Vor allem nicht, wer ihn sterben ließ.",
-      "portraitSeed": 34 },
-    { "id": "roderic_gravefang", "name": "Roderich Grabfang", "title": "Scharfrichter der Legion", "classId": "mistfall_reaper", "factionId": "mistfall",
-      "attack": 2, "defense": 3, "power": 2, "knowledge": 1,
-      "startArmy": [{"creatureId": "mistfall_wisp", "count": 18}, {"creatureId": "mistfall_bone_archer", "count": 4}],
-      "startSkills": ["necromancy"], "startSpells": ["slow"],
+      "portraitSeed": 34
+    },
+    {
+      "id": "roderic_gravefang",
+      "name": "Roderich Grabfang",
+      "title": "Scharfrichter der Legion",
+      "classId": "mistfall_reaper",
+      "factionId": "mistfall",
+      "attack": 2,
+      "defense": 3,
+      "power": 2,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "mistfall_wisp",
+          "count": 18
+        },
+        {
+          "creatureId": "mistfall_bone_archer",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "necromancy"
+      ],
+      "startSpells": [
+        "slow"
+      ],
       "biography": "Roderich Grabfang war Scharfrichter der Legion, bevor die Legion ihn selbst fällte – ein Missverständnis, wie er betont, das er längst verziehen hat. Er richtet nun im Namen des Nebels, pünktlich und ohne Zorn. Seine Macke: Er führt Buch über jede Vollstreckung und vermisst die Unterschriften der Verurteilten.",
-      "portraitSeed": 45 },
-    { "id": "isolde_nightlied", "name": "Isolde Nachtlied", "title": "Sängerin der Gräber", "classId": "mistfall_soul_weaver", "factionId": "mistfall",
-      "attack": 1, "defense": 2, "power": 3, "knowledge": 3,
-      "startArmy": [{"creatureId": "mistfall_wisp", "count": 16}],
-      "startSkills": ["wisdom"], "startSpells": ["shadow_bolt", "ice_shield"],
+      "portraitSeed": 45
+    },
+    {
+      "id": "isolde_nightlied",
+      "name": "Isolde Nachtlied",
+      "title": "Sängerin der Gräber",
+      "classId": "mistfall_soul_weaver",
+      "factionId": "mistfall",
+      "attack": 1,
+      "defense": 2,
+      "power": 3,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "mistfall_wisp",
+          "count": 16
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "shadow_bolt",
+        "ice_shield"
+      ],
       "biography": "Isolde Nachtlied sang einst für Könige, bis der Splitterfall ihr Publikum nahm. Sie singt jetzt für Gräber, und die Gräber applaudieren, indem sie sich öffnen. Ihre Stimme schärft Knochengesang zu Waffen. Macke: Sie verlangt vor jeder Schlacht eine Zugabe und wird böse, wenn der Feind zu früh verstummt.",
-      "portraitSeed": 58 },
-    { "id": "lysandra_palehand", "name": "Lysandra Bleichhand", "title": "Meisterin der Grabrunen", "classId": "mistfall_soul_weaver", "factionId": "mistfall",
-      "attack": 1, "defense": 1, "power": 4, "knowledge": 2,
-      "startArmy": [{"creatureId": "mistfall_wisp", "count": 15}, {"creatureId": "mistfall_bone_archer", "count": 5}],
-      "startSkills": ["wisdom"], "startSpells": ["shadow_bolt", "frost_nova"],
+      "portraitSeed": 58
+    },
+    {
+      "id": "lysandra_palehand",
+      "name": "Lysandra Bleichhand",
+      "title": "Meisterin der Grabrunen",
+      "classId": "mistfall_soul_weaver",
+      "factionId": "mistfall",
+      "attack": 1,
+      "defense": 1,
+      "power": 4,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "mistfall_wisp",
+          "count": 15
+        },
+        {
+          "creatureId": "mistfall_bone_archer",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "shadow_bolt",
+        "frost_nova"
+      ],
       "biography": "Lysandra Bleichhand ritzte Grabrunen, bis ihre Finger weiß wurden und die Runen begannen zurückzuschreiben. Die Zeichen gehorchen ihr wie Hunde. Ihre Macke: Sie hasst Tinte – alles, was Bestand haben soll, gehört in Stein. Wer ihr Briefe schreibt, erhält Grabplatten. Wer ihr Befehle gibt, erhält selten eine Antwort.",
-      "portraitSeed": 66 },
-
-    { "id": "elara_thornheart", "name": "Elara Dornenherz", "title": "Erste Wächterin des Hains", "classId": "thornwatch_warden", "factionId": "thornwatch",
-      "attack": 3, "defense": 2, "power": 1, "knowledge": 1,
-      "startArmy": [{"creatureId": "thornwatch_scout", "count": 20}],
-      "startSkills": ["offense"], "startSpells": ["blessing"],
+      "portraitSeed": 66
+    },
+    {
+      "id": "elara_thornheart",
+      "name": "Elara Dornenherz",
+      "title": "Erste Wächterin des Hains",
+      "classId": "thornwatch_warden",
+      "factionId": "thornwatch",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "thornwatch_scout",
+          "count": 20
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [
+        "blessing"
+      ],
       "biography": "Elara Dornenherz verlor im großen Waldbrand drei Brüder und ein Fürstentum. Sie trat der Wacht bei, um zu lernen, was Feuer nicht verbrennt: Wurzeln. Heute führt sie die Grenze mit einer Ruhe, die Feinde für Arroganz halten – bis die Fallen zuschnappen. Macke: Sie spricht mit Setzlingen und hält jede Antwort für ein Versprechen.",
-      "portraitSeed": 11 },
-    { "id": "corin_greenarrow", "name": "Corin Grünpfeil", "title": "Meisterschütze der Grenze", "classId": "thornwatch_warden", "factionId": "thornwatch",
-      "attack": 2, "defense": 3, "power": 1, "knowledge": 2,
-      "startArmy": [{"creatureId": "thornwatch_scout", "count": 14}, {"creatureId": "thornwatch_thorn_archer", "count": 7}],
-      "startSkills": ["archery"], "startSpells": ["wind_rush"],
+      "portraitSeed": 11
+    },
+    {
+      "id": "corin_greenarrow",
+      "name": "Corin Grünpfeil",
+      "title": "Meisterschütze der Grenze",
+      "classId": "thornwatch_warden",
+      "factionId": "thornwatch",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "thornwatch_scout",
+          "count": 14
+        },
+        {
+          "creatureId": "thornwatch_thorn_archer",
+          "count": 7
+        }
+      ],
+      "startSkills": [
+        "archery"
+      ],
+      "startSpells": [
+        "wind_rush"
+      ],
       "biography": "Corin Grünpfeil traf als Junge aus vierhundert Schritten ein Blatt im Fall – und sucht seither den Schuss, der schwieriger ist. Er drillt Bogenschützen, die nicht mehr zittern. Seine Macke: Er notiert jeden abgegebenen Schuss in einem Logbuch und verzeiht sich den einen Fehlschuss von Eichenbrück nicht, den sonst niemand sah.",
-      "portraitSeed": 23 },
-    { "id": "hartwin_oakheart", "name": "Hartwin Eichenherz", "title": "Schild des Dornenhains", "classId": "thornwatch_warden", "factionId": "thornwatch",
-      "attack": 2, "defense": 3, "power": 2, "knowledge": 1,
-      "startArmy": [{"creatureId": "thornwatch_scout", "count": 22}],
-      "startSkills": ["defense_art"], "startSpells": ["blessing"],
+      "portraitSeed": 23
+    },
+    {
+      "id": "hartwin_oakheart",
+      "name": "Hartwin Eichenherz",
+      "title": "Schild des Dornenhains",
+      "classId": "thornwatch_warden",
+      "factionId": "thornwatch",
+      "attack": 2,
+      "defense": 3,
+      "power": 2,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "thornwatch_scout",
+          "count": 22
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [
+        "blessing"
+      ],
       "biography": "Hartwin Eichenherz war Turmwächter, Eichensäger, Hilfspriester – dann Wächter der Linie. Er trägt einen Schild, unter dessen Holz eine gefällte Dorfesche ruht, und hat geschworen, sie überall wiederzupflanzen. Macke: Er schläft nur unter freiem Himmel; in Hallen und Herbergen starrt er Decken an wie fremde Himmel.",
-      "portraitSeed": 37 },
-    { "id": "maia_moondust", "name": "Maia Mondhauch", "title": "Flüsterin der Blätter", "classId": "thornwatch_druid", "factionId": "thornwatch",
-      "attack": 1, "defense": 1, "power": 3, "knowledge": 3,
-      "startArmy": [{"creatureId": "thornwatch_scout", "count": 16}],
-      "startSkills": ["wisdom"], "startSpells": ["heal", "wind_rush"],
+      "portraitSeed": 37
+    },
+    {
+      "id": "maia_moondust",
+      "name": "Maia Mondhauch",
+      "title": "Flüsterin der Blätter",
+      "classId": "thornwatch_druid",
+      "factionId": "thornwatch",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "thornwatch_scout",
+          "count": 16
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "heal",
+        "wind_rush"
+      ],
       "biography": "Maia Mondhauch hörte als Kind, was das Laub erzählt – und hörte nie wieder auf. Die Druiden der Wacht lehrten sie, Flüstern in Segen zu binden; ihre Heiltränke riechen nach Regen auf heißem Stein. Macke: Sie weigert sich, Wege abzukürzen. Umwege sind für sie Gespräche, und man unterbricht keine Gespräche.",
-      "portraitSeed": 49 },
-    { "id": "rowan_leafsong", "name": "Rowan Blattsang", "title": "Barde der Wildnisse", "classId": "thornwatch_druid", "factionId": "thornwatch",
-      "attack": 1, "defense": 2, "power": 3, "knowledge": 2,
-      "startArmy": [{"creatureId": "thornwatch_scout", "count": 13}, {"creatureId": "thornwatch_thorn_archer", "count": 5}],
-      "startSkills": ["scouting"], "startSpells": ["blessing", "frost_nova"],
+      "portraitSeed": 49
+    },
+    {
+      "id": "rowan_leafsong",
+      "name": "Rowan Blattsang",
+      "title": "Barde der Wildnisse",
+      "classId": "thornwatch_druid",
+      "factionId": "thornwatch",
+      "attack": 1,
+      "defense": 2,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "thornwatch_scout",
+          "count": 13
+        },
+        {
+          "creatureId": "thornwatch_thorn_archer",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "scouting"
+      ],
+      "startSpells": [
+        "blessing",
+        "frost_nova"
+      ],
       "biography": "Rowan Blattsang war Barde an Höfen, die es nicht mehr gibt. Seine Lieder machen Soldaten leicht und Feinde langsam, und er kennt jeden Pfad zwischen den Flüssen, weil Lieder Wege brauchen. Macke: Er muss jede Schlacht mit einem Verspaar beginnen – fehlt es ihm, zögert selbst sein Bogen.",
-      "portraitSeed": 61 },
-    { "id": "ylva_forestsong", "name": "Ylva Waldsang", "title": "Träumerin im Dämmerhain", "classId": "thornwatch_druid", "factionId": "thornwatch",
-      "attack": 1, "defense": 1, "power": 4, "knowledge": 2,
-      "startArmy": [{"creatureId": "thornwatch_scout", "count": 15}],
-      "startSkills": ["sorcery"], "startSpells": ["heal", "blessing"],
+      "portraitSeed": 61
+    },
+    {
+      "id": "ylva_forestsong",
+      "name": "Ylva Waldsang",
+      "title": "Träumerin im Dämmerhain",
+      "classId": "thornwatch_druid",
+      "factionId": "thornwatch",
+      "attack": 1,
+      "defense": 1,
+      "power": 4,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "thornwatch_scout",
+          "count": 15
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "heal",
+        "blessing"
+      ],
       "biography": "Ylva Waldsang träumte die alte Karte des Hains und fand nach dem Erwachen jede Schlucht der Träume wieder. Sie glaubt, dass Eldoria uns alle träumt – sie will nur mitschreiben. Ihre Zauber wirken wie Erinnerungen. Macke: Sie beantwortet Fragen mit Fragen und behauptet, das sei der kürzeste Weg zur Wahrheit.",
-      "portraitSeed": 73 },
-
-    { "id": "gereon_lightfist", "name": "Gereon Lichtfaust", "title": "Faust der Morgenröte", "classId": "sun_knight", "factionId": "sonnenbund",
-      "attack": 3, "defense": 2, "power": 1, "knowledge": 1,
-      "startArmy": [{"creatureId": "sun_militia", "count": 22}],
-      "startSkills": ["offense"], "startSpells": ["blessing"],
+      "portraitSeed": 73
+    },
+    {
+      "id": "gereon_lightfist",
+      "name": "Gereon Lichtfaust",
+      "title": "Faust der Morgenröte",
+      "classId": "sun_knight",
+      "factionId": "sonnenbund",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "sun_militia",
+          "count": 22
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [
+        "blessing"
+      ],
       "biography": "Gereon Lichtfaust schmiedete als Novize Glocken für die Kathedrale – dann plünderte der Aschenpakt die Gießerei. Er schmolz die Trümmer zu einer Faustwaffe und trat dem Orden bei. Macke: Er läutet vor jeder Schlacht eine kleine Glocke und wird unruhig, wenn sie nicht klar klingt.",
-      "portraitSeed": 5 },
-    { "id": "benedikt_falconshield", "name": "Benedikt Falkenschild", "title": "Wand des Ordens", "classId": "sun_knight", "factionId": "sonnenbund",
-      "attack": 2, "defense": 3, "power": 1, "knowledge": 1,
-      "startArmy": [{"creatureId": "sun_militia", "count": 15}, {"creatureId": "sun_archer", "count": 5}],
-      "startSkills": ["defense_art"], "startSpells": ["blessing"],
+      "portraitSeed": 5
+    },
+    {
+      "id": "benedikt_falconshield",
+      "name": "Benedikt Falkenschild",
+      "title": "Wand des Ordens",
+      "classId": "sun_knight",
+      "factionId": "sonnenbund",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "sun_militia",
+          "count": 15
+        },
+        {
+          "creatureId": "sun_archer",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [
+        "blessing"
+      ],
       "biography": "Benedikt Falkenschild zog als Knappe mit Falken über die Vorlande und kannte jeden Wind. Er trägt einen Falkenflügel am Schild – für den Vogel, der warnte, als niemand hörte. Macke: Er schreibt jeden Abend Briefe an Gefallene und lässt sie verbrennen. Post, sagt er, kommt im Licht immer an.",
-      "portraitSeed": 17 },
-    { "id": "liora_morgentau", "name": "Liora Morgentau", "title": "Tau des Lichts", "classId": "sun_cleric", "factionId": "sonnenbund",
-      "attack": 1, "defense": 1, "power": 3, "knowledge": 3,
-      "startArmy": [{"creatureId": "sun_militia", "count": 18}],
-      "startSkills": ["wisdom"], "startSpells": ["heal", "blessing"],
+      "portraitSeed": 17
+    },
+    {
+      "id": "liora_morgentau",
+      "name": "Liora Morgentau",
+      "title": "Tau des Lichts",
+      "classId": "sun_cleric",
+      "factionId": "sonnenbund",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "sun_militia",
+          "count": 18
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "heal",
+        "blessing"
+      ],
       "biography": "Liora Morgentau sammelte Tau in den Morgenstunden und heilte damit Wunden, die Heiler aufgegeben hatten. Der Orden rief sie, als der Splitterhall widerkam. Macke: Sie heilt niemanden, ohne zu fragen, wofür er leben will – und lehnt es ab, Antworten für andere zu erfinden.",
-      "portraitSeed": 29 },
-    { "id": "anselm_dawnsinger", "name": "Anselm Morgensang", "title": "Choral der Kathedrale", "classId": "sun_cleric", "factionId": "sonnenbund",
-      "attack": 1, "defense": 2, "power": 3, "knowledge": 2,
-      "startArmy": [{"creatureId": "sun_militia", "count": 16}, {"creatureId": "sun_archer", "count": 4}],
-      "startSkills": ["learning"], "startSpells": ["blessing", "arcane_surge"],
+      "portraitSeed": 29
+    },
+    {
+      "id": "anselm_dawnsinger",
+      "name": "Anselm Morgensang",
+      "title": "Choral der Kathedrale",
+      "classId": "sun_cleric",
+      "factionId": "sonnenbund",
+      "attack": 1,
+      "defense": 2,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "sun_militia",
+          "count": 16
+        },
+        {
+          "creatureId": "sun_archer",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "learning"
+      ],
+      "startSpells": [
+        "blessing",
+        "arcane_surge"
+      ],
       "biography": "Anselm Morgensang komponierte den Siegeschoral des Bundes – und verlor die Stimme, als der Riss ihn einatmete. Er singt jetzt durch Finger und Buchstaben, und seine Magie klingt trotzdem. Macke: Er notiert Getränke mit Notenlinien auf den Krug und weigert sich, wortlos zu trinken.",
-      "portraitSeed": 41 },
-
-    { "id": "vorgath_ashtooth", "name": "Vorgath Aschenzahn", "title": "Beißer des Pfuhls", "classId": "ash_warlord", "factionId": "aschenpakt",
-      "attack": 3, "defense": 2, "power": 1, "knowledge": 1,
-      "startArmy": [{"creatureId": "ash_imp", "count": 25}],
-      "startSkills": ["offense"], "startSpells": ["fireball"],
+      "portraitSeed": 41
+    },
+    {
+      "id": "vorgath_ashtooth",
+      "name": "Vorgath Aschenzahn",
+      "title": "Beißer des Pfuhls",
+      "classId": "ash_warlord",
+      "factionId": "aschenpakt",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "ash_imp",
+          "count": 25
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [
+        "fireball"
+      ],
       "biography": "Vorgath Aschenzahn kaute als Grubenläufer Schwefel statt Brot, um nicht zu frieren. Der Pfuhl formte seine Zähne zu Keilen, die Bisse kassieren. Macke: Er lacht nur nach Siegen und übt vorher grimmig das Lachen – was seine Offiziere nervöser macht als der Kampf selbst.",
-      "portraitSeed": 13 },
-    { "id": "rhazgar_firemaw", "name": "Rhazgar Feuerschlund", "title": "Rachen der Glut", "classId": "ash_warlord", "factionId": "aschenpakt",
-      "attack": 2, "defense": 3, "power": 1, "knowledge": 1,
-      "startArmy": [{"creatureId": "ash_imp", "count": 20}, {"creatureId": "ash_sulfurblade", "count": 4}],
-      "startSkills": ["defense_art"], "startSpells": ["fireball"],
+      "portraitSeed": 13
+    },
+    {
+      "id": "rhazgar_firemaw",
+      "name": "Rhazgar Feuerschlund",
+      "title": "Rachen der Glut",
+      "classId": "ash_warlord",
+      "factionId": "aschenpakt",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "ash_imp",
+          "count": 20
+        },
+        {
+          "creatureId": "ash_sulfurblade",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [
+        "fireball"
+      ],
       "biography": "Rhazgar Feuerschlund verschlang die Glut eines brennenden Feldlagers und trägt sie seither im Rachen. Der Pfuhl nennt ihn Ofen des Zorns. Macke: Er notiert in Asche, was er verbrennen will, und hält die Liste für ein Testament – das seines Feindes.",
-      "portraitSeed": 27 },
-    { "id": "zephira_asheneye", "name": "Zephira Aschenauge", "title": "Seherin im Riss", "classId": "ash_warlock", "factionId": "aschenpakt",
-      "attack": 1, "defense": 1, "power": 4, "knowledge": 2,
-      "startArmy": [{"creatureId": "ash_imp", "count": 18}],
-      "startSkills": ["wisdom"], "startSpells": ["fireball", "weakness"],
+      "portraitSeed": 27
+    },
+    {
+      "id": "zephira_asheneye",
+      "name": "Zephira Aschenauge",
+      "title": "Seherin im Riss",
+      "classId": "ash_warlock",
+      "factionId": "aschenpakt",
+      "attack": 1,
+      "defense": 1,
+      "power": 4,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "ash_imp",
+          "count": 18
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "fireball",
+        "weakness"
+      ],
       "biography": "Zephira Aschenauge blickte als Kind in den Riss und behielt ein Auge dort. Seither liest sie den Rauch der Zukunft wie andere das Wetter. Macke: Sie sagt Wahres nur im Vorbeigehen – hält man sie fest, spricht sie ausschließlich über Suppen.",
-      "portraitSeed": 39 },
-    { "id": "saraya_emberoath", "name": "Saraya Glutschwur", "title": "Fluch der Schwestern", "classId": "ash_warlock", "factionId": "aschenpakt",
-      "attack": 1, "defense": 2, "power": 3, "knowledge": 2,
-      "startArmy": [{"creatureId": "ash_imp", "count": 16}, {"creatureId": "ash_sulfurblade", "count": 3}],
-      "startSkills": ["sorcery"], "startSpells": ["fireball", "slow"],
+      "portraitSeed": 39
+    },
+    {
+      "id": "saraya_emberoath",
+      "name": "Saraya Glutschwur",
+      "title": "Fluch der Schwestern",
+      "classId": "ash_warlock",
+      "factionId": "aschenpakt",
+      "attack": 1,
+      "defense": 2,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "ash_imp",
+          "count": 16
+        },
+        {
+          "creatureId": "ash_sulfurblade",
+          "count": 3
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "fireball",
+        "slow"
+      ],
       "biography": "Saraya Glutschwur schwor am Sterbebett ihrer Schwester Rache und unterschrieb mit Blut, das kochte. Der Pfuhl nahm den Eid wörtlich. Macke: Sie zahlt jede Schuld doppelt zurück, Gutes wie Böses, und führt zwei Listen, damit nichts verloren geht.",
-      "portraitSeed": 53 }
+      "portraitSeed": 53
+    }
   ],
-
   "skills": [
-    { "id": "necromancy", "name": "Nekromantie", "maxLevel": 3, "effectsPerLevel": {"DMG_REDUCE_PCT": 4},
-      "description": "Grabkunst: Die Legion zähmt Schmerz und Verfall – -4% erlittener Schaden pro Stufe." },
-    { "id": "sorcery", "name": "Zauberkunst", "maxLevel": 3, "effectsPerLevel": {"POWER": 1},
-      "description": "+1 Zauberkraft pro Stufe – Rituale schneiden tiefer." },
-    { "id": "archery", "name": "Schützenkunst", "maxLevel": 3, "effectsPerLevel": {"CREATURE_DMG_PCT": 6},
-      "description": "+6% Schaden der eigenen Truppen pro Stufe – Bogen, Armbrust, Knochenzahn." },
-    { "id": "scouting", "name": "Kundschaft", "maxLevel": 3, "effectsPerLevel": {"MOVEMENT": 50},
-      "description": "+50 Bewegungspunkte pro Stufe – Pfade, die andere übersehen." }
+    {
+      "id": "necromancy",
+      "name": "Nekromantie",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "DMG_REDUCE_PCT": 4
+      },
+      "description": "Grabkunst: Die Legion zähmt Schmerz und Verfall – -4% erlittener Schaden pro Stufe."
+    },
+    {
+      "id": "sorcery",
+      "name": "Zauberkunst",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "POWER": 1
+      },
+      "description": "+1 Zauberkraft pro Stufe – Rituale schneiden tiefer."
+    },
+    {
+      "id": "archery",
+      "name": "Schützenkunst",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "CREATURE_DMG_PCT": 6
+      },
+      "description": "+6% Schaden der eigenen Truppen pro Stufe – Bogen, Armbrust, Knochenzahn."
+    },
+    {
+      "id": "scouting",
+      "name": "Kundschaft",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "MOVEMENT": 50
+      },
+      "description": "+50 Bewegungspunkte pro Stufe – Pfade, die andere übersehen."
+    }
   ],
-
   "spells": [
-    { "id": "shadow_bolt", "name": "Schattenblitz", "school": "Schatten", "level": 1, "manaCost": 6,
-      "effect": "DAMAGE", "value": 30, "perPower": 14, "duration": 0, "target": "ENEMY",
-      "description": "30 + 14×ZK Schattenhieb an einem Stapel." },
-    { "id": "wind_rush", "name": "Windrausch", "school": "Luft", "level": 1, "manaCost": 5,
-      "effect": "BUFF", "value": 3, "statCode": "INI", "duration": 2, "target": "ALLY",
-      "description": "+3 Initiative für 2 Runden – der Hain atmet vor." },
-    { "id": "battle_fury", "name": "Kampfrausch", "school": "Feuer", "level": 2, "manaCost": 9,
-      "effect": "BUFF", "value": 5, "statCode": "ATK", "duration": 2, "target": "ALLY",
-      "description": "+5 Angriff für 2 Runden – das Blut kocht." },
-    { "id": "frost_nova", "name": "Frostnova", "school": "Wasser", "level": 2, "manaCost": 12,
-      "effect": "DAMAGE", "value": 60, "perPower": 20, "duration": 0, "target": "ENEMY",
-      "description": "60 + 20×ZK Kälteschlag aus dem Nichts." },
-    { "id": "renewal", "name": "Erneuerung", "school": "Licht", "level": 2, "manaCost": 10,
-      "effect": "HEAL", "value": 70, "perPower": 20, "duration": 0, "target": "ALLY",
-      "description": "Heilt 70 + 20×ZK Treffer – Tau auf Wunden." },
-    { "id": "decay", "name": "Verfall", "school": "Schatten", "level": 3, "manaCost": 15,
-      "effect": "DEBUFF", "value": -5, "statCode": "ATK", "duration": 3, "target": "ENEMY",
-      "description": "-5 Angriff für 3 Runden – Rost frisst die Waffen." },
-    { "id": "stone_spikes", "name": "Steindornen", "school": "Erde", "level": 3, "manaCost": 22,
-      "effect": "DAMAGE", "value": 140, "perPower": 40, "duration": 0, "target": "ENEMY",
-      "description": "140 + 40×ZK – Speere aus Fels durchbrechen den Boden." },
-    { "id": "inferno", "name": "Inferno", "school": "Feuer", "level": 4, "manaCost": 35,
-      "effect": "DAMAGE", "value": 300, "perPower": 80, "duration": 0, "target": "ENEMY",
-      "description": "300 + 80×ZK – der Himmel brennt auf einem Stapel." }
+    {
+      "id": "shadow_bolt",
+      "name": "Schattenblitz",
+      "school": "Schatten",
+      "level": 1,
+      "manaCost": 6,
+      "effect": "DAMAGE",
+      "value": 30,
+      "perPower": 14,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "30 + 14×ZK Schattenhieb an einem Stapel."
+    },
+    {
+      "id": "wind_rush",
+      "name": "Windrausch",
+      "school": "Luft",
+      "level": 1,
+      "manaCost": 5,
+      "effect": "BUFF",
+      "value": 3,
+      "statCode": "INI",
+      "duration": 2,
+      "target": "ALLY",
+      "description": "+3 Initiative für 2 Runden – der Hain atmet vor."
+    },
+    {
+      "id": "battle_fury",
+      "name": "Kampfrausch",
+      "school": "Feuer",
+      "level": 2,
+      "manaCost": 9,
+      "effect": "BUFF",
+      "value": 5,
+      "statCode": "ATK",
+      "duration": 2,
+      "target": "ALLY",
+      "description": "+5 Angriff für 2 Runden – das Blut kocht."
+    },
+    {
+      "id": "frost_nova",
+      "name": "Frostnova",
+      "school": "Wasser",
+      "level": 2,
+      "manaCost": 12,
+      "effect": "DAMAGE",
+      "value": 60,
+      "perPower": 20,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "60 + 20×ZK Kälteschlag aus dem Nichts."
+    },
+    {
+      "id": "renewal",
+      "name": "Erneuerung",
+      "school": "Licht",
+      "level": 2,
+      "manaCost": 10,
+      "effect": "HEAL",
+      "value": 70,
+      "perPower": 20,
+      "duration": 0,
+      "target": "ALLY",
+      "description": "Heilt 70 + 20×ZK Treffer – Tau auf Wunden."
+    },
+    {
+      "id": "decay",
+      "name": "Verfall",
+      "school": "Schatten",
+      "level": 3,
+      "manaCost": 15,
+      "effect": "DEBUFF",
+      "value": -5,
+      "statCode": "ATK",
+      "duration": 3,
+      "target": "ENEMY",
+      "description": "-5 Angriff für 3 Runden – Rost frisst die Waffen."
+    },
+    {
+      "id": "stone_spikes",
+      "name": "Steindornen",
+      "school": "Erde",
+      "level": 3,
+      "manaCost": 22,
+      "effect": "DAMAGE",
+      "value": 140,
+      "perPower": 40,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "140 + 40×ZK – Speere aus Fels durchbrechen den Boden."
+    },
+    {
+      "id": "inferno",
+      "name": "Inferno",
+      "school": "Feuer",
+      "level": 4,
+      "manaCost": 35,
+      "effect": "DAMAGE",
+      "value": 300,
+      "perPower": 80,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "300 + 80×ZK – der Himmel brennt auf einem Stapel."
+    }
   ],
-
   "artifacts": [
-    { "id": "a_mist_boots", "name": "Nebelschritte", "slot": "BOOTS", "rarity": "MINOR", "effects": {"MOVEMENT": 50},
-      "description": "Sohlen aus gewebtem Dunst – der Weg kürzt sich, ohne es zu zeigen." },
-    { "id": "a_graveroot_ring", "name": "Grabwurzelring", "slot": "RING", "rarity": "MINOR", "effects": {"KNOWLEDGE": 1},
-      "description": "Wurzel, die einen Grabstein umschlungen hält." },
-    { "id": "a_huntsmans_cloak", "name": "Jägermantel", "slot": "MISC", "rarity": "MINOR", "effects": {"LUCK": 1},
-      "description": "Kapuzenpelz, der nach Regen riecht, wenn Beute naht." },
-    { "id": "a_amulet_of_dusk", "name": "Dämmerungsamulett", "slot": "NECK", "rarity": "MEDIUM", "effects": {"POWER": 2},
-      "description": "Rauchgrauer Mondstein – Flüche werden Sätze." },
-    { "id": "a_thorn_bow", "name": "Dornenbogen", "slot": "WEAPON", "rarity": "MEDIUM", "effects": {"CREATURE_DMG_PCT": 3},
-      "description": "Eichenbogen, der sich selbst spannt, wenn er Zorn riecht." },
-    { "id": "a_runed_plate", "name": "Runenharnisch", "slot": "ARMOR", "rarity": "MEDIUM", "effects": {"DEFENSE": 3},
-      "description": "Plattenpanzer mit gehämmerten Gruftzeichen." },
-    { "id": "a_sage_diadem", "name": "Weisendiadem", "slot": "HEAD", "rarity": "MEDIUM", "effects": {"KNOWLEDGE": 1, "POWER": 1},
-      "description": "Reif aus Kupfer und Geduld – Züge werden langsamer, Blicke weiter." },
-    { "id": "a_reapers_scythe", "name": "Sense des Schnitters", "slot": "WEAPON", "rarity": "MAJOR", "effects": {"ATTACK": 4, "CREATURE_DMG_PCT": 2},
-      "description": "Klinge, die Ernten zählt, die noch nicht gesät sind." },
-    { "id": "a_hood_of_mist", "name": "Kapuze des Nebels", "slot": "HEAD", "rarity": "MAJOR", "effects": {"POWER": 3, "KNOWLEDGE": 2},
-      "description": "Wer sie trägt, hört auf zu atmen – und fängt an zu flüstern." },
-    { "id": "a_barkmail", "name": "Borkenpanzer", "slot": "ARMOR", "rarity": "MAJOR", "effects": {"DEFENSE": 5},
-      "description": "Rinde des ältesten Hains – Nägel wachsen zurück." },
-    { "id": "a_boots_of_the_hunt", "name": "Stiefel der Jagd", "slot": "BOOTS", "rarity": "MAJOR", "effects": {"MOVEMENT": 200, "LUCK": 1},
-      "description": "Lehmleder, gesalbt mit Hirschfett – Spuren verwehen." },
-    { "id": "a_heart_of_the_grove", "name": "Herz des Hains", "slot": "MISC", "rarity": "MAJOR", "effects": {"POWER": 2, "KNOWLEDGE": 2, "MOVEMENT": 50},
-      "description": "Samen aus Grünmond – schlägt im Takt deines Tritts." },
-    { "id": "a_crown_of_thorns", "name": "Dornenkrone", "slot": "HEAD", "rarity": "RELIC", "effects": {"ATTACK": 3, "DEFENSE": 3, "LUCK": 2},
-      "description": "Geweihter Dornenkranz der Wacht: Wer ihn trägt, verliert nie die Richtung." },
-    { "id": "a_dusk_hourglass", "name": "Dämmerungssanduhr", "slot": "MISC", "rarity": "RELIC", "effects": {"POWER": 3, "KNOWLEDGE": 3, "MORALE": 1, "LUCK": 1},
-      "description": "Sand, der abwärts rinnt und aufwärts zählt – Zeit für einen, Mut für alle." }
+    {
+      "id": "a_mist_boots",
+      "name": "Nebelschritte",
+      "slot": "BOOTS",
+      "rarity": "MINOR",
+      "effects": {
+        "MOVEMENT": 50
+      },
+      "description": "Sohlen aus gewebtem Dunst – der Weg kürzt sich, ohne es zu zeigen."
+    },
+    {
+      "id": "a_graveroot_ring",
+      "name": "Grabwurzelring",
+      "slot": "RING",
+      "rarity": "MINOR",
+      "effects": {
+        "KNOWLEDGE": 1
+      },
+      "description": "Wurzel, die einen Grabstein umschlungen hält."
+    },
+    {
+      "id": "a_huntsmans_cloak",
+      "name": "Jägermantel",
+      "slot": "MISC",
+      "rarity": "MINOR",
+      "effects": {
+        "LUCK": 1
+      },
+      "description": "Kapuzenpelz, der nach Regen riecht, wenn Beute naht."
+    },
+    {
+      "id": "a_amulet_of_dusk",
+      "name": "Dämmerungsamulett",
+      "slot": "NECK",
+      "rarity": "MEDIUM",
+      "effects": {
+        "POWER": 2
+      },
+      "description": "Rauchgrauer Mondstein – Flüche werden Sätze."
+    },
+    {
+      "id": "a_thorn_bow",
+      "name": "Dornenbogen",
+      "slot": "WEAPON",
+      "rarity": "MEDIUM",
+      "effects": {
+        "CREATURE_DMG_PCT": 3
+      },
+      "description": "Eichenbogen, der sich selbst spannt, wenn er Zorn riecht."
+    },
+    {
+      "id": "a_runed_plate",
+      "name": "Runenharnisch",
+      "slot": "ARMOR",
+      "rarity": "MEDIUM",
+      "effects": {
+        "DEFENSE": 3
+      },
+      "description": "Plattenpanzer mit gehämmerten Gruftzeichen."
+    },
+    {
+      "id": "a_sage_diadem",
+      "name": "Weisendiadem",
+      "slot": "HEAD",
+      "rarity": "MEDIUM",
+      "effects": {
+        "KNOWLEDGE": 1,
+        "POWER": 1
+      },
+      "description": "Reif aus Kupfer und Geduld – Züge werden langsamer, Blicke weiter."
+    },
+    {
+      "id": "a_reapers_scythe",
+      "name": "Sense des Schnitters",
+      "slot": "WEAPON",
+      "rarity": "MAJOR",
+      "effects": {
+        "ATTACK": 4,
+        "CREATURE_DMG_PCT": 2
+      },
+      "description": "Klinge, die Ernten zählt, die noch nicht gesät sind."
+    },
+    {
+      "id": "a_hood_of_mist",
+      "name": "Kapuze des Nebels",
+      "slot": "HEAD",
+      "rarity": "MAJOR",
+      "effects": {
+        "POWER": 3,
+        "KNOWLEDGE": 2
+      },
+      "description": "Wer sie trägt, hört auf zu atmen – und fängt an zu flüstern."
+    },
+    {
+      "id": "a_barkmail",
+      "name": "Borkenpanzer",
+      "slot": "ARMOR",
+      "rarity": "MAJOR",
+      "effects": {
+        "DEFENSE": 5
+      },
+      "description": "Rinde des ältesten Hains – Nägel wachsen zurück."
+    },
+    {
+      "id": "a_boots_of_the_hunt",
+      "name": "Stiefel der Jagd",
+      "slot": "BOOTS",
+      "rarity": "MAJOR",
+      "effects": {
+        "MOVEMENT": 200,
+        "LUCK": 1
+      },
+      "description": "Lehmleder, gesalbt mit Hirschfett – Spuren verwehen."
+    },
+    {
+      "id": "a_heart_of_the_grove",
+      "name": "Herz des Hains",
+      "slot": "MISC",
+      "rarity": "MAJOR",
+      "effects": {
+        "POWER": 2,
+        "KNOWLEDGE": 2,
+        "MOVEMENT": 50
+      },
+      "description": "Samen aus Grünmond – schlägt im Takt deines Tritts."
+    },
+    {
+      "id": "a_crown_of_thorns",
+      "name": "Dornenkrone",
+      "slot": "HEAD",
+      "rarity": "RELIC",
+      "effects": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "LUCK": 2
+      },
+      "description": "Geweihter Dornenkranz der Wacht: Wer ihn trägt, verliert nie die Richtung."
+    },
+    {
+      "id": "a_dusk_hourglass",
+      "name": "Dämmerungssanduhr",
+      "slot": "MISC",
+      "rarity": "RELIC",
+      "effects": {
+        "POWER": 3,
+        "KNOWLEDGE": 3,
+        "MORALE": 1,
+        "LUCK": 1
+      },
+      "description": "Sand, der abwärts rinnt und aufwärts zählt – Zeit für einen, Mut für alle."
+    }
   ],
-
   "buildings": [
-    { "id": "mistfall_necropolis_core", "name": "Herz der Nekropole", "factionId": "mistfall", "cost": {"GOLD": 1000},
-      "requires": [], "effects": {"income_gold": 300},
-      "description": "Zentrum Düstermoors: Der Nebel wird verlesen. +300 Gold pro Tag." },
-    { "id": "mistfall_dw1", "name": "Grabhügel", "factionId": "mistfall", "cost": {"GOLD": 450, "WOOD": 5},
-      "requires": [], "effects": {}, "creatureId": "mistfall_wisp",
-      "description": "Rekrutiert Nebelgeister." },
-    { "id": "mistfall_dw2", "name": "Knochenfeld", "factionId": "mistfall", "cost": {"GOLD": 1300, "ORE": 8},
-      "requires": ["mistfall_dw1"], "effects": {}, "creatureId": "mistfall_bone_archer",
-      "description": "Rekrutiert Knochenschützen." },
-    { "id": "mistfall_dw3", "name": "Grufthalle", "factionId": "mistfall", "cost": {"GOLD": 2600, "WOOD": 10, "CRYSTAL": 5},
-      "requires": ["mistfall_dw2"], "effects": {}, "creatureId": "mistfall_gravewight",
-      "description": "Rekrutiert Grabwächter." },
-    { "id": "mistfall_dw4", "name": "Seelenmühle", "factionId": "mistfall", "cost": {"GOLD": 4200, "CRYSTAL": 6, "GEMS": 8},
-      "requires": ["mistfall_dw3"], "effects": {}, "creatureId": "mistfall_dread_knight",
-      "description": "Rekrutiert Schattenritter." },
-    { "id": "mistfall_dw5", "name": "Thron aus Nebel", "factionId": "mistfall", "cost": {"GOLD": 6800, "CRYSTAL": 10, "GEMS": 10, "AETHER": 5},
-      "requires": ["mistfall_dw4", "gen_fort"], "effects": {}, "creatureId": "mistfall_mist_lord",
-      "description": "Rekrutiert Nebellords." },
-    { "id": "mistfall_soul_well", "name": "Seelenbrunnen", "factionId": "mistfall", "cost": {"GOLD": 1400, "CRYSTAL": 3},
-      "requires": ["mistfall_necropolis_core"], "effects": {"growth_pct": 15},
-      "description": "+15% Wochenzuwachs – der Brunnen gibt, was Gräber sparen." },
-    { "id": "mistfall_ossuary", "name": "Beinhaus", "factionId": "mistfall", "cost": {"GOLD": 2200, "GEMS": 4},
-      "requires": ["mistfall_necropolis_core"], "effects": {"income_crystal": 1, "income_aether": 1},
-      "description": "Filtert den Nebel: +1 Kristall und +1 Äther pro Tag." },
-
-    { "id": "thornwatch_grove_core", "name": "Herz des Hains", "factionId": "thornwatch", "cost": {"GOLD": 1000},
-      "requires": [], "effects": {"income_gold": 300},
-      "description": "Zentrum Dornenwachts: Die Wurzeln tragen. +300 Gold pro Tag." },
-    { "id": "thornwatch_dw1", "name": "Späherhütten", "factionId": "thornwatch", "cost": {"GOLD": 450, "WOOD": 6},
-      "requires": [], "effects": {}, "creatureId": "thornwatch_scout",
-      "description": "Rekrutiert Grünwarte." },
-    { "id": "thornwatch_dw2", "name": "Bogenlichtung", "factionId": "thornwatch", "cost": {"GOLD": 1250, "WOOD": 10},
-      "requires": ["thornwatch_dw1"], "effects": {}, "creatureId": "thornwatch_thorn_archer",
-      "description": "Rekrutiert Dornenschützen." },
-    { "id": "thornwatch_dw3", "name": "Hirschgarten", "factionId": "thornwatch", "cost": {"GOLD": 2600, "WOOD": 12, "CRYSTAL": 5},
-      "requires": ["thornwatch_dw2"], "effects": {}, "creatureId": "thornwatch_stag_rider",
-      "description": "Rekrutiert Hirschreiter." },
-    { "id": "thornwatch_dw4", "name": "Wurzelturm", "factionId": "thornwatch", "cost": {"GOLD": 4300, "CRYSTAL": 8, "GEMS": 8},
-      "requires": ["thornwatch_dw3"], "effects": {}, "creatureId": "thornwatch_forest_guardian",
-      "description": "Rekrutiert Waldschraten." },
-    { "id": "thornwatch_dw5", "name": "Halle der Wilden Jagd", "factionId": "thornwatch", "cost": {"GOLD": 6600, "CRYSTAL": 8, "GEMS": 12, "AETHER": 5},
-      "requires": ["thornwatch_dw4", "gen_fort"], "effects": {}, "creatureId": "thornwatch_wild_hunt_lord",
-      "description": "Rekrutiert Herren der Wilden Jagd." },
-    { "id": "thornwatch_lookout", "name": "Dornenturm", "factionId": "thornwatch", "cost": {"GOLD": 1100, "WOOD": 8, "ORE": 4},
-      "requires": ["thornwatch_grove_core"], "effects": {"fort_def": 3},
-      "description": "+3 Stadtverteidigung – Dornen rücken näher, wenn Feinde kommen." },
-    { "id": "thornwatch_heartroot", "name": "Herzwurzel", "factionId": "thornwatch", "cost": {"GOLD": 2400, "CRYSTAL": 5, "GEMS": 3},
-      "requires": ["thornwatch_grove_core"], "effects": {"growth_pct": 20, "income_wood": 2},
-      "description": "+20% Wochenzuwachs, +2 Holz pro Tag." },
-
-    { "id": "sun_chapel_of_dawn", "name": "Kapelle der Morgenröte", "factionId": "sonnenbund", "cost": {"GOLD": 1600, "WOOD": 5, "CRYSTAL": 4},
-      "requires": ["sun_core", "gen_mage_guild"], "effects": {"spells": 2},
-      "description": "Flammenlitaneien des Lichts: Helden in der Stadt lernen Stufe-2-Zauber." },
-    { "id": "sun_oracle_of_light", "name": "Orakel des Lichts", "factionId": "sonnenbund", "cost": {"GOLD": 3200, "CRYSTAL": 8, "GEMS": 4},
-      "requires": ["sun_chapel_of_dawn"], "effects": {"spells": 2, "income_aether": 1},
-      "description": "Gebetsstätte über Lichtadern: +1 Äther pro Tag, Vertiefung der Gilde." },
-
-    { "id": "ash_pyre_shrine", "name": "Schwefelschrein", "factionId": "aschenpakt", "cost": {"GOLD": 1600, "ORE": 5, "GEMS": 3},
-      "requires": ["ash_core", "gen_mage_guild"], "effects": {"spells": 2},
-      "description": "Glutliturgien des Pfuhls: Helden in der Stadt lernen Stufe-2-Zauber." },
-    { "id": "ash_rift_oracle", "name": "Orakel des Risses", "factionId": "aschenpakt", "cost": {"GOLD": 3200, "GEMS": 8, "AETHER": 2},
-      "requires": ["ash_pyre_shrine"], "effects": {"spells": 2, "income_gems": 1},
-      "description": "Lauscht dem Riss: +1 Edelstein pro Tag, Vertiefung der Gilde." }
+    {
+      "id": "mistfall_necropolis_core",
+      "name": "Herz der Nekropole",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 1000
+      },
+      "requires": [],
+      "effects": {
+        "income_gold": 300
+      },
+      "description": "Zentrum Düstermoors: Der Nebel wird verlesen. +300 Gold pro Tag."
+    },
+    {
+      "id": "mistfall_dw1",
+      "name": "Grabhügel",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 450,
+        "WOOD": 5
+      },
+      "requires": [],
+      "effects": {},
+      "creatureId": "mistfall_wisp",
+      "description": "Rekrutiert Nebelgeister."
+    },
+    {
+      "id": "mistfall_dw2",
+      "name": "Knochenfeld",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 1300,
+        "ORE": 8
+      },
+      "requires": [
+        "mistfall_dw1"
+      ],
+      "effects": {},
+      "creatureId": "mistfall_bone_archer",
+      "description": "Rekrutiert Knochenschützen."
+    },
+    {
+      "id": "mistfall_dw3",
+      "name": "Grufthalle",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 2600,
+        "WOOD": 10,
+        "CRYSTAL": 5
+      },
+      "requires": [
+        "mistfall_dw2"
+      ],
+      "effects": {},
+      "creatureId": "mistfall_gravewight",
+      "description": "Rekrutiert Grabwächter."
+    },
+    {
+      "id": "mistfall_dw4",
+      "name": "Seelenmühle",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 4200,
+        "CRYSTAL": 6,
+        "GEMS": 8
+      },
+      "requires": [
+        "mistfall_dw3"
+      ],
+      "effects": {},
+      "creatureId": "mistfall_dread_knight",
+      "description": "Rekrutiert Schattenritter."
+    },
+    {
+      "id": "mistfall_dw5",
+      "name": "Thron aus Nebel",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 6800,
+        "CRYSTAL": 10,
+        "GEMS": 10,
+        "AETHER": 5
+      },
+      "requires": [
+        "mistfall_dw4",
+        "gen_fort"
+      ],
+      "effects": {},
+      "creatureId": "mistfall_mist_lord",
+      "description": "Rekrutiert Nebellords."
+    },
+    {
+      "id": "mistfall_soul_well",
+      "name": "Seelenbrunnen",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 1400,
+        "CRYSTAL": 3
+      },
+      "requires": [
+        "mistfall_necropolis_core"
+      ],
+      "effects": {
+        "growth_pct": 15
+      },
+      "description": "+15% Wochenzuwachs – der Brunnen gibt, was Gräber sparen."
+    },
+    {
+      "id": "mistfall_ossuary",
+      "name": "Beinhaus",
+      "factionId": "mistfall",
+      "cost": {
+        "GOLD": 2200,
+        "GEMS": 4
+      },
+      "requires": [
+        "mistfall_necropolis_core"
+      ],
+      "effects": {
+        "income_crystal": 1,
+        "income_aether": 1
+      },
+      "description": "Filtert den Nebel: +1 Kristall und +1 Äther pro Tag."
+    },
+    {
+      "id": "thornwatch_grove_core",
+      "name": "Herz des Hains",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 1000
+      },
+      "requires": [],
+      "effects": {
+        "income_gold": 300
+      },
+      "description": "Zentrum Dornenwachts: Die Wurzeln tragen. +300 Gold pro Tag."
+    },
+    {
+      "id": "thornwatch_dw1",
+      "name": "Späherhütten",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 450,
+        "WOOD": 6
+      },
+      "requires": [],
+      "effects": {},
+      "creatureId": "thornwatch_scout",
+      "description": "Rekrutiert Grünwarte."
+    },
+    {
+      "id": "thornwatch_dw2",
+      "name": "Bogenlichtung",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 1250,
+        "WOOD": 10
+      },
+      "requires": [
+        "thornwatch_dw1"
+      ],
+      "effects": {},
+      "creatureId": "thornwatch_thorn_archer",
+      "description": "Rekrutiert Dornenschützen."
+    },
+    {
+      "id": "thornwatch_dw3",
+      "name": "Hirschgarten",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 2600,
+        "WOOD": 12,
+        "CRYSTAL": 5
+      },
+      "requires": [
+        "thornwatch_dw2"
+      ],
+      "effects": {},
+      "creatureId": "thornwatch_stag_rider",
+      "description": "Rekrutiert Hirschreiter."
+    },
+    {
+      "id": "thornwatch_dw4",
+      "name": "Wurzelturm",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 4300,
+        "CRYSTAL": 8,
+        "GEMS": 8
+      },
+      "requires": [
+        "thornwatch_dw3"
+      ],
+      "effects": {},
+      "creatureId": "thornwatch_forest_guardian",
+      "description": "Rekrutiert Waldschraten."
+    },
+    {
+      "id": "thornwatch_dw5",
+      "name": "Halle der Wilden Jagd",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 6600,
+        "CRYSTAL": 8,
+        "GEMS": 12,
+        "AETHER": 5
+      },
+      "requires": [
+        "thornwatch_dw4",
+        "gen_fort"
+      ],
+      "effects": {},
+      "creatureId": "thornwatch_wild_hunt_lord",
+      "description": "Rekrutiert Herren der Wilden Jagd."
+    },
+    {
+      "id": "thornwatch_lookout",
+      "name": "Dornenturm",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 1100,
+        "WOOD": 8,
+        "ORE": 4
+      },
+      "requires": [
+        "thornwatch_grove_core"
+      ],
+      "effects": {
+        "fort_def": 3
+      },
+      "description": "+3 Stadtverteidigung – Dornen rücken näher, wenn Feinde kommen."
+    },
+    {
+      "id": "thornwatch_heartroot",
+      "name": "Herzwurzel",
+      "factionId": "thornwatch",
+      "cost": {
+        "GOLD": 2400,
+        "CRYSTAL": 5,
+        "GEMS": 3
+      },
+      "requires": [
+        "thornwatch_grove_core"
+      ],
+      "effects": {
+        "growth_pct": 20,
+        "income_wood": 2
+      },
+      "description": "+20% Wochenzuwachs, +2 Holz pro Tag."
+    },
+    {
+      "id": "sun_chapel_of_dawn",
+      "name": "Kapelle der Morgenröte",
+      "factionId": "sonnenbund",
+      "cost": {
+        "GOLD": 1600,
+        "WOOD": 5,
+        "CRYSTAL": 4
+      },
+      "requires": [
+        "sun_core",
+        "gen_mage_guild"
+      ],
+      "effects": {
+        "spells": 2
+      },
+      "description": "Flammenlitaneien des Lichts: Helden in der Stadt lernen Stufe-2-Zauber."
+    },
+    {
+      "id": "sun_oracle_of_light",
+      "name": "Orakel des Lichts",
+      "factionId": "sonnenbund",
+      "cost": {
+        "GOLD": 3200,
+        "CRYSTAL": 8,
+        "GEMS": 4
+      },
+      "requires": [
+        "sun_chapel_of_dawn"
+      ],
+      "effects": {
+        "spells": 2,
+        "income_aether": 1
+      },
+      "description": "Gebetsstätte über Lichtadern: +1 Äther pro Tag, Vertiefung der Gilde."
+    },
+    {
+      "id": "ash_pyre_shrine",
+      "name": "Schwefelschrein",
+      "factionId": "aschenpakt",
+      "cost": {
+        "GOLD": 1600,
+        "ORE": 5,
+        "GEMS": 3
+      },
+      "requires": [
+        "ash_core",
+        "gen_mage_guild"
+      ],
+      "effects": {
+        "spells": 2
+      },
+      "description": "Glutliturgien des Pfuhls: Helden in der Stadt lernen Stufe-2-Zauber."
+    },
+    {
+      "id": "ash_rift_oracle",
+      "name": "Orakel des Risses",
+      "factionId": "aschenpakt",
+      "cost": {
+        "GOLD": 3200,
+        "GEMS": 8,
+        "AETHER": 2
+      },
+      "requires": [
+        "ash_pyre_shrine"
+      ],
+      "effects": {
+        "spells": 2,
+        "income_gems": 1
+      },
+      "description": "Lauscht dem Riss: +1 Edelstein pro Tag, Vertiefung der Gilde."
+    }
   ],
-
   "scenarios": [
-    { "id": "mistfall_awakening", "name": "Erwachen im Nebel",
+    {
+      "id": "mistfall_awakening",
+      "name": "Erwachen im Nebel",
       "description": "Düstermoor gegen Lichtwacht: Nebel gegen Glocken. Wer die Furten hält, formt die Woche.",
-      "mapW": 17, "mapH": 13, "seed": 3,
+      "mapW": 17,
+      "mapH": 13,
+      "seed": 3,
       "players": [
-        { "color": "BLUE", "name": "Spieler", "factionId": "mistfall", "isHuman": true,
-          "heroDefId": "varra_ashmoor", "townName": "Düstermoor",
-          "startResources": {"GOLD": 4000, "WOOD": 15, "ORE": 15} },
-        { "color": "RED", "name": "Lichtlegion", "factionId": "sonnenbund", "isHuman": false,
-          "heroDefId": "alaric_dawnblade", "townName": "Lichtwacht",
-          "startResources": {"GOLD": 4000, "WOOD": 15, "ORE": 15} }
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "mistfall",
+          "isHuman": true,
+          "heroDefId": "varra_ashmoor",
+          "townName": "Düstermoor",
+          "startResources": {
+            "GOLD": 4000,
+            "WOOD": 15,
+            "ORE": 15
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Lichtlegion",
+          "factionId": "sonnenbund",
+          "isHuman": false,
+          "heroDefId": "alaric_dawnblade",
+          "townName": "Lichtwacht",
+          "startResources": {
+            "GOLD": 4000,
+            "WOOD": 15,
+            "ORE": 15
+          }
+        }
       ],
-      "proc": {"goldMines": 1, "sawmills": 1, "orePits": 1, "crystalMines": 1, "gemMines": 1, "aetherMines": 1,
-                "piles": 5, "chests": 4, "artifacts": 2, "guards": 6, "guardPowerBase": 100, "guardPowerScale": 70},
-      "dayLimit": null },
-
-    { "id": "thornwatch_first_watch", "name": "Erste Wacht",
+      "proc": {
+        "goldMines": 1,
+        "sawmills": 1,
+        "orePits": 1,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 5,
+        "chests": 4,
+        "artifacts": 2,
+        "guards": 6,
+        "guardPowerBase": 100,
+        "guardPowerScale": 70
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "thornwatch_first_watch",
+      "name": "Erste Wacht",
       "description": "Die Glutlegion steht vor Dornenwacht. Halte die Grenze, behüte die Haine.",
-      "mapW": 17, "mapH": 13, "seed": 5,
+      "mapW": 17,
+      "mapH": 13,
+      "seed": 5,
       "players": [
-        { "color": "BLUE", "name": "Spieler", "factionId": "thornwatch", "isHuman": true,
-          "heroDefId": "elara_thornheart", "townName": "Dornenwacht",
-          "startResources": {"GOLD": 4000, "WOOD": 15, "ORE": 15} },
-        { "color": "RED", "name": "Glutlegion", "factionId": "aschenpakt", "isHuman": false,
-          "heroDefId": "malgar_souldrinker", "townName": "Glutfeste",
-          "startResources": {"GOLD": 4000, "WOOD": 15, "ORE": 15} }
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "thornwatch",
+          "isHuman": true,
+          "heroDefId": "elara_thornheart",
+          "townName": "Dornenwacht",
+          "startResources": {
+            "GOLD": 4000,
+            "WOOD": 15,
+            "ORE": 15
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Glutlegion",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "malgar_souldrinker",
+          "townName": "Glutfeste",
+          "startResources": {
+            "GOLD": 4000,
+            "WOOD": 15,
+            "ORE": 15
+          }
+        }
       ],
-      "proc": {"goldMines": 1, "sawmills": 1, "orePits": 1, "crystalMines": 1, "gemMines": 1, "aetherMines": 1,
-                "piles": 5, "chests": 4, "artifacts": 2, "guards": 6, "guardPowerBase": 100, "guardPowerScale": 70},
-      "dayLimit": null },
-
-    { "id": "twilight_borders", "name": "Zwielichtmark",
+      "proc": {
+        "goldMines": 1,
+        "sawmills": 1,
+        "orePits": 1,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 5,
+        "chests": 4,
+        "artifacts": 2,
+        "guards": 6,
+        "guardPowerBase": 100,
+        "guardPowerScale": 70
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "twilight_borders",
+      "name": "Zwielichtmark",
       "description": "Drei Banner an der alten Siegelfurt: Licht, Dornen – und die Flut aus dem Moor.",
-      "mapW": 21, "mapH": 15, "seed": 7,
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 7,
       "players": [
-        { "color": "BLUE", "name": "Spieler", "factionId": "mistfall", "isHuman": true,
-          "heroDefId": "varra_ashmoor", "townName": "Düstermoor",
-          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} },
-        { "color": "RED", "name": "Lichtbanner", "factionId": "sonnenbund", "isHuman": false,
-          "heroDefId": "gereon_lightfist", "townName": "Lichtwacht",
-          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} },
-        { "color": "GREEN", "name": "Grenzwacht", "factionId": "thornwatch", "isHuman": false,
-          "heroDefId": "corin_greenarrow", "townName": "Dornenwacht",
-          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} }
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "mistfall",
+          "isHuman": true,
+          "heroDefId": "varra_ashmoor",
+          "townName": "Düstermoor",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Lichtbanner",
+          "factionId": "sonnenbund",
+          "isHuman": false,
+          "heroDefId": "gereon_lightfist",
+          "townName": "Lichtwacht",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Grenzwacht",
+          "factionId": "thornwatch",
+          "isHuman": false,
+          "heroDefId": "corin_greenarrow",
+          "townName": "Dornenwacht",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
       ],
-      "proc": {"goldMines": 2, "sawmills": 2, "orePits": 2, "crystalMines": 1, "gemMines": 1, "aetherMines": 1,
-                "piles": 8, "chests": 6, "artifacts": 3, "guards": 10, "guardPowerBase": 130, "guardPowerScale": 90},
-      "dayLimit": 45 },
-
-    { "id": "border_of_thorns", "name": "Dornengrenze",
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 8,
+        "chests": 6,
+        "artifacts": 3,
+        "guards": 10,
+        "guardPowerBase": 130,
+        "guardPowerScale": 90
+      },
+      "dayLimit": 45
+    },
+    {
+      "id": "border_of_thorns",
+      "name": "Dornengrenze",
       "description": "Nebelkult und Glutschwestern drängen die Wacht in die Zange. Vierzig Tage bis zum Frost.",
-      "mapW": 21, "mapH": 15, "seed": 11,
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 11,
       "players": [
-        { "color": "BLUE", "name": "Spieler", "factionId": "thornwatch", "isHuman": true,
-          "heroDefId": "elara_thornheart", "townName": "Dornenwacht",
-          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} },
-        { "color": "RED", "name": "Nebelkult", "factionId": "mistfall", "isHuman": false,
-          "heroDefId": "morwen_duskwhisper", "townName": "Nebelhort",
-          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} },
-        { "color": "GREEN", "name": "Glutschwestern", "factionId": "aschenpakt", "isHuman": false,
-          "heroDefId": "lilith_emberveil", "townName": "Aschengrund",
-          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} }
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "thornwatch",
+          "isHuman": true,
+          "heroDefId": "elara_thornheart",
+          "townName": "Dornenwacht",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Nebelkult",
+          "factionId": "mistfall",
+          "isHuman": false,
+          "heroDefId": "morwen_duskwhisper",
+          "townName": "Nebelhort",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Glutschwestern",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "lilith_emberveil",
+          "townName": "Aschengrund",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
       ],
-      "proc": {"goldMines": 2, "sawmills": 2, "orePits": 2, "crystalMines": 1, "gemMines": 1, "aetherMines": 1,
-                "piles": 8, "chests": 6, "artifacts": 3, "guards": 11, "guardPowerBase": 140, "guardPowerScale": 95},
-      "dayLimit": 40 },
-
-    { "id": "crown_of_shards", "name": "Splitterkrone",
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 8,
+        "chests": 6,
+        "artifacts": 3,
+        "guards": 11,
+        "guardPowerBase": 140,
+        "guardPowerScale": 95
+      },
+      "dayLimit": 40
+    },
+    {
+      "id": "crown_of_shards",
+      "name": "Splitterkrone",
       "description": "Vier Mächte vor den Ruinen von Splitterhöh. Fünfzig Tage, dann bricht das Dach.",
-      "mapW": 25, "mapH": 17, "seed": 13,
+      "mapW": 25,
+      "mapH": 17,
+      "seed": 13,
       "players": [
-        { "color": "BLUE", "name": "Spieler", "factionId": "mistfall", "isHuman": true,
-          "heroDefId": "varra_ashmoor", "townName": "Düstermoor",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} },
-        { "color": "RED", "name": "Morgenbanner", "factionId": "sonnenbund", "isHuman": false,
-          "heroDefId": "anselm_dawnsinger", "townName": "Lichtwacht",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} },
-        { "color": "GREEN", "name": "Hainwacht", "factionId": "thornwatch", "isHuman": false,
-          "heroDefId": "hartwin_oakheart", "townName": "Dornenwacht",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} },
-        { "color": "YELLOW", "name": "Glutgarde", "factionId": "aschenpakt", "isHuman": false,
-          "heroDefId": "rhazgar_firemaw", "townName": "Glutfeste",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} }
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "mistfall",
+          "isHuman": true,
+          "heroDefId": "varra_ashmoor",
+          "townName": "Düstermoor",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Morgenbanner",
+          "factionId": "sonnenbund",
+          "isHuman": false,
+          "heroDefId": "anselm_dawnsinger",
+          "townName": "Lichtwacht",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Hainwacht",
+          "factionId": "thornwatch",
+          "isHuman": false,
+          "heroDefId": "hartwin_oakheart",
+          "townName": "Dornenwacht",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "YELLOW",
+          "name": "Glutgarde",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "rhazgar_firemaw",
+          "townName": "Glutfeste",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        }
       ],
-      "proc": {"goldMines": 3, "sawmills": 3, "orePits": 3, "crystalMines": 2, "gemMines": 2, "aetherMines": 2,
-                "piles": 12, "chests": 8, "artifacts": 5, "guards": 14, "guardPowerBase": 160, "guardPowerScale": 110},
-      "dayLimit": 50 },
-
-    { "id": "beacons_of_dawn", "name": "Leuchtfeuer der letzten Tage",
+      "proc": {
+        "goldMines": 3,
+        "sawmills": 3,
+        "orePits": 3,
+        "crystalMines": 2,
+        "gemMines": 2,
+        "aetherMines": 2,
+        "piles": 12,
+        "chests": 8,
+        "artifacts": 5,
+        "guards": 14,
+        "guardPowerBase": 160,
+        "guardPowerScale": 110
+      },
+      "dayLimit": 50
+    },
+    {
+      "id": "beacons_of_dawn",
+      "name": "Leuchtfeuer der letzten Tage",
       "description": "Sieben Signaltürme, ein Bündnis, eine Flut aus den Gräbern. Sechzig Tage Öl.",
-      "mapW": 25, "mapH": 17, "seed": 17,
+      "mapW": 25,
+      "mapH": 17,
+      "seed": 17,
       "players": [
-        { "color": "BLUE", "name": "Spieler", "factionId": "thornwatch", "isHuman": true,
-          "heroDefId": "elara_thornheart", "townName": "Dornenwacht",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} },
-        { "color": "RED", "name": "Grabrunen", "factionId": "mistfall", "isHuman": false,
-          "heroDefId": "lysandra_palehand", "townName": "Nebelhort",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} },
-        { "color": "GREEN", "name": "Rissherde", "factionId": "aschenpakt", "isHuman": false,
-          "heroDefId": "zephira_asheneye", "townName": "Glutfeste",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} },
-        { "color": "YELLOW", "name": "Falkenorden", "factionId": "sonnenbund", "isHuman": false,
-          "heroDefId": "benedikt_falconshield", "townName": "Lichtwacht",
-          "startResources": {"GOLD": 7000, "WOOD": 25, "ORE": 25, "CRYSTAL": 2} }
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "thornwatch",
+          "isHuman": true,
+          "heroDefId": "elara_thornheart",
+          "townName": "Dornenwacht",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Grabrunen",
+          "factionId": "mistfall",
+          "isHuman": false,
+          "heroDefId": "lysandra_palehand",
+          "townName": "Nebelhort",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Rissherde",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "zephira_asheneye",
+          "townName": "Glutfeste",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "YELLOW",
+          "name": "Falkenorden",
+          "factionId": "sonnenbund",
+          "isHuman": false,
+          "heroDefId": "benedikt_falconshield",
+          "townName": "Lichtwacht",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        }
       ],
-      "proc": {"goldMines": 3, "sawmills": 3, "orePits": 3, "crystalMines": 2, "gemMines": 2, "aetherMines": 2,
-                "piles": 12, "chests": 8, "artifacts": 5, "guards": 16, "guardPowerBase": 170, "guardPowerScale": 115},
-      "dayLimit": 60 }
+      "proc": {
+        "goldMines": 3,
+        "sawmills": 3,
+        "orePits": 3,
+        "crystalMines": 2,
+        "gemMines": 2,
+        "aetherMines": 2,
+        "piles": 12,
+        "chests": 8,
+        "artifacts": 5,
+        "guards": 16,
+        "guardPowerBase": 170,
+        "guardPowerScale": 115
+      },
+      "dayLimit": 60
+    }
   ],
-
   "campaigns": [
-    { "id": "shards_of_ruin", "name": "Splitter des Verfalls",
+    {
+      "id": "shards_of_ruin",
+      "name": "Splitter des Verfalls",
       "missions": [
-        { "scenarioId": "mistfall_awakening", "carryOver": true,
+        {
+          "scenarioId": "mistfall_awakening",
+          "carryOver": true,
           "intro": "Düstermoor, dreihundert Jahre nach dem Splitterfall. Unter dem Moor öffnet Varra Aschmoor die Augen – zum ersten Mal seit Jahrhunderten. Der Nebel gehorcht ihr, die Toten gehorchen dem Nebel. Doch über den Grenzfurten läuten bereits die Glocken von Lichtwacht: Der Sonnenbund hat den Schleier bemerkt, der über den Mooren liegt. Varra hat eine Woche, vielleicht zwei, bevor Ritter den Sumpf durchqueren. Erhebe die Legion, nimm die Furten – und lasse niemanden zurück, der von dir erzählen könnte.",
-          "outro": "Lichtwacht ist gefallen, oder mindestens verstummt. Varra steht am Glockenturm und hört dem Echo nach, das der Nebel nicht schluckt. In der Asche der Vorposten findet sie ein Stück Splitter – kalt, doch pulsierend wie ein Herz. Die stille Gräbin lächelt nicht. Aber die Toten um sie herum rücken einen Schritt näher, als wüssten sie, dass dies erst der Anfang war." },
-        { "scenarioId": "thornwatch_first_watch", "carryOver": true,
+          "outro": "Lichtwacht ist gefallen, oder mindestens verstummt. Varra steht am Glockenturm und hört dem Echo nach, das der Nebel nicht schluckt. In der Asche der Vorposten findet sie ein Stück Splitter – kalt, doch pulsierend wie ein Herz. Die stille Gräbin lächelt nicht. Aber die Toten um sie herum rücken einen Schritt näher, als wüssten sie, dass dies erst der Anfang war."
+        },
+        {
+          "scenarioId": "thornwatch_first_watch",
+          "carryOver": true,
           "intro": "Die Chronik wendet das Blatt: Während Varras Legion erwacht, brennt im Westen die Dornengrenze. Die Glutlegion des Aschenpakts wittert Beute und stößt gegen die Wacht vor. Hier herrscht Elara Dornenherz, Erste Wächterin des Hains. Die Chronik des Verfalls zeichnet auch jene Züge, die dem Nebel entgegenlaufen – denn wer die Wacht nicht kennt, wird später ihre Klinge nicht verstehen. Führe Elaras Waldläufer, halte die Grenze, und merke dir jeden Pfad: Nebelfall wird sie benutzen.",
-          "outro": "Die Glutlegion ist über die Grenze gepeitscht. Elara Dornenherz verbannt den Rauch aus ihren Wäldern, doch ihre Späher bringen schlimmere Kunde: Im Osten liegt ein Land, in dem kein Vogel mehr singt – und aus diesem Land wandert Nebel. Die Wacht rüstet sich. Die Chronik kehrt zu Varra zurück und zu dem, was sie inzwischen gefunden hat." },
-        { "scenarioId": "twilight_borders", "carryOver": true,
+          "outro": "Die Glutlegion ist über die Grenze gepeitscht. Elara Dornenherz verbannt den Rauch aus ihren Wäldern, doch ihre Späher bringen schlimmere Kunde: Im Osten liegt ein Land, in dem kein Vogel mehr singt – und aus diesem Land wandert Nebel. Die Wacht rüstet sich. Die Chronik kehrt zu Varra zurück und zu dem, was sie inzwischen gefunden hat."
+        },
+        {
+          "scenarioId": "twilight_borders",
+          "carryOver": true,
           "intro": "Der Splitter in Varras Hand ist eine Karte: Er zeigt die Zwielichtmark, wo einst das Siegel geschmiedet wurde, das den Splitterfall bändigte. Drei Banner stehen dort – die Vorhut des Sonnenbunds unter Gereon Lichtfaust, die Bogensehnen der Grenzwacht unter Corin Grünpfeil und Varras wachsende Flut. Fünfundvierzig Tage gibt das Siegel noch Widerstand, dann speit es, was es gefangen hielt. Varra muss die Mark vorher brechen, sonst verliert der Nebel seinen ersten und besten Vorteil.",
-          "outro": "Die Zwielichtmark liegt still. Das Siegel ist zersplittert, seine Wächter zerstreut. Varra sammelt die Bruchstücke wie Erinnerungen und wiegt sie in ihrer hohlen Hand: Noch drei, flüstert der Nebel, noch drei fehlen zur Krone. Der Sonnenbund schmiedet neue Bünde, und aus den Wäldern rückt die Wacht heran. Doch die Legion marschiert nun auf getretenen Straßen – und die Toten werden nicht müde." },
-        { "scenarioId": "crown_of_shards", "carryOver": true,
+          "outro": "Die Zwielichtmark liegt still. Das Siegel ist zersplittert, seine Wächter zerstreut. Varra sammelt die Bruchstücke wie Erinnerungen und wiegt sie in ihrer hohlen Hand: Noch drei, flüstert der Nebel, noch drei fehlen zur Krone. Der Sonnenbund schmiedet neue Bünde, und aus den Wäldern rückt die Wacht heran. Doch die Legion marschiert nun auf getretenen Straßen – und die Toten werden nicht müde."
+        },
+        {
+          "scenarioId": "crown_of_shards",
+          "carryOver": true,
           "intro": "Die Splitterkrone: ein Diadem, geschmiedet aus dem, was vom Himmel fiel. Wer sie trägt, befehligt, was atmet – und was nicht mehr atmet. Vier Mächte haben sich vor den Ruinen von Splitterhöh versammelt: Anselm Morgensang mit dem Licht der Kathedrale, Hartwin Eichenherz mit den Wurzeln der Wacht, Rhazgar Feuerschlund mit der Glut des Pfuhls – und Varra Aschmoor, der die Toten folgen. Fünfzig Tage, dann bricht das Dach der Höhle. Nur eine Macht wird die Krone dann noch tragen.",
-          "outro": "Die Höhle schließt sich. Was von den anderen Bannern bleibt, ist Staub und Echo. Varra Aschmoor setzt die Splitterkrone nicht auf – sie lässt sie schweben, einen Fingerbreit über ihrem Haupt, wie ein Versprechen. Der Verfall hat ein Gesicht bekommen, und es lächelt nicht. Die Chronik endet hier; was folgt, gehört den Leuchtfeuern der letzten Tage. Die Toten rüsten derweil weiter. Sie haben Zeit – alle Zeit der Welt." }
-      ] },
-
-    { "id": "wardens_of_the_grove", "name": "Wächter des Hains",
+          "outro": "Die Höhle schließt sich. Was von den anderen Bannern bleibt, ist Staub und Echo. Varra Aschmoor setzt die Splitterkrone nicht auf – sie lässt sie schweben, einen Fingerbreit über ihrem Haupt, wie ein Versprechen. Der Verfall hat ein Gesicht bekommen, und es lächelt nicht. Die Chronik endet hier; was folgt, gehört den Leuchtfeuern der letzten Tage. Die Toten rüsten derweil weiter. Sie haben Zeit – alle Zeit der Welt."
+        }
+      ]
+    },
+    {
+      "id": "wardens_of_the_grove",
+      "name": "Wächter des Hains",
       "missions": [
-        { "scenarioId": "thornwatch_first_watch", "carryOver": true,
+        {
+          "scenarioId": "thornwatch_first_watch",
+          "carryOver": true,
           "intro": "Ein Hornstoß vor Tagesanbruch: Die Dornengrenze steht in Flammen. Die Glutlegion des Aschenpakts hat die Vorlande überschritten und die Erste Wacht überrannt – doch Elara Dornenherz weicht nicht. In Dornenwacht, der letzten Feste zwischen Moor und Eichenwald, sammeln sich die Waldläufer: schneidige Klingen, geduldige Bögen, Hirsche, die schneller laufen als die Angst. Halte die Wacht, vertreibe die Glut – und behüte jeden Hain. Denn wenn die Bäume fallen, fällt mit ihnen das Land.",
-          "outro": "Die Glut ist zurückgeschlagen. Elara Dornenherz steht auf der ausgebrannten Schneise, die einst ein Waldpfad war, und pflanzt den ersten Setzling. Ihre Späher kehren mit bleichen Gesichtern zurück: Im Osten singen die Vögel nicht mehr, der Nebel frisst die Wege, und aus den Gräben steigen Dinge, die nicht mehr sterben wollen. Elara weiß: Auf die Asche folgt der Hauch. Die Wacht muss tiefer greifen als je zuvor." },
-        { "scenarioId": "mistfall_awakening", "carryOver": true,
+          "outro": "Die Glut ist zurückgeschlagen. Elara Dornenherz steht auf der ausgebrannten Schneise, die einst ein Waldpfad war, und pflanzt den ersten Setzling. Ihre Späher kehren mit bleichen Gesichtern zurück: Im Osten singen die Vögel nicht mehr, der Nebel frisst die Wege, und aus den Gräben steigen Dinge, die nicht mehr sterben wollen. Elara weiß: Auf die Asche folgt der Hauch. Die Wacht muss tiefer greifen als je zuvor."
+        },
+        {
+          "scenarioId": "mistfall_awakening",
+          "carryOver": true,
           "intro": "Die Chronik der Wacht wahrt auch die Züge des Feindes – denn wer den Nebel nicht versteht, läuft ihm in die Arme. Reise zurück nach Düstermoor, in die Stunde, da Varra Aschmoor erwachte: die stille Gräbin, die die Glocken von Lichtwacht zum Verstummen brachte. Führe ihre Legion über die Furten, spüre die Kälte ihres Willens – und verstehe, warum der Nebel der Wacht folgt wie ein Wolf dem Blut. Merk dir jeden Schritt: Einer davon wird dir noch begegnen.",
-          "outro": "Jetzt kennst du sie: die Stille, aus der Varra befiehlt, die Geduld, mit der die Legion wächst. Die Chronik kehrt an die Dornengrenze zurück – doch mit ihr kehrt das Wissen, dass die Flut nicht in Düstermoor bleibt. Sie zieht Wasser aus jedem Grab zwischen hier und Splitterhöh. Elara lässt die Hörner wetzen. Die Wacht hat verstanden, wen sie fürchtet – und das ist der Anfang jeder Verteidigung." },
-        { "scenarioId": "border_of_thorns", "carryOver": true,
+          "outro": "Jetzt kennst du sie: die Stille, aus der Varra befiehlt, die Geduld, mit der die Legion wächst. Die Chronik kehrt an die Dornengrenze zurück – doch mit ihr kehrt das Wissen, dass die Flut nicht in Düstermoor bleibt. Sie zieht Wasser aus jedem Grab zwischen hier und Splitterhöh. Elara lässt die Hörner wetzen. Die Wacht hat verstanden, wen sie fürchtet – und das ist der Anfang jeder Verteidigung."
+        },
+        {
+          "scenarioId": "border_of_thorns",
+          "carryOver": true,
           "intro": "Der Nebel steht vor der Grenzfurt. Morwens Kult stößt aus dem Moor, und im Süden nutzt Lilith Glutschleier das Chaos, um die Wacht in die Zange zu nehmen. Elara Dornenherz bekommt, was sie verlangt: eine Schlacht, die entschieden sein muss, bevor der erste Frost fällt. Vierzig Tage – dann schließt der Winter die Pässe, und wer dann nicht Herr der Furten ist, überwintert in fremder Gnade. Halte die Dornenlinie und lass nichts durch, was atmet – und erst recht nichts, was es nicht mehr tut.",
-          "outro": "Die Furten halten. Morwens Kult schmilzt in den Sümpfen dahin, Liliths Glutschleier zieht sich fauchend zurück. Elara Dornenherz dankt jedem Baum, der als Schild starb, und jedem Bogenschützen, der ihn rächte. Doch der Sieg ist nur eine Atempause: Die Splitterkrone ruft, sagt der Nebel, und drei Völker rüsten, sie zuerst zu tragen. Die Wacht rückt aus – hinaus in das Land der letzten Leuchtfeuer." },
-        { "scenarioId": "beacons_of_dawn", "carryOver": true,
+          "outro": "Die Furten halten. Morwens Kult schmilzt in den Sümpfen dahin, Liliths Glutschleier zieht sich fauchend zurück. Elara Dornenherz dankt jedem Baum, der als Schild starb, und jedem Bogenschützen, der ihn rächte. Doch der Sieg ist nur eine Atempause: Die Splitterkrone ruft, sagt der Nebel, und drei Völker rüsten, sie zuerst zu tragen. Die Wacht rückt aus – hinaus in das Land der letzten Leuchtfeuer."
+        },
+        {
+          "scenarioId": "beacons_of_dawn",
+          "carryOver": true,
           "intro": "Die letzten Leuchtfeuer Eldorias brennen: sieben Signaltürme zwischen Dornenwacht und Splitterhöh, ein Bündnis aus Licht, Eichen und Pfeilen. Lysandra Bleichhand führt Varras Kernlegion heran, Zephira Aschenauge liest den Riss, und Benedikt Falkenschild hält mit dem Sonnenbund die letzte Brücke. Sechzig Tage reicht das Öl, dann versiegt es. Elara Dornenherz führt diejenigen, die Eldoria lieben, wie es war: mit Wurzeln statt Ketten. Lösch die Feuer nicht – lösche, was sie fürchten.",
-          "outro": "Die Leuchtfeuer stehen noch, und der Nebel weicht von ihnen wie von der Morgensonne. Die Chronik der Wacht endet mit einem Bild: Elara Dornenherz pflanzt am siebten Turm den Setzling eines Eichenhains, mitten in der Asche eines Feldlagers. Die Legionen zerfallen, die Splitter verlieren ihr Leuchten, und der Hain wächst. Vielleicht, sagt man in Eldoria, war dies der Anfang. Vielleicht, sagen die Bäume, war es nur ein Wachposten unter vielen. Die Wacht bleibt." }
-      ] }
+          "outro": "Die Leuchtfeuer stehen noch, und der Nebel weicht von ihnen wie von der Morgensonne. Die Chronik der Wacht endet mit einem Bild: Elara Dornenherz pflanzt am siebten Turm den Setzling eines Eichenhains, mitten in der Asche eines Feldlagers. Die Legionen zerfallen, die Splitter verlieren ihr Leuchten, und der Hain wächst. Vielleicht, sagt man in Eldoria, war dies der Anfang. Vielleicht, sagen die Bäume, war es nur ein Wachposten unter vielen. Die Wacht bleibt."
+        }
+      ]
+    }
   ],
-
   "texts": {
     "week_of_mist": "Nebelwoche: Die Grüfte atmen tief aus – die Reihen der Legion schließen sich.",
     "week_of_the_hunt": "Woche der Jagd: Das Horn der Wilden Jagd hallt, und die Behausungen der Wacht füllen sich.",

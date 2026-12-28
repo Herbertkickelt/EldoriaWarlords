@@ -1,5 +1,6 @@
 package com.eldoria.warlords.core
 
+import kotlinx.serialization.json.Json
 import kotlin.random.Random
 
 /**
@@ -121,5 +122,25 @@ object ScenarioGen {
         val list = TOWN_NAMES[factionId]
             ?: listOf("Freistadt", "Neu ${content.faction(factionId)?.name ?: "Eldoria"}", "Randfest", "Wacht ${rng.nextInt(100)}")
         return list.randomOrNull(rng) ?: "Freistadt"
+    }
+}
+
+/** Szenario-Serialisierung für Export/Import (Map-Austausch). */
+object ScenarioIo {
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true; prettyPrint = true }
+
+    fun toJson(s: ScenarioDef): String = json.encodeToString(ScenarioDef.serializer(), s)
+
+    /** Validiert und dekodiert; null bei ungültigem Szenario. */
+    fun fromJson(content: GameContent, raw: String): ScenarioDef? {
+        val s = runCatching { json.decodeFromString(ScenarioDef.serializer(), raw) }.getOrNull()
+            ?: return null
+        if (s.players.size < 1 || s.mapW < 10 || s.mapH < 10) return null
+        // Fraktionen/Helden müssen existieren
+        s.players.forEach { p ->
+            if (content.faction(p.factionId) == null) return null
+            p.heroDefId?.let { h -> if (content.heroDef(h) == null) return null }
+        }
+        return s
     }
 }

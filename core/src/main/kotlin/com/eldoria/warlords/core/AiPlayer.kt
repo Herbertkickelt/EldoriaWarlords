@@ -186,10 +186,23 @@ object AiPlayer {
                 "PILE" -> v = 140 + obj.amount / 10
                 "CHEST" -> v = 160
                 "ARTIFACT" -> v = 220
-                "FORT" -> if (obj.owner != hero.owner) v = 450
-                "TEAR" -> v = 2500
+                "FORT", "TEAR" -> {
+                    // Nur angreifen, wenn die eigene Macht die Wacht deutlich uebersteigt
+                    val guardPower = obj.guards.sumOf { g ->
+                        (content.creature(g.creatureId)?.let { creatureScore(it) } ?: 0) * g.count
+                    }
+                    val needed = if (obj.type == "TEAR") 2.5 else 1.8
+                    if (obj.owner != hero.owner && myPower > guardPower * needed) {
+                        v = if (obj.type == "TEAR") 2500 else 450
+                    }
+                }
                 "GUARD" -> v = 0
-                "BANK" -> v = 320
+                "BANK" -> {
+                    val guardPower = obj.guards.sumOf { g ->
+                        (content.creature(g.creatureId)?.let { creatureScore(it) } ?: 0) * g.count
+                    }
+                    if (myPower > guardPower * 1.5) v = 320
+                }
             }
             if (v > 0) result.add(Target(x, y, v - cost / 25))
         }
@@ -233,11 +246,21 @@ object AiPlayer {
         s.objects.filter { !it.taken && it.type == "MINE" && it.owner != hero.owner }.forEach {
             candidates.add(Hex(it.x, it.y) to 300)
         }
-        s.towns.filter { it.owner != hero.owner }.forEach {
+        s.towns.filter { it.owner != hero.owner && s.day >= 8 }.forEach {
             candidates.add(Hex(it.x, it.y) to 500)
         }
-        s.objects.filter { !it.taken && (it.type == "PILE" || it.type == "CHEST" || it.type == "ARTIFACT" || it.type == "FORT" || it.type == "TEAR") }
-            .forEach { candidates.add(Hex(it.x, it.y) to (if (it.type == "TEAR") 900 else 150)) }
+        val myPow = HeroSystem.heroPower(hero, content)
+        s.objects.filter { !it.taken && (it.type == "PILE" || it.type == "CHEST" || it.type == "ARTIFACT") }
+            .forEach { candidates.add(Hex(it.x, it.y) to 150) }
+        s.objects.filter { !it.taken && (it.type == "FORT" || it.type == "TEAR") }.forEach { obj ->
+            val guardPower = obj.guards.sumOf { g ->
+                (content.creature(g.creatureId)?.let { creatureScore(it) } ?: 0) * g.count
+            }
+            val needed = if (obj.type == "TEAR") 2.5 else 1.8
+            if (myPow > guardPower * needed) {
+                candidates.add(Hex(obj.x, obj.y) to (if (obj.type == "TEAR") 900 else 300))
+            }
+        }
         return candidates
             .filter { GameEngine.isExplored(s, hero.owner, it.first.x, it.first.y) }
             .maxByOrNull { (hex, value) ->
