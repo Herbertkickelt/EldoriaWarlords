@@ -220,6 +220,21 @@ val DEFAULT_CONTENT_JSON = """
       "proc": { "goldMines": 3, "sawmills": 3, "orePits": 3, "crystalMines": 2,
                 "gemMines": 2, "aetherMines": 2, "piles": 12, "chests": 8,
                 "artifacts": 5, "guards": 14, "guardPowerBase": 160, "guardPowerScale": 110 },
+      "dayLimit": null },
+    { "id": "throne_duel", "name": "Thronduell (Hotseat)",
+      "description": "Zwei Spieler, ein Gerät: Reicht das Gerät herum und entscheidet, wer Eldorias Vorlande regiert.",
+      "mapW": 21, "mapH": 15, "seed": 0,
+      "players": [
+        { "color": "BLUE", "name": "Spieler 1", "factionId": "sonnenbund", "isHuman": true,
+          "heroDefId": "alaric_dawnblade", "townName": "Lichtwacht",
+          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} },
+        { "color": "RED", "name": "Spieler 2", "factionId": "aschenpakt", "isHuman": true,
+          "heroDefId": "malgar_souldrinker", "townName": "Glutfeste",
+          "startResources": {"GOLD": 5000, "WOOD": 20, "ORE": 20} }
+      ],
+      "proc": { "goldMines": 2, "sawmills": 2, "orePits": 2, "crystalMines": 1,
+                "gemMines": 1, "aetherMines": 1, "piles": 8, "chests": 6,
+                "artifacts": 4, "guards": 10, "guardPowerBase": 130, "guardPowerScale": 95 },
       "dayLimit": null }
   ],
   "campaigns": [],

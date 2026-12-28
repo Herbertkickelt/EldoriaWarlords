@@ -65,6 +65,34 @@ fun MapScreen(vm: GameViewModel) {
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var showLog by remember { mutableStateOf(false) }
 
+    // Hotseat: Spielerwechsel-Dialog, wenn der aktive Mensch wechselt
+    val humanCount = state.players.count { p -> p.isHuman && p.id !in state.eliminated }
+    var handoffSeen by remember(state.seed) { mutableStateOf(state.activePlayer) }
+    var showHandoff by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(state.activePlayer) {
+        if (humanCount > 1 && handoffSeen != state.activePlayer) {
+            handoffSeen = state.activePlayer
+            showHandoff = true
+        }
+    }
+    if (showHandoff) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showHandoff = false },
+            title = { Text("🔄 Spielerwechsel") },
+            text = {
+                Text(
+                    "${state.player(state.activePlayer).name} (${vm.content.faction(state.player(state.activePlayer).factionId)?.name}) ist jetzt am Zug.",
+                    color = Color(0xFFe8dcc0)
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showHandoff = false }) {
+                    Text("Los!")
+                }
+            }
+        )
+    }
+
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val textSizes = remember(density) {

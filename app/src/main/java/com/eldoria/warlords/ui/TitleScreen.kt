@@ -229,7 +229,7 @@ fun TitleScreen(vm: GameViewModel) {
         }
 
         Text(
-            "v0.2 · Engine: Kotlin · Content-Packs austauschbar (CONTENT_PROMPT.md)",
+            "v0.3 · Engine: Kotlin · 4 Fraktionen · 9 Szenarien · Hotseat",
             color = Color(0xFF6b6355), fontSize = 10.sp,
             modifier = Modifier.padding(bottom = 8.dp)
         )

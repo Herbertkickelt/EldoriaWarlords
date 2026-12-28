@@ -61,15 +61,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadContent(): GameContent {
         val ctx = getApplication<Application>()
+        var pack = GameContent.default().pack
+
+        // 1) gebündelte Erweiterungen aus den APK-Assets (content-packs/*.json)
+        runCatching {
+            val names = ctx.assets.list("content-packs") ?: emptyArray()
+            names.filter { it.endsWith(".json") }.sorted().forEach { name ->
+                ctx.assets.open("content-packs/$name").bufferedReader().use { reader ->
+                    pack = ContentPacks.merge(pack, GameContent.fromJson(reader.readText()).pack)
+                }
+            }
+        }
+
+        // 2) importierter Pack (höchste Priorität)
         val file = File(ctx.filesDir, "content-pack.json")
         if (file.exists()) {
             runCatching {
-                val overlay = GameContent.fromJson(file.readText())
-                val merged = ContentPacks.merge(GameContent.default().pack, overlay.pack)
-                return GameContent(merged)
+                pack = ContentPacks.merge(pack, GameContent.fromJson(file.readText()).pack)
             }
         }
-        return GameContent.default()
+        return GameContent(pack)
     }
 
     /** Importiert einen Content-Pack (JSON) per SAF-Uri und startet neu. */
@@ -95,7 +106,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetContentPack() {
         contentFile.delete()
-        content = GameContent.default()
+        content = loadContent()   // zurück auf Basis-Pack + gebündelte Assets
         state = null
         overlay = Overlay.None
     }

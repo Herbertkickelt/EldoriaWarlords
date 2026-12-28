@@ -344,3 +344,36 @@ class Scenario2Test {
         assertTrue(s.players[1].isHuman.not())
     }
 }
+
+class HotseatTest {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Thronduell wechselt zwischen zwei Menschen ohne KI-Zug`() {
+        var s = GameEngine.newGame(content, "throne_duel", forcedSeed = 9)
+        assertEquals(2, s.players.count { it.isHuman })
+        assertEquals(0, s.activePlayer)
+
+        // Spieler 1 beendet den Tag -> Spieler 2 ist dran (KEIN KI-Autozug)
+        s = GameEngine.endTurn(s, content)
+        assertEquals(1, s.activePlayer)
+        assertEquals(1, s.day)   // Tag wechselt erst nach dem letzten Spieler
+
+        // Spieler 2 beendet -> neuer Tag, Spieler 1 wieder dran
+        s = GameEngine.endTurn(s, content)
+        assertEquals(0, s.activePlayer)
+        assertEquals(2, s.day)
+    }
+
+    @Test
+    fun `Expansions-Pack plus Basis laden alle 9 Szenarien`() {
+        val raw = javaClass.classLoader.getResourceAsStream("content-pack.json")
+            ?.bufferedReader()?.readText() ?: error("Pack fehlt")
+        val merged = GameContent(ContentPacks.merge(GameContent.default().pack, GameContent.fromJson(raw).pack))
+        // 3 Basis-Szenarien (first_sparks, ashen_march, throne_duel) + 6 aus dem Pack
+        assertTrue(merged.scenarios.size >= 9, "hat ${merged.scenarios.size}")
+        assertTrue(merged.factions.size >= 4)
+        assertTrue(merged.campaigns.size >= 2)
+    }
+}
