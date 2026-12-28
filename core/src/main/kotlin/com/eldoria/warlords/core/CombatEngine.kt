@@ -769,7 +769,7 @@ object CombatEngine {
             val boss = battle.stacks.firstOrNull {
                 it.count > 0 && it.side == side && (content.creature(it.creatureId)?.tier ?: 0) >= 6
             }
-            if (boss != null) str *= 1.5
+            if (boss != null) str *= 3.0   // Tier-6: Skript-Faehigkeiten + 400 HP wiegen viel
             return (str * (0.92 + rng.nextDouble() * 0.16)).coerceAtLeast(1.0)
         }
 
