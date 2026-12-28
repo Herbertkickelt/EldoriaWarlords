@@ -33,7 +33,7 @@ object HeroSystem {
         else -> s
     }
 
-    fun heroStats(hero: HeroInstance, content: GameContent): HeroStats {
+    fun heroStats(hero: HeroInstance, content: GameContent, dynasty: Dynasty? = null): HeroStats {
         var s = HeroStats(
             attack = hero.baseAtk,
             defense = hero.baseDef,
@@ -60,6 +60,17 @@ object HeroSystem {
                 val need = threshold.toIntOrNull() ?: return@forEach
                 if (owned >= need) {
                     effects.forEach { (code, v) -> s = applyEffect(s, code, v) }
+                }
+            }
+        }
+        // Dynastie-Talente (nur für die zugeordnete Spielerin)
+        if (dynasty != null) {
+            dynasty.talents.forEach { (talentId, lvl) ->
+                when (talentId) {
+                    "arcane_mastery" -> s = s.copy(power = s.power + lvl)
+                    "enlightened" -> s = s.copy(knowledge = s.knowledge + lvl)
+                    "warlord_training" -> s = s.copy(attack = s.attack + lvl)
+                    "savage_discipline" -> s = s.copy(dmgPct = s.dmgPct + 5 * lvl)
                 }
             }
         }

@@ -56,7 +56,8 @@ object CampaignSystem {
         campaignId: String,
         missionIndex: Int,
         carry: List<CarryOverHero>,
-        forcedSeed: Int? = null
+        forcedSeed: Int? = null,
+        dynasty: Dynasty? = null
     ): GameState? {
         val camp = content.campaigns[campaignId] ?: return null
         val mission = camp.missions.getOrNull(missionIndex) ?: return null
@@ -66,7 +67,8 @@ object CampaignSystem {
             content, mission.scenarioId,
             forcedSeed = forcedSeed,
             campaignId = campaignId,
-            campaignMission = missionIndex
+            campaignMission = missionIndex,
+            dynasty = dynasty
         )
 
         if (carry.isNotEmpty()) {

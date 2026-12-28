@@ -51,6 +51,7 @@ private sealed interface TitleNav {
     data object Single : TitleNav
     data object Multi : TitleNav
     data object Options : TitleNav
+    data object Dynasty : TitleNav
     data class RandomSetup(val hotseat: Boolean) : TitleNav
 }
 
@@ -69,12 +70,14 @@ fun TitleScreen(vm: GameViewModel) {
     ) {
         when (val n = nav) {
             is TitleNav.Root -> RootMenu(vm, onSingle = { nav = TitleNav.Single },
-                onMulti = { nav = TitleNav.Multi }, onOptions = { nav = TitleNav.Options })
+                onMulti = { nav = TitleNav.Multi }, onOptions = { nav = TitleNav.Options },
+                onDynasty = { nav = TitleNav.Dynasty })
             is TitleNav.Single -> SinglePlayerScreen(vm, onBack = { nav = TitleNav.Root },
                 onRandom = { nav = TitleNav.RandomSetup(false) })
             is TitleNav.Multi -> MultiplayerScreen(vm, onBack = { nav = TitleNav.Root },
                 onRandom = { nav = TitleNav.RandomSetup(true) })
             is TitleNav.Options -> OptionsScreen(vm, onBack = { nav = TitleNav.Root })
+            is TitleNav.Dynasty -> DynastyScreen(vm, onBack = { nav = TitleNav.Root })
             is TitleNav.RandomSetup -> RandomSetupScreen(vm, hotseat = n.hotseat, onBack = { nav = TitleNav.Root })
         }
     }
@@ -85,7 +88,7 @@ fun TitleScreen(vm: GameViewModel) {
 // ============================================================
 
 @Composable
-private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Unit, onOptions: () -> Unit) {
+private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Unit, onOptions: () -> Unit, onDynasty: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -118,6 +121,7 @@ private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Uni
         Spacer(Modifier.weight(1f))
 
         MenuButton("⚔️  EINZELSPIELER", "Kampagnen · Szenarien · Zufallskarte", onSingle, big = true)
+        MenuButton("⚜️  DYNASTIE", "Titel · Talente · Tränen/Blut · Chronik", onDynasty, big = true)
         MenuButton("👥  MEHRSPIELER", "Hotseat – 2 Spieler, ein Gerät", onMulti, big = true)
         MenuButton("⚙️  OPTIONEN", "Content-Packs · Spielstand · Info", onOptions, big = true)
 
@@ -576,7 +580,7 @@ private fun ScenarioCard(
 }
 
 @Composable
-private fun SectionLabel(title: String) {
+internal fun SectionLabel(title: String) {
     Text(
         title, color = Color(0xFFc9a34a), fontSize = 13.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)

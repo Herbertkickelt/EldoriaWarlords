@@ -694,7 +694,12 @@ object CombatEngine {
         val expectedActor = if (side == 0) HERO_TURN_ATTACKER else HERO_TURN_DEFENDER
         if (b.actor == expectedActor) b = nextInQueue(ctx, b)
         b = checkEnd(b)
-        return state.copy(heroes = heroes, battle = b, rngCalls = state.rngCalls + 1)
+        // Dynastie: Tränen-Punkt für erfolgreich gewirkten Zauber
+        var newDyn = state.dynasty
+        if (newDyn != null && newDyn.appliesToPlayer == hero.owner) {
+            newDyn = DynastySystem.onSpellCast(newDyn)
+        }
+        return state.copy(heroes = heroes, battle = b, dynasty = newDyn, rngCalls = state.rngCalls + 1)
     }
 
     fun heroSkipCast(state: GameState, content: GameContent, side: Int): GameState {
@@ -802,7 +807,8 @@ object CombatEngine {
     private fun heroStatsForSide(ctx: Ctx, battle: BattleState, side: Int): HeroSystem.HeroStats {
         val heroId = if (side == 0) battle.attackerHeroId else battle.defenderHeroId
         val hero = heroId?.let { ctx.state.hero(it) }
-        var stats = if (hero != null) HeroSystem.heroStats(hero, ctx.content) else HeroSystem.HeroStats()
+        val dyn = ctx.state.dynasty?.takeIf { hero != null && it.appliesToPlayer == hero.owner }
+        var stats = if (hero != null) HeroSystem.heroStats(hero, ctx.content, dyn) else HeroSystem.HeroStats()
         // Stadtverteidigung (Festung)
         if (side == 1 && battle.defenderTownId != null) {
             val town = ctx.state.town(battle.defenderTownId!!)

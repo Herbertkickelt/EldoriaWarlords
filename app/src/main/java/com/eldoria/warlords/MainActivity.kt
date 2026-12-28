@@ -34,7 +34,10 @@ fun EldoriaApp(vm: GameViewModel = viewModel()) {
     // Kampagnen-Fortschritt sicherstellen, sobald ein Sieger feststeht
     val winnerId = state?.winner
     androidx.compose.runtime.LaunchedEffect(winnerId) {
-        if (winnerId != null) vm.handleCampaignOutcome()
+        if (winnerId != null) {
+            vm.handleCampaignOutcome()
+            vm.closeDynastyGame()
+        }
     }
 
     when {

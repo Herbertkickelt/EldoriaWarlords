@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.eldoria.warlords.core.CampaignSystem
+import com.eldoria.warlords.core.Dynasty
+import com.eldoria.warlords.core.DynastySystem
 import com.eldoria.warlords.core.CombatEngine
 import com.eldoria.warlords.core.ContentPacks
 import com.eldoria.warlords.core.GameContent
@@ -41,6 +43,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Info nach gewonnenem Szenario, wenn eine Kampagne läuft. */
     var campaignOutcome by mutableStateOf<CampaignSystem.CampaignOutcome?>(null)
 
+    /** Persistente Dynastie (Meta-Progression). */
+    var dynasty by mutableStateOf(DynastySystem.fromJson(null))
+        private set
+
+    /** Verhindert doppelte Abschluss-Buchung pro Partie. */
+    var dynGameClosed by mutableStateOf(false)
+        private set
+
     sealed interface Overlay {
         data object None : Overlay
         data class Town(val townId: String) : Overlay
@@ -56,6 +66,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun campaignFile(id: String): File =
         File(getApplication<Application>().filesDir, "campaign_$id.json")
+
+    private val dynastyFile: File
+        get() = File(getApplication<Application>().filesDir, "dynasty.json")
 
     // ------------------------------------------------------------
     //  Content-Pack
@@ -120,7 +133,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------
 
     fun newGame(scenarioId: String) {
-        val s = GameEngine.newGame(content, scenarioId)
+        dynGameClosed = false
+        val s = GameEngine.newGame(content, scenarioId, dynasty = dynastyForGame())
         state = s
         selectedHeroId = s.heroes.firstOrNull { it.owner == s.activePlayer }?.id
         overlay = Overlay.None
@@ -131,9 +145,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Freie Partie auf einer Zufallskarte starten. */
     fun startRandomGame(opts: ScenarioGen.Options) {
+        dynGameClosed = false
         val rng = Random(System.currentTimeMillis())
         val scenario = ScenarioGen.generate(content, opts, rng)
-        val s = GameEngine.newGameFromScenario(content, scenario)
+        val s = GameEngine.newGameFromScenario(content, scenario, dynasty = dynastyForGame())
         state = s
         selectedHeroId = s.heroes.firstOrNull { it.owner == s.activePlayer }?.id
         overlay = Overlay.None
@@ -156,7 +171,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val progress = campaignProgress(campaignId)
         val idx = missionIndex ?: progress?.mission ?: 0
         val carry = progress?.heroes ?: emptyList()
-        val s = CampaignSystem.startMission(content, campaignId, idx, carry) ?: return false
+        dynGameClosed = false
+        val s = CampaignSystem.startMission(content, campaignId, idx, carry, dynasty = dynastyForGame()) ?: return false
         state = s
         selectedHeroId = s.heroes.firstOrNull { it.owner == s.activePlayer }?.id
         overlay = Overlay.None
@@ -187,6 +203,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun nextCampaignMission() {
         val outcome = campaignOutcome ?: return
         campaignOutcome = null
+        closeDynastyGame()
+        dynGameClosed = false
         startCampaignMission(outcome.campaignId, outcome.nextMission)
     }
 
@@ -202,10 +220,34 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun quitToTitle() {
+        closeDynastyGame()
         state = null
         overlay = Overlay.None
         battleResultMsg = null
         campaignOutcome = null
+    }
+
+    /** Partie-Abschluss in die Dynastie buchen (einmalig). */
+    fun closeDynastyGame() {
+        val s = state ?: return
+        if (dynGameClosed) return
+        val winner = s.winner ?: return
+        val won = s.players[winner].isHuman
+        dynasty = DynastySystem.applyEndOfGame(s.dynasty ?: dynasty.copy(appliesToPlayer = 0), won, s.day)
+        runCatching { dynastyFile.writeText(DynastySystem.toJson(dynasty)) }
+        dynGameClosed = true
+    }
+
+    private fun dynastyForGame(): Dynasty = dynasty.copy(appliesToPlayer = 0)
+
+    fun levelDynastyTalent(talentId: String) {
+        dynasty = DynastySystem.levelTalent(dynasty, talentId)
+        runCatching { dynastyFile.writeText(DynastySystem.toJson(dynasty)) }
+    }
+
+    fun resetDynasty() {
+        dynasty = Dynasty()
+        runCatching { dynastyFile.writeText(DynastySystem.toJson(dynasty)) }
     }
 
     fun loadGame() {
@@ -218,6 +260,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun persist() {
+        // Dynastie-Snapshot aus der Partie zurück ins Profil spiegeln
+        state?.dynasty?.let { snap ->
+            if (snap != dynasty) {
+                dynasty = snap
+                runCatching { dynastyFile.writeText(DynastySystem.toJson(dynasty)) }
+            }
+        }
         state?.let { runCatching { saveFile.writeText(GameEngine.save(it)) } }
     }
 
@@ -251,7 +300,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             selectedHeroId = it.id
         }
         state = next
-        if (next.winner != null) handleCampaignOutcome()
+        if (next.winner != null) {
+            handleCampaignOutcome()
+            closeDynastyGame()
+        }
         persist()
     }
 
@@ -378,7 +430,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (s.battle?.finished == true) {
             state = GameEngine.resolveFinishedBattle(s, content)
             battleResultMsg = null
-            if (state?.winner != null) handleCampaignOutcome()
+            if (state?.winner != null) {
+                handleCampaignOutcome()
+                closeDynastyGame()
+            }
             persist()
         } else {
             battleResultMsg = null

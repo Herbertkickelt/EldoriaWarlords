@@ -440,7 +440,9 @@ data class GameState(
     val caravanCounter: Int = 0,
     // Kampagne (optional): laufende Kampagne + Missionsindex
     val campaignId: String? = null,
-    val campaignMission: Int = -1
+    val campaignMission: Int = -1,
+    // Dynastie-Snapshot der menschlichen Spielerin
+    val dynasty: Dynasty? = null
 ) {
     fun idx(x: Int, y: Int): Int = y * mapW + x
     fun inBounds(x: Int, y: Int): Boolean = x in 0 until mapW && y in 0 until mapH

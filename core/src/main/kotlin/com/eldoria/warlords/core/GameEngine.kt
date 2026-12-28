@@ -21,11 +21,11 @@ object GameEngine {
     //  Neues Spiel
     // ============================================================
 
-    fun newGame(content: GameContent, scenarioId: String, forcedSeed: Int? = null, campaignId: String? = null, campaignMission: Int = -1): GameState {
+    fun newGame(content: GameContent, scenarioId: String, forcedSeed: Int? = null, campaignId: String? = null, campaignMission: Int = -1, dynasty: Dynasty? = null): GameState {
         val scenario = content.scenarios[scenarioId]
             ?: content.scenarios.values.firstOrNull()
             ?: error("Kein Szenario im Content-Pack")
-        return newGameFromScenario(content, scenario, forcedSeed, campaignId, campaignMission)
+        return newGameFromScenario(content, scenario, forcedSeed, campaignId, campaignMission, dynasty)
     }
 
     fun newGameFromScenario(
@@ -33,7 +33,8 @@ object GameEngine {
         scenario: ScenarioDef,
         forcedSeed: Int? = null,
         campaignId: String? = null,
-        campaignMission: Int = -1
+        campaignMission: Int = -1,
+        dynasty: Dynasty? = null
     ): GameState {
         val seed = forcedSeed ?: (scenario.seed.takeIf { it != 0 } ?: Random.nextInt(1, 1_000_000))
         val rng = Random(seed)
@@ -255,7 +256,8 @@ object GameEngine {
             heroCounter = heroCounter,
             objCounter = objCounter,
             campaignId = campaignId,
-            campaignMission = campaignMission
+            campaignMission = campaignMission,
+            dynasty = dynasty?.copy(appliesToPlayer = firstHumanOrZero(players))
         )
 
         // Nebel aufdecken
@@ -1227,8 +1229,12 @@ object GameEngine {
         val hero = state.hero(heroId) ?: return state
         if (hero.pendingLevelUps <= 0) return state
         val updated = HeroSystem.chooseLevelUp(hero, skillId, content, Random(state.seed + state.rngCalls + hero.level))
+        var s2 = state.copy(heroes = state.heroes.map { if (it.id == heroId) updated else it })
+        if (s2.dynasty != null && s2.dynasty!!.appliesToPlayer == hero.owner) {
+            s2 = s2.copy(dynasty = DynastySystem.onHeroLevel(s2.dynasty!!))
+        }
         return appendLog(
-            state.copy(heroes = state.heroes.map { if (it.id == heroId) updated else it }),
+            s2,
             "⬆ ${hero.name} erlernt ${content.skill(skillId)?.name ?: skillId}."
         )
     }
@@ -1421,7 +1427,15 @@ object GameEngine {
             }
         }
 
-        // Helden ohne Armere sterben
+        // Dynastie: Blut/Eroberungen der menschlichen Spielerin
+        var dyn = s.dynasty
+        if (dyn != null && dyn.appliesToPlayer == b.attackerPlayer && winnerSide == 0) {
+            dyn = DynastySystem.onBattleWin(dyn)
+            if (b.source.startsWith("town:")) dyn = DynastySystem.onTownCaptured(dyn)
+            s = s.copy(dynasty = dyn)
+        }
+
+        // Helden ohne Armer sterben
         heroes = heroes.map {
             if (it.alive && it.army.stacks.none { st -> st.count > 0 }) it.copy(alive = false) else it
         }
