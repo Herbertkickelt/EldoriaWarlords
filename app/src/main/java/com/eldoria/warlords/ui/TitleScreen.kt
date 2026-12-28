@@ -1,5 +1,6 @@
 package com.eldoria.warlords.ui
 
+import android.app.Application
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -296,6 +297,26 @@ private fun RandomSetupScreen(vm: GameViewModel, hotseat: Boolean, onBack: () ->
     var aiCount by remember { mutableStateOf(1) }
     var mapSize by remember { mutableStateOf("medium") }
     var difficulty by remember { mutableStateOf(0) }
+    var exportMsg by remember { mutableStateOf<String?>(null) }
+    val opts = ScenarioGen.Options(
+        playerFaction = p1,
+        secondPlayerFaction = if (hotseat) p2 else null,
+        aiOpponents = aiCount,
+        mapSize = mapSize,
+        difficulty = difficulty
+    )
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                vm.getApplication<Application>().contentResolver.openOutputStream(uri)?.use {
+                    it.write(vm.buildExportJson(opts).toByteArray())
+                }
+                exportMsg = "✓ Karte exportiert"
+            }.getOrElse { exportMsg = "Export fehlgeschlagen: " + it.message }
+        }
+    }
 
     val maxAi = if (hotseat) 2 else 3
 
@@ -353,6 +374,10 @@ private fun RandomSetupScreen(vm: GameViewModel, hotseat: Boolean, onBack: () ->
             ) {
                 Text(" ▶ Partie starten ", fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
+            TextButton(onClick = { exportLauncher.launch("eldoria-map.json") }) {
+                Text("📤 Karte als JSON exportieren (teilen/bearbeiten)", fontSize = 11.sp, color = Color(0xFFcbbfa5))
+            }
+            exportMsg?.let { Text(it, color = Color(0xFF8fb58f), fontSize = 11.sp) }
         }
     }
 }
@@ -431,6 +456,11 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let { importMsg = vm.importContentPack(it) }
+    }
+    val scenarioLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let { importMsg = vm.importScenario(it) ?: "✓ Szenario geladen – Partie läuft!" }
     }
 
     val L = { key: String -> com.eldoria.warlords.core.L.t(vm.settings.language, key) }

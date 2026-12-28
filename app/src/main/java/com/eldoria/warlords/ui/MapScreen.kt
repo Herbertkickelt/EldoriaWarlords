@@ -72,6 +72,73 @@ fun MapScreen(vm: GameViewModel) {
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var showLog by remember { mutableStateOf(false) }
 
+    // Tutorial (erste Partie, 4 Schritte)
+    val tutorialSteps = remember(vm.settings.language) {
+        val en = vm.settings.language == "en"
+        listOf(
+            if (en) "Tap a highlighted hex: your hero moves, collects gold and fights guards." else "Tippe ein markiertes Feld: Dein Held bewegt sich, sammelt Gold und kämpft Wächter an.",
+            if (en) "Tap a 🏰 town chip below: build one building per day and recruit creatures." else "Tippe unten auf einen 🏰 Stadt-Chip: 1 Gebäude pro Tag bauen und Kreaturen rekrutieren.",
+            if (en) "'End day' lets all AI players take their turn. Week 2 brings creature growth!" else "'Tag beenden' lässt alle KI-Spieler ziehen. Woche 2 bringt Kreaturen-Wachstum!",
+            if (en) "Capture mines for income, forts conquer nearby mines, and the Tear of Asha wins instantly. Good luck!" else "Minen bringen Einkommen, Festungen erobern Minen im Umkreis, die Träne der Ascha gewinnt sofort. Viel Erfolg!"
+        )
+    }
+    var tutorialStep by remember { mutableStateOf(0) }
+    if (!vm.settings.tutorialDone && tutorialStep < tutorialSteps.size && state.battle == null && state.winner == null) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+        Column(
+            Modifier
+                .padding(24.dp)
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xF0241c13))
+                    .border(2.dp, Color(0xFFe8b64c), RoundedCornerShape(16.dp))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    (if (vm.settings.language == "en") "Tutorial " else "Tutorial ") + (tutorialStep + 1) + "/" + tutorialSteps.size,
+                    color = Color(0xFFe8b64c), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    tutorialSteps[tutorialStep],
+                    color = Color(0xFFe8dcc0), fontSize = 14.sp,
+                    modifier = Modifier.padding(vertical = 10.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.TextButton(onClick = {
+                        vm.updateSettings { it.copy(tutorialDone = true) }
+                    }) {
+                        Text(if (vm.settings.language == "en") "Skip" else "Überspringen", fontSize = 12.sp, color = Color(0xFFa89877))
+                    }
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            if (tutorialStep + 1 >= tutorialSteps.size) {
+                                vm.updateSettings { it.copy(tutorialDone = true) }
+                            } else {
+                                tutorialStep++
+                            }
+                        },
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            if (tutorialStep + 1 >= tutorialSteps.size)
+                                (if (vm.settings.language == "en") "Let's go!" else "Los geht's!")
+                            else
+                                (if (vm.settings.language == "en") "Next" else "Weiter"),
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     // Hotseat: Spielerwechsel-Dialog, wenn der aktive Mensch wechselt
     val humanCount = state.players.count { p -> p.isHuman && p.id !in state.eliminated }
     var handoffSeen by remember(state.seed) { mutableStateOf(state.activePlayer) }
@@ -240,7 +307,9 @@ fun MapScreen(vm: GameViewModel) {
             }
         }
 
-        // ---------- Fußzeile: Städte, Helden, Aktionen ----------
+        }
+
+    // ---------- Fußzeile: Städte, Helden, Aktionen ----------
         Column(Modifier.fillMaxWidth().background(Color(0xE6241c13))) {
             Row(
                 Modifier

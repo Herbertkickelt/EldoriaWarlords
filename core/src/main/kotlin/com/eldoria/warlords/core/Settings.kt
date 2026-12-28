@@ -9,7 +9,8 @@ data class GameSettings(
     val language: String = "de",       // "de" | "en"
     val fancyTerrain: Boolean = true,  // Natur-Details + Kuesten (Performance bei grossen Karten)
     val animations: Boolean = true,    // Puls-/Anim-Effekte
-    val showReachable: Boolean = true  // erreichbare Felder hervorheben
+    val showReachable: Boolean = true,  // erreichbare Felder hervorheben
+    val tutorialDone: Boolean = false   // Tutorial-Overlay bereits gezeigt
 )
 
 object SettingsSystem {

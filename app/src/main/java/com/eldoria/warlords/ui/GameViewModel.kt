@@ -18,6 +18,7 @@ import com.eldoria.warlords.core.GameEngine
 import com.eldoria.warlords.core.GameState
 import com.eldoria.warlords.core.HeroSystem
 import com.eldoria.warlords.core.Resource
+import com.eldoria.warlords.core.ScenarioIo
 import com.eldoria.warlords.core.ScenarioGen
 import java.io.File
 import kotlin.random.Random
@@ -261,6 +262,39 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun levelDynastyTalent(talentId: String) {
         dynasty = DynastySystem.levelTalent(dynasty, talentId)
         runCatching { dynastyFile.writeText(DynastySystem.toJson(dynasty)) }
+    }
+
+    // ------------------------------------------------------------
+    //  Szenario-Export / -Import (Map-Austausch)
+    // ------------------------------------------------------------
+
+    /** Erzeugt das JSON eines Zufalls-Szenarios nach den Optionen (fuer Export). */
+    fun buildExportJson(opts: ScenarioGen.Options): String {
+        val rng = Random(System.currentTimeMillis())
+        val scenario = ScenarioGen.generate(content, opts, rng)
+        return ScenarioIo.toJson(scenario)
+    }
+
+    /**
+     * Importiert ein Szenario-JSON und startet sofort eine Partie damit.
+     * Rueckgabe: null = Erfolg, sonst Fehlermeldung.
+     */
+    fun importScenario(uri: Uri): String? {
+        return runCatching {
+            val raw = getApplication<Application>().contentResolver.openInputStream(uri)?.use {
+                it.bufferedReader().readText()
+            } ?: return "Datei konnte nicht gelesen werden."
+            val scenario = ScenarioIo.fromJson(content, raw)
+                ?: return "Ungueltiges Szenario (Fraktionen/Helden fehlen oder Format falsch)."
+            dynGameClosed = false
+            val st = GameEngine.newGameFromScenario(content, scenario, dynasty = dynastyForGame())
+            state = st
+            selectedHeroId = st.heroes.firstOrNull { it.owner == st.activePlayer }?.id
+            overlay = Overlay.None
+            battleResultMsg = null
+            campaignOutcome = null
+            null
+        }.getOrElse { "Import fehlgeschlagen: " + it.message }
     }
 
     fun resetDynasty() {
