@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -223,24 +225,22 @@ fun MapScreen(vm: GameViewModel) {
                     }
                     .pointerInput(state, vm.selectedHeroId) {
                         fun pickHex(offset: Offset): Hex? {
-                            val wx = (offset.x - camera.offsetX) / camera.scale
-                            val wy = (offset.y - camera.offsetY) / camera.scale
+                            // Perspektiv-Inverse: alle Kacheln projizieren, naechste nehmen
+                            val vpX = state.mapW * HEX_SIZE * 1.7320508f / 2f
+                            val vpY = -HEX_SIZE * 4f
                             var best = Hex(0, 0)
                             var bestD = Float.MAX_VALUE
-                            val estY = (wy / MAP_TILT / (HEX_SIZE * 1.5f)).toInt()
-                            val estX = (wx / (HEX_SIZE * 1.7320508f)).toInt()
-                            for (dy in -2..2) for (dx in -2..2) {
-                                val hx = estX + dx
-                                val hy = estY + dy
-                                if (!state.inBounds(hx, hy)) continue
-                                val (px, py) = HexMath.hexCenterPixel(hx, hy, HEX_SIZE)
-                                val elev = elevationFactor(state.terrainAt(hx, hy)) * HEX_SIZE * 0.14f
-                                val sx = px
-                                val sy = py * MAP_TILT - elev
-                                val d = (wx - sx) * (wx - sx) + (wy - sy) * (wy - sy)
-                                if (d < bestD) { bestD = d; best = Hex(hx, hy) }
+                            for (ty in 0 until state.mapH) for (tx in 0 until state.mapW) {
+                                val (px, py) = HexMath.hexCenterPixel(tx, ty, HEX_SIZE)
+                                val elev = elevationFactor(state.terrainAt(tx, ty)) * HEX_SIZE * 0.14f
+                                val per = 1f / (1f + py * PERSP_K)
+                                val sx = vpX + (px - vpX) * per
+                                val sy = (vpY + (py - vpY) * per) - elev
+                                val d = (offset.x - camera.offsetX - sx * camera.scale).let { it * it } +
+                                        (offset.y - camera.offsetY - sy * camera.scale).let { it * it }
+                                if (d < bestD) { bestD = d; best = Hex(tx, ty) }
                             }
-                            return if (bestD < (HEX_SIZE * 1.5f) * (HEX_SIZE * 1.5f)) best else null
+                            return if (bestD < (HEX_SIZE * 1.2f) * (HEX_SIZE * 1.2f) * camera.scale * camera.scale) best else null
                         }
                         detectTapGestures(
                             onTap = { offset ->
@@ -263,12 +263,7 @@ fun MapScreen(vm: GameViewModel) {
                         )
                     }
             ) {
-                withTransform({
-                    translate(camera.offsetX, camera.offsetY)
-                    scale(camera.scale, camera.scale, pivot = Offset.Zero)
-                }) {
-                    drawWorld(state, vm, textMeasurer, badgeSp, reachable, selPulse.value, shimmer.value * 2f)
-                }
+                drawWorld(state, vm, textMeasurer, badgeSp, reachable, selPulse.value, shimmer.value * 2f, camera, size.width.toFloat(), size.height.toFloat())
             }
 
             infoPopup?.let { info ->
@@ -407,14 +402,16 @@ private data class Camera(var offsetX: Float = 0f, var offsetY: Float = 0f, var 
 
 private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val w = HEX_SIZE * 1.7320508f
+    val hexH = HEX_SIZE * 1.5f
     val mapWidthPx = (mapW + 0.5f) * w
-    val mapHeightPx = (mapH + 0.5f) * HEX_SIZE * 1.5f * MAP_TILT + HEX_SIZE * 0.9f
+    val mapHeightPx = (mapH + 0.5f) * hexH * MAP_TILT + HEX_SIZE * 1.2f
     val cw = size.width.toFloat()
     val ch = size.height.toFloat()
-    val scale = min(cw / mapWidthPx, ch / mapHeightPx) * 0.96f
+    val scale = min(cw / mapWidthPx, ch / mapHeightPx) * 0.98f
     camera.scale = scale
+    // Karte unten verankern (Nahbereich), Fluchtpunkt oben
     camera.offsetX = (cw - mapWidthPx * scale) / 2f
-    camera.offsetY = (ch - mapHeightPx * scale) / 2f
+    camera.offsetY = ch - mapHeightPx * scale * 0.86f
 }
 
 private fun DrawScope.drawWorld(
@@ -424,41 +421,72 @@ private fun DrawScope.drawWorld(
     badgeSp: androidx.compose.ui.unit.TextUnit,
     reachable: Map<Int, Int>,
     selPulse: Float = 1f,
-    shimmerPhase: Float = 0.5f
+    shimmerPhase: Float = 0.5f,
+    camera: Camera,
+    canvasW: Float,
+    canvasH: Float
 ) {
-    // Terrain + Nebel (3D-Prismen, Maler-Algorithmus von hinten nach vorn)
-    val tileTops = HashMap<Int, Float>()   // idx -> Deckflächen-y (für Objekte)
+    // ---------- Perspektiv-Projektion (Fluchtpunkt) ----------
+    val vpXw = state.mapW * HEX_SIZE * 1.7320508f / 2f   // Fluchtpunkt X (Kartenmitte)
+    val vpYw = -HEX_SIZE * 4f                            // Fluchtpunkt Y (ueber der Karte)
+    fun proj(px: Float, py: Float, z: Float): Triple<Float, Float, Float> {
+        val per = 1f / (1f + py * PERSP_K)
+        val sx = canvasW / 2f + ((px - vpXw) * per) * camera.scale + camera.offsetX
+        val sy = canvasH * 0.14f + ((py - vpYw) * per + z) * camera.scale + camera.offsetY
+        return Triple(sx, sy, per * camera.scale)
+    }
+    fun topProj(x: Int, y: Int): Triple<Float, Float, Float> {
+        val (px, py) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
+        val elev = elevationFactor(state.terrainAt(x, y)) * HEX_SIZE * 0.14f
+        val (sx, sy, sc) = proj(px, py, elev)
+        return Triple(sx, sy - elev * 0f, sc)   // Deckflachen-Position (elev steckt schon in proj)
+    }
+
+    // ---------- Himmel + Horizont-Dunst ----------
+    drawRect(Brush.verticalGradient(
+        listOf(Color(0xFF0A1220), Color(0xFF14223A), Color(0xFF1E2E44), Color(0xFF2C3A2E), Color(0xFF182014)),
+        startY = 0f, endY = canvasH
+    ))
+    val horizonY = canvasH * 0.10f
+    glow(canvasW / 2f, horizonY, canvasW * 0.8f, Color(0xFF8FB8D8), 0.22f)
+    ln(0f, horizonY, canvasW, horizonY, Color(0x3AD8E8F4), 2f)
+
+    // ---------- Terrain + Nebel (3D-Prismen, Maler-Algorithmus hinten -> vorn) ----------
+    val tileTops = HashMap<Int, Float>()   // idx -> Deckflaechen-y
+    val tileScale = HashMap<Int, Float>()  // idx -> perspektivischer Skalierfaktor
     val exploredSet = state.explored.getOrNull(state.activePlayer)
     for (y in 0 until state.mapH) {
         for (x in 0 until state.mapW) {
             val idx = state.idx(x, y)
-            val (cx, py) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
+            val (px, py) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
             val explored = exploredSet?.contains(idx) == true
+            val elev0 = elevationFactor(if (explored) state.terrainAt(x, y) else "grass") * HEX_SIZE * 0.14f
+            val (cx, cyTop, sc) = proj(px, py, elev0)
+            tileTops[idx] = cyTop
+            tileScale[idx] = sc
             if (!explored) {
-                fogPrism(cx, py * MAP_TILT, HEX_SIZE, 0f)
-                // weicher Nebelrand Richtung erforschtes Gebiet
+                fogPrism(cx, cyTop, HEX_SIZE * sc, elev0)
                 HexMath.neighbors(x, y).forEach { (nx, ny) ->
                     if (state.inBounds(nx, ny) && exploredSet?.contains(state.idx(nx, ny)) == true) {
-                        val (fx, fy) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
-                        fogEdge(fx, fy * MAP_TILT, HEX_SIZE, state.idx(nx, ny))
+                        val (fx, fy, fsc) = proj(px, py, 0f)
+                        fogEdge(fx, fy, HEX_SIZE * fsc, state.idx(nx, ny))
                     }
                 }
                 continue
             }
             val terrainId = state.terrainAt(x, y)
-            val elev = elevationFactor(terrainId) * HEX_SIZE * 0.14f
-            val cyTop = py * MAP_TILT - elev
-            tileTops[idx] = cyTop
-            hexPrism(cx, cyTop, HEX_SIZE, elev, TerrainColors.top(terrainId), TerrainColors.side(terrainId))
+            hexPrism(cx, cyTop, HEX_SIZE * sc, elev0, TerrainColors.top(terrainId), TerrainColors.side(terrainId))
             if (vm.settings.fancyTerrain) {
-                terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
-                if (terrainId == "water") waterShimmer(cx, cyTop, HEX_SIZE, shimmerPhase, idx)
+                terrainDetails(cx, cyTop, HEX_SIZE * sc, terrainId, idx)
+                if (terrainId == "water") waterShimmer(cx, cyTop, HEX_SIZE * sc, shimmerPhase, idx)
             }
         }
     }
 
     fun topOf(x: Int, y: Int): Float =
         tileTops[state.idx(x, y)] ?: (HexMath.hexCenterPixel(x, y, HEX_SIZE).second * MAP_TILT)
+    fun scaleOf(x: Int, y: Int): Float =
+        tileScale[state.idx(x, y)] ?: 1f
 
     // Küsten: Schaum an Wasser->Land, Sand-Saum an Land->Wasser
     for (y in 0 until state.mapH) for (x in 0 until state.mapW) {

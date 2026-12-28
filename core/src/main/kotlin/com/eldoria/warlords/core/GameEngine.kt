@@ -99,13 +99,15 @@ object GameEngine {
             towns.add(town.copy(garrison = starterGarrison))
 
             // Start Held
-            val heroDefId = sp.heroDefId
                 ?: content.hireableHeroes(sp.factionId).firstOrNull()?.id
             if (heroDefId != null) {
-                val def = content.heroDef(heroDefId)!!
-                heroes.add(
-                    heroInstance("h${heroCounter++}", def, i, pos.first, pos.second, town.id, content)
-                )
+                val def = content.heroDef(heroDefId)
+                if (def != null) {
+                    heroes.add(
+                        heroInstance("h" + heroCounter, def, i, pos.first, pos.second, town.id, content)
+                    )
+                    heroCounter++
+                }
             }
         }
 

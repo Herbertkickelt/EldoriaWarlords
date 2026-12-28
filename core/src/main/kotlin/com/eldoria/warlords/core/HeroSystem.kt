@@ -89,9 +89,9 @@ object HeroSystem {
 
     /** Kumulierte XP, um Level n zu erreichen. */
     fun xpForLevel(level: Int): Long {
-        require(level >= 1)
-        if (level == 1) return 0
-        return 1000L * (level - 1) * level / 2
+        val lvl = level.coerceAtLeast(1)
+        if (lvl == 1) return 0
+        return 1000L * (lvl - 1) * lvl / 2
     }
 
     fun xpToNext(hero: HeroInstance): Long = xpForLevel(hero.level + 1) - hero.xp
@@ -100,7 +100,8 @@ object HeroSystem {
     fun grantXp(hero: HeroInstance, amount: Long, content: GameContent, rng: kotlin.random.Random): HeroInstance {
         var h = hero.copy(xp = hero.xp + amount)
         var pending = h.pendingLevelUps
-        while (h.xp >= xpForLevel(h.level + 1)) {
+        var levelGuard = 0
+        while (h.xp >= xpForLevel(h.level + 1) && levelGuard++ < 500) {
             h = h.copy(level = h.level + 1)
             pending++
             // Primärattribut nach Klassengewichtung

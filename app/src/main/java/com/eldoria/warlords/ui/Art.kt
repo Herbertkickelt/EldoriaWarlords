@@ -84,6 +84,7 @@ fun factionPalette(factionId: String?): Palette = when {
 
 /** Kippung der Abenteuerkarte. */
 const val MAP_TILT = 0.62f
+const val PERSP_K = 0.0035f   // Fluchtpunkt-Staerke (0 = flach)
 /** Kippung des Schlachtfelds. */
 const val BATTLE_TILT = 0.86f
 

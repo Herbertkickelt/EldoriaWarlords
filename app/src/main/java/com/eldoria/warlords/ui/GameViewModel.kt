@@ -89,7 +89,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startLanHost() {
-        if (state == null) newGame(content.scenarios.keys.first())
+        val lanScenarioId = content.scenarios.keys.firstOrNull()
+        if (lanScenarioId == null) {
+            netStatus = "Kein Szenario im Content-Pack - LAN-Host nicht möglich."
+            return
+        }
+        if (state == null) newGame(content, lanScenarioId)
         dynGameClosed = false
         netRole = NetRole.HOST
         netStatus = "Partie erstellt - warte auf Mitspieler im LAN..."
@@ -122,6 +127,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun applyClientCommand(cmd: String) {
+        if (netRole != NetRole.HOST) return
         val st = state ?: return
         if (st.activePlayer != 1) return
         when {

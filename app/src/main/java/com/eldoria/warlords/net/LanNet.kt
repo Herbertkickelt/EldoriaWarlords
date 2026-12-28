@@ -51,6 +51,7 @@ class LanNet {
     private val lastClient: ConcurrentHashMap<String, InetAddress> = ConcurrentHashMap()
 
     fun startHost(name: String, onCommand: (InetAddress, String) -> Unit, onJoin: (InetAddress) -> Unit) {
+        if (running) return
         this.gameName = name
         this.onCommand = onCommand
         this.onJoin = onJoin
@@ -122,6 +123,7 @@ class LanNet {
     private var stateTotal = -1
 
     fun startDiscovery(onUpdate: (List<NetGameInfo>) -> Unit) {
+        if (running) return
         stopHost()
         running = true
         onDiscovered = onUpdate
