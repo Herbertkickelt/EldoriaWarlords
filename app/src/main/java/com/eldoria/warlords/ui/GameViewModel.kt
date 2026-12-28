@@ -63,10 +63,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         settings = SettingsSystem.fromJson(runCatching { settingsFile.readText() }.getOrNull())
+        Sfx.enabled = settings.sound
     }
 
     fun updateSettings(transform: (GameSettings) -> GameSettings) {
         settings = transform(settings)
+        Sfx.enabled = settings.sound
         runCatching { settingsFile.writeText(SettingsSystem.toJson(settings)) }
     }
 
@@ -92,6 +94,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------
     //  Content-Pack
     // ------------------------------------------------------------
+
+    override fun onCleared() {
+        Sfx.release()
+        super.onCleared()
+    }
 
     private fun loadContent(): GameContent {
         val ctx = getApplication<Application>()
@@ -339,6 +346,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (hero.owner != s.activePlayer || !hero.alive) return
 
         val moved = GameEngine.moveHero(s, content, heroId, x, y)
+        Sfx.click()
         state = moved
         afterBattleAction()
         persist()
@@ -365,12 +373,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun build(townId: String, buildingId: String) {
         val s = state ?: return
+        Sfx.build()
         state = GameEngine.build(s, content, townId, buildingId)
         persist()
     }
 
     fun hireCreatures(townId: String, creatureId: String, count: Int) {
         val s = state ?: return
+        Sfx.coin()
         state = GameEngine.hireCreatures(s, content, townId, creatureId, count)
         persist()
     }
@@ -423,12 +433,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val b = s.battle ?: return
         if (b.finished && battleResultMsg == null) {
             val summary = if (b.winner == 0) "🏆 Sieg! " else "💀 Niederlage. "
+            if (b.winner == 0) Sfx.win() else Sfx.loss()
             battleResultMsg = summary + (b.log.lastOrNull() ?: "")
         }
     }
 
     fun battleAttack(stackId: Int, targetId: Int) {
         val s = state ?: return
+        Sfx.battle()
         state = CombatEngine.stackAttack(s, content, stackId, targetId)
         afterBattleAction()
         persist()
@@ -471,6 +483,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun battleAutoResolve() {
         val s = state ?: return
+        Sfx.battle()
         state = CombatEngine.autoResolve(s, content)
         afterBattleAction()
         persist()
