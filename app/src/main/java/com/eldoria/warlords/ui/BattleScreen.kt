@@ -165,7 +165,9 @@ fun BattleScreen(vm: GameViewModel) {
                             var best: BattleStack? = null
                             var bestD = Float.MAX_VALUE
                             battle.stacks.filter { it.count > 0 }.forEach { s ->
-                                val (cx, cy) = CombatEngineHex.center(s.x, s.y, hexSize)
+                                val (px0, py0) = CombatEngineHex.center(s.x, s.y, hexSize)
+                                val cx = px0
+                                val cy = py0 * BATTLE_TILT
                                 val d = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy)
                                 if (d < bestD) { bestD = d; best = s }
                             }
@@ -176,7 +178,9 @@ fun BattleScreen(vm: GameViewModel) {
                                 var wallY = -1
                                 var wallD = Float.MAX_VALUE
                                 for (wy in 0 until CombatEngine.FIELD_H) {
-                                    val (cx, cy) = CombatEngineHex.center(CombatEngine.WALL_X, wy, hexSize)
+                                    val (cx0, cy0) = CombatEngineHex.center(CombatEngine.WALL_X, wy, hexSize)
+                                    val cx = cx0
+                                    val cy = cy0 * BATTLE_TILT
                                     val d = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy)
                                     if (d < wallD) { wallD = d; wallY = wy }
                                 }
@@ -215,13 +219,13 @@ fun BattleScreen(vm: GameViewModel) {
                 val baseHex = 30f
                 val wBase = baseHex * 1.7320508f
                 val mapW = (fieldW + 0.5f) * wBase
-                val mapH = (fieldH + 0.5f) * baseHex * 1.5f
+                val mapH = (fieldH + 0.5f) * baseHex * 1.5f * BATTLE_TILT
                 val scale = min(size.width / mapW, size.height / mapH) * 0.95f
                 val effHex = baseHex * scale
                 hexSize = effHex
                 val w2 = effHex * 1.7320508f
                 val originX = (size.width - mapW * scale) / 2f
-                val originY = (size.height - mapH * scale) / 2f
+                val originY = (size.height - mapH * scale) / 2f + effHex * 0.2f
                 fieldOrigin = Offset(originX, originY)
 
                 // Hintergrund: radiales Licht + Terrainflecken
@@ -246,7 +250,7 @@ fun BattleScreen(vm: GameViewModel) {
                 for (y in 0 until fieldH) {
                     for (x in 0 until fieldW) {
                         val px = x * w2 + (if (y % 2 == 0) 0f else w2 / 2f)
-                        val py = y * effHex * 1.5f
+                        val py = y * effHex * 1.5f * BATTLE_TILT
                         battleHex(originX + px, originY + py, effHex)
                     }
                 }
@@ -256,12 +260,12 @@ fun BattleScreen(vm: GameViewModel) {
                     val (meleeIds, rangedIds) = targetIds
                     battle.stacks.filter { it.count > 0 && it.id in meleeIds && it.id !in rangedIds }.forEach { t ->
                         val px = t.x * w2 + (if (t.y % 2 == 0) 0f else w2 / 2f)
-                        val py = t.y * effHex * 1.5f
+                        val py = t.y * effHex * 1.5f * BATTLE_TILT
                         targetHex(originX + px, originY + py, effHex, Color(0xFFe05a3a))
                     }
                     battle.stacks.filter { it.count > 0 && it.id in rangedIds }.forEach { t ->
                         val px = t.x * w2 + (if (t.y % 2 == 0) 0f else w2 / 2f)
-                        val py = t.y * effHex * 1.5f
+                        val py = t.y * effHex * 1.5f * BATTLE_TILT
                         targetHex(originX + px, originY + py, effHex, Color(0xFFc8a23c))
                     }
                     if (battle.siege) {
@@ -270,7 +274,7 @@ fun BattleScreen(vm: GameViewModel) {
                             if (CombatEngine.wallAlive(battle, seg) && (wallId in meleeIds || wallId in rangedIds)) {
                                 CombatEngine.wallHexesOfSegment(seg).forEach { wy ->
                                     val px = CombatEngine.WALL_X * w2 + (if (wy % 2 == 0) 0f else w2 / 2f)
-                                    val py = wy * effHex * 1.5f
+                                    val py = wy * effHex * 1.5f * BATTLE_TILT
                                     targetHex(originX + px, originY + py, effHex, Color(0xFFc8a23c))
                                 }
                             }
@@ -288,7 +292,7 @@ fun BattleScreen(vm: GameViewModel) {
                         val hexes = CombatEngine.wallHexesOfSegment(seg)
                         hexes.forEach { wy ->
                             val px = CombatEngine.WALL_X * w2 + (if (wy % 2 == 0) 0f else w2 / 2f)
-                            val py = wy * effHex * 1.5f
+                            val py = wy * effHex * 1.5f * BATTLE_TILT
                             siegeWallHex(originX + px, originY + py, effHex, seg == 2, hp, hpMax)
                         }
                     }
@@ -296,7 +300,7 @@ fun BattleScreen(vm: GameViewModel) {
 
                 battle.stacks.filter { it.count > 0 }.forEach { stack ->
                     val px = stack.x * w2 + (if (stack.y % 2 == 0) 0f else w2 / 2f)
-                    val py = stack.y * effHex * 1.5f
+                    val py = stack.y * effHex * 1.5f * BATTLE_TILT
                     val cx = originX + px
                     val cy = originY + py
                     val isActor = stack.id == battle.actor

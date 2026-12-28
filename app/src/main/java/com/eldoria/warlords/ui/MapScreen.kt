@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.GameEngine
+import com.eldoria.warlords.core.Hex
 import com.eldoria.warlords.core.HexMath
 import com.eldoria.warlords.core.HeroSystem
 import kotlin.math.min
@@ -187,8 +188,24 @@ fun MapScreen(vm: GameViewModel) {
                         detectTapGestures { offset ->
                             val wx = (offset.x - camera.offsetX) / camera.scale
                             val wy = (offset.y - camera.offsetY) / camera.scale
-                            val hex = HexMath.pixelToHex(wx, wy, HEX_SIZE)
-                            if (state.inBounds(hex.x, hex.y)) {
+                            // 3D: nächstgelegenen Hex (inkl. Elevation) suchen
+                            var best = Hex(0, 0)
+                            var bestD = Float.MAX_VALUE
+                            val estY = (wy / MAP_TILT / (HEX_SIZE * 1.5f)).toInt()
+                            val estX = (wx / (HEX_SIZE * 1.7320508f)).toInt()
+                            for (dy in -2..2) for (dx in -2..2) {
+                                val hx = estX + dx
+                                val hy = estY + dy
+                                if (!state.inBounds(hx, hy)) continue
+                                val (px, py) = HexMath.hexCenterPixel(hx, hy, HEX_SIZE)
+                                val elev = elevationFactor(state.terrainAt(hx, hy)) * HEX_SIZE * 0.14f
+                                val sx = px
+                                val sy = py * MAP_TILT - elev
+                                val d = (wx - sx) * (wx - sx) + (wy - sy) * (wy - sy)
+                                if (d < bestD) { bestD = d; best = Hex(hx, hy) }
+                            }
+                            val hex = if (bestD < (HEX_SIZE * 1.5f) * (HEX_SIZE * 1.5f)) best else null
+                            if (hex != null && state.inBounds(hex.x, hex.y)) {
                                 // eigener Held angetippt? → auswählen
                                 val heroThere = state.heroAt(hex.x, hex.y)
                                 if (heroThere != null && heroThere.owner == state.activePlayer) {
@@ -321,10 +338,9 @@ fun MapScreen(vm: GameViewModel) {
 private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val w = HEX_SIZE * 1.7320508f
     val mapWidthPx = (mapW + 0.5f) * w
-    val mapHeightPx = (mapH + 0.5f) * HEX_SIZE * 1.5f
-    val density = 1f // Canvas-Größe ist bereits in Pixeln
-    val cw = size.width * density
-    val ch = size.height * density
+    val mapHeightPx = (mapH + 0.5f) * HEX_SIZE * 1.5f * MAP_TILT + HEX_SIZE * 0.9f
+    val cw = size.width.toFloat()
+    val ch = size.height.toFloat()
     val scale = min(cw / mapWidthPx, ch / mapHeightPx) * 0.96f
     camera.scale = scale
     camera.offsetX = (cw - mapWidthPx * scale) / 2f
@@ -339,32 +355,56 @@ private fun DrawScope.drawWorld(
     reachable: Map<Int, Int>,
     selPulse: Float = 1f
 ) {
-    // Terrain + Nebel (2.5D mit Details)
+    // Terrain + Nebel (3D-Prismen, Maler-Algorithmus von hinten nach vorn)
+    val tileTops = HashMap<Int, Float>()   // idx -> Deckflächen-y (für Objekte)
     for (y in 0 until state.mapH) {
         for (x in 0 until state.mapW) {
             val idx = state.idx(x, y)
-            val (cx, cy) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
+            val (cx, py) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
             val explored = state.explored.getOrNull(state.activePlayer)?.contains(idx) == true
             if (!explored) {
-                drawPath(hexPath(cx, cy, HEX_SIZE), Color(0xFF0d0b08))
+                fogPrism(cx, py * MAP_TILT, HEX_SIZE, 0f)
                 continue
             }
-            terrainHex(cx, cy, HEX_SIZE, state.terrainAt(x, y), state.roadAt(x, y), seed = idx)
+            val terrainId = state.terrainAt(x, y)
+            val elev = elevationFactor(terrainId) * HEX_SIZE * 0.14f
+            val cyTop = py * MAP_TILT - elev
+            tileTops[idx] = cyTop
+            val top: Color; val side: Color
+            when (terrainId) {
+                "forest" -> { top = Color(0xFF3a6b2e); side = Color(0xFF3a6b2e) }
+                "hills" -> { top = Color(0xFF7a8a5a); side = Color(0xFF7a8a5a) }
+                "mountain" -> { top = Color(0xFF8a8a8a); side = Color(0xFF8a8a8a) }
+                "water" -> { top = Color(0xFF3a7ab8); side = Color(0xFF274f7e) }
+                "swamp" -> { top = Color(0xFF4a5a48); side = Color(0xFF4a5a48) }
+                "sand" -> { top = Color(0xFFd2bd8a); side = Color(0xFFd2bd8a) }
+                "snow" -> { top = Color(0xFFe8eef2); side = Color(0xFFc2ccd4) }
+                else -> { top = Color(0xFF5a8a48); side = Color(0xFF5a8a48) }
+            }
+            hexPrism(cx, cyTop, HEX_SIZE, elev, top, side)
+            if (state.roadAt(x, y)) {
+                drawPath(hexPath(cx, cyTop, HEX_SIZE * 0.42f), Color(0xFF9c7c4a))
+            }
+            terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
         }
     }
 
-    // Erreichbarkeit des ausgewählten Helden
+    fun topOf(x: Int, y: Int): Float =
+        tileTops[state.idx(x, y)] ?: (HexMath.hexCenterPixel(x, y, HEX_SIZE).second * MAP_TILT)
+
+    // Erreichbarkeit des ausgewählten Helden (auf den Deckflächen)
     reachable.forEach { (idx, _) ->
         val x = idx % state.mapW
         val y = idx / state.mapW
-        val (cx, cy) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-        drawPath(hexPath(cx, cy, HEX_SIZE), Color(0x55ffffff))
+        val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
+        drawPath(hexPath(cx, topOf(x, y), HEX_SIZE), Color(0x44ffffff))
     }
 
     // Objekte (jedes mit eigener Grafik)
     state.objects.filter { !it.taken }.forEach { obj ->
         if (!GameEngine.isExplored(state, state.activePlayer, obj.x, obj.y)) return@forEach
-        val (cx, cy) = HexMath.hexCenterPixel(obj.x, obj.y, HEX_SIZE)
+        val (cx, _) = HexMath.hexCenterPixel(obj.x, obj.y, HEX_SIZE)
+        val cy = topOf(obj.x, obj.y)
         val res = obj.resource?.let { runCatching { com.eldoria.warlords.core.Resource.valueOf(it) }.getOrNull() }
         when (obj.type) {
             "MINE" -> mine(cx, cy, HEX_SIZE, res, obj.owner?.let { playerColor(state, it) })
@@ -393,14 +433,15 @@ private fun DrawScope.drawWorld(
     // Städte – je Fraktion eigene Grafik
     state.towns.sortedBy { it.y }.forEach { town ->
         if (!GameEngine.isExplored(state, state.activePlayer, town.x, town.y)) return@forEach
-        val (cx, cy) = HexMath.hexCenterPixel(town.x, town.y, HEX_SIZE)
-        town(cx, cy, HEX_SIZE, town.factionId, playerColor(state, town.owner))
+        val (cx, _) = HexMath.hexCenterPixel(town.x, town.y, HEX_SIZE)
+        town(cx, topOf(town.x, town.y), HEX_SIZE, town.factionId, playerColor(state, town.owner))
     }
 
     // Helden – Reiter mit Banner
     state.heroes.filter { it.alive && it.inTownId == null }.forEach { hero ->
         if (!GameEngine.isExplored(state, state.activePlayer, hero.x, hero.y)) return@forEach
-        val (cx, cy) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
+        val (cx, _) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
+        val cy = topOf(hero.x, hero.y)
         val selected = vm.selectedHeroId == hero.id
         heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected)
         if (selected) {

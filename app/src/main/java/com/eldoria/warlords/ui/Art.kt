@@ -138,6 +138,73 @@ fun figureFor(creature: CreatureDef?): Figure {
 private val OUTLINE = Color(0x88120c08)
 
 // ============================================================
+//  3D-Projektion (Kachel-Prismen mit Gelände-Elevation)
+// ============================================================
+
+/** Kippung der Abenteuerkarte (1 = Draufsicht, kleiner = schräger Blick). */
+const val MAP_TILT = 0.62f
+/** Leichte Kippung des Schlachtfelds. */
+const val BATTLE_TILT = 0.86f
+
+/** Höhen-Faktor je Gelände (× HEX_SIZE × 0.14 = Pixel). */
+fun elevationFactor(terrainId: String): Float = when (terrainId) {
+    "mountain" -> 3.6f
+    "hills" -> 2.2f
+    "forest" -> 1.2f
+    "snow" -> 1.0f
+    "sand" -> 0.6f
+    "swamp" -> 0.2f
+    "water" -> -1.2f
+    else -> 0f
+}
+
+private fun darker(c: Color, f: Float): Color = Color(
+    red = (c.red * f).coerceIn(0f, 1f),
+    green = (c.green * f).coerceIn(0f, 1f),
+    blue = (c.blue * f).coerceIn(0f, 1f),
+    alpha = c.alpha
+)
+
+/**
+ * Hex-Prisma: Deckfläche bei cyTop, Seitenflächen bis zur Grundlinie (cy + size).
+ * ergibt den 3D-Brettlook (alle Unterkanten bündig).
+ */
+fun DrawScope.hexPrism(
+    cx: Float, cyTop: Float, size: Float, elev: Float,
+    topColor: Color, sideColor: Color
+) {
+    val h = size * 0.8660254f
+    val thickness = elev + size * 0.55f
+    if (thickness > 1f) {
+        val SE = Offset(cx + h, cyTop + size / 2)
+        val S = Offset(cx, cyTop + size)
+        val SW = Offset(cx - h, cyTop + size / 2)
+        fun face(a: Offset, b: Offset, color: Color) {
+            val p = Path().apply {
+                moveTo(a.x, a.y); lineTo(b.x, b.y)
+                lineTo(b.x, b.y + thickness); lineTo(a.x, a.y + thickness); close()
+            }
+            drawPath(p, color)
+            drawLine(darker(color, 0.7f), Offset(a.x, a.y + thickness), Offset(b.x, b.y + thickness), strokeWidth = 1.2f)
+        }
+        face(SE, S, darker(sideColor, 0.72f))
+        face(S, SW, darker(sideColor, 0.55f))
+    }
+    // Deckfläche
+    fillPathBrush(hexPath(cx, cyTop, size), Brush.verticalGradient(
+        listOf(darker(topColor, 1.08f), topColor), startY = cyTop - size, endY = cyTop + size
+    ))
+    // Bevel
+    drawPath(hexPath(cx, cyTop + 0.8f, size), Color(0x2E000000), style = Stroke(width = 1.4f))
+    drawPath(hexPath(cx, cyTop - 0.8f, size), Color(0x24FFFFFF), style = Stroke(width = 1.4f))
+}
+
+/** Dunkles Prisma für unerforschtes Gebiet. */
+fun DrawScope.fogPrism(cx: Float, cyTop: Float, size: Float, elev: Float) {
+    hexPrism(cx, cyTop, size, elev, Color(0xFF15110c), Color(0xFF0d0b08))
+}
+
+// ============================================================
 //  Grund-Zeichenwerkzeuge
 // ============================================================
 
@@ -277,6 +344,39 @@ private fun DrawScope.mountain(cx: Float, cy: Float, size: Float) {
         close()
     }
     fillPath(cap, Color(0xFFf0f4f6))
+}
+
+/** Terrain-Details ohne Hintergrund (für 3D-Deckflächen). */
+fun DrawScope.terrainDetails(cx: Float, cy: Float, size: Float, terrainId: String, seed: Int) {
+    val rnd = java.util.Random(seed.toLong() * 7919L)
+    when (terrainId) {
+        "grass" -> repeat(2) {
+            val dx = (rnd.nextFloat() - 0.5f) * size * 1.1f
+            val dy = (rnd.nextFloat() - 0.5f) * size * 0.9f
+            line(cx + dx, cy + dy, cx + dx, cy + dy - size * 0.14f, Color(0x552d5423), width = 2f)
+            line(cx + dx + 3, cy + dy, cx + dx + 3, cy + dy - size * 0.1f, Color(0x552d5423), width = 2f)
+        }
+        "forest" -> {
+            tree(cx - size * 0.3f, cy + size * 0.25f, size * 0.42f)
+            tree(cx + size * 0.25f, cy - size * 0.1f, size * 0.38f)
+        }
+        "hills" -> hill(cx, cy + size * 0.1f, size)
+        "mountain" -> mountain(cx, cy, size)
+        "water" -> {
+            line(cx - size * 0.4f, cy - size * 0.15f, cx + size * 0.2f, cy - size * 0.15f, Color(0x66c2e0f2), 2.5f)
+            line(cx - size * 0.2f, cy + size * 0.25f, cx + size * 0.4f, cy + size * 0.25f, Color(0x66c2e0f2), 2.5f)
+        }
+        "swamp" -> {
+            line(cx - size * 0.2f, cy + size * 0.2f, cx - size * 0.2f, cy - size * 0.1f, Color(0xFF364434), 2f)
+            line(cx + size * 0.25f, cy + size * 0.25f, cx + size * 0.25f, cy - size * 0.05f, Color(0xFF364434), 2f)
+        }
+        "sand" -> repeat(3) {
+            drawCircle(Color(0x55a89058), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
+        }
+        "snow" -> repeat(2) {
+            drawCircle(Color(0xAAffffff), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
+        }
+    }
 }
 
 // ============================================================
