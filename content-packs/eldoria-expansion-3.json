@@ -1,0 +1,1789 @@
+{
+  "packId": "eldoria-expansion-3",
+  "name": "Warlords of Eldoria – Erweiterung III: Drachenkult & Pilzwald",
+  "version": 4,
+  "factions": [
+    {
+      "id": "drachenkult",
+      "name": "Drachenkult",
+      "description": "Am Schwellenberg schüren Glutpriester das Feuer des schlummernden Urdrachen. Wer dem Kult folgt, kämpft mit Wyvern, Magmakolossen und der Aschedrache selbst.",
+      "moraleBonus": 1,
+      "luckBonus": 0
+    },
+    {
+      "id": "pilzwald",
+      "name": "Pilzwald",
+      "description": "Unter leuchtenden Hüten wächst das Bewusstsein des Waldes: ein Myzel, das träumt, heilt und kämpft. Die Völker des Pilzwaldes folgen dem Sternenlicht in ihren Kappen.",
+      "moraleBonus": 0,
+      "luckBonus": 1
+    }
+  ],
+  "creatures": [
+    {
+      "id": "cult_cinderling",
+      "name": "Glutling",
+      "factionId": "drachenkult",
+      "tier": 1,
+      "cost": {
+        "GOLD": 25
+      },
+      "attack": 4,
+      "defense": 2,
+      "damageMin": 1,
+      "damageMax": 3,
+      "hp": 9,
+      "speed": 5,
+      "initiative": 6,
+      "shots": 0,
+      "growth": 14,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Aschgeborene Winzlinge mit glimmenden Adern. Sie schwärmen in die Schlacht, ehe der erste Hornruf verklungen ist."
+    },
+    {
+      "id": "cult_drake_hatchling",
+      "name": "Drachenbrut",
+      "factionId": "drachenkult",
+      "tier": 2,
+      "cost": {
+        "GOLD": 90
+      },
+      "attack": 6,
+      "defense": 4,
+      "damageMin": 2,
+      "damageMax": 5,
+      "hp": 15,
+      "speed": 6,
+      "initiative": 7,
+      "shots": 0,
+      "growth": 9,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Frisch geschlüpfte Wyvern, zäh und übermütig. Ihr erster Flug endet meist auf dem Rücken eines Feindes."
+    },
+    {
+      "id": "cult_emberdrake",
+      "name": "Glutdrake",
+      "factionId": "drachenkult",
+      "tier": 3,
+      "cost": {
+        "GOLD": 240,
+        "GEMS": 1
+      },
+      "attack": 10,
+      "defense": 6,
+      "damageMin": 5,
+      "damageMax": 9,
+      "hp": 32,
+      "speed": 6,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 5,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Ausgewachsene Glutdrachen des Kultes. Ihr Atem versengt Schilde, ihre Schatten verdunkeln den Himmel."
+    },
+    {
+      "id": "cult_magma_colossus",
+      "name": "Magmakoloss",
+      "factionId": "drachenkult",
+      "tier": 4,
+      "cost": {
+        "GOLD": 700,
+        "CRYSTAL": 2
+      },
+      "attack": 14,
+      "defense": 9,
+      "damageMin": 13,
+      "damageMax": 18,
+      "hp": 82,
+      "speed": 4,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Vom Schwellenberg gegossene Wächter aus erstarrter Lava. Was sie einmal umklammern, geben sie nicht mehr frei."
+    },
+    {
+      "id": "cult_ash_dragon",
+      "name": "Aschedrache",
+      "factionId": "drachenkult",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2300,
+        "GEMS": 6
+      },
+      "attack": 22,
+      "defense": 12,
+      "damageMin": 42,
+      "damageMax": 58,
+      "hp": 210,
+      "speed": 7,
+      "initiative": 11,
+      "shots": 0,
+      "growth": 1,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Der Zorn des schlummernden Feuers in Schuppenform. Ein einziger Flugzug verändert den Lauf eines Krieges."
+    },
+    {
+      "id": "myco_sporeling",
+      "name": "Sporenling",
+      "factionId": "pilzwald",
+      "tier": 1,
+      "cost": {
+        "GOLD": 20
+      },
+      "attack": 2,
+      "defense": 4,
+      "damageMin": 1,
+      "damageMax": 3,
+      "hp": 10,
+      "speed": 4,
+      "initiative": 5,
+      "shots": 0,
+      "growth": 15,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Aus Treibsporen gewachsene Waldwichte. Im Schwarm singen sie den Chor des Myzels – leise, aber zahllos."
+    },
+    {
+      "id": "myco_thorn_cap",
+      "name": "Stachelkappe",
+      "factionId": "pilzwald",
+      "tier": 2,
+      "cost": {
+        "GOLD": 75
+      },
+      "attack": 5,
+      "defense": 5,
+      "damageMin": 2,
+      "damageMax": 5,
+      "hp": 17,
+      "speed": 5,
+      "initiative": 6,
+      "shots": 0,
+      "growth": 9,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Panzerzähe Pilzkrieger mit Kalkstacheln. Was auf ihre Kappen fällt, bleibt liegen – oder wird langsam verdaut."
+    },
+    {
+      "id": "myco_spore_archer",
+      "name": "Sporenschütze",
+      "factionId": "pilzwald",
+      "tier": 3,
+      "cost": {
+        "GOLD": 250,
+        "CRYSTAL": 1
+      },
+      "attack": 8,
+      "defense": 6,
+      "damageMin": 5,
+      "damageMax": 8,
+      "hp": 28,
+      "speed": 5,
+      "initiative": 7,
+      "shots": 12,
+      "growth": 5,
+      "upgradesTo": null,
+      "traits": [
+        "shooter"
+      ],
+      "description": "Sie schleudern leuchtende Sporenbeutel über ganze Schlachtfelder. Die Wirkung: Niesen, dann Stille."
+    },
+    {
+      "id": "myco_bloat_colossus",
+      "name": "Schwellkoloss",
+      "factionId": "pilzwald",
+      "tier": 4,
+      "cost": {
+        "GOLD": 780,
+        "GEMS": 2
+      },
+      "attack": 12,
+      "defense": 11,
+      "damageMin": 14,
+      "damageMax": 19,
+      "hp": 92,
+      "speed": 4,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Mit Myzelwasser vollgesogene Kolosse. Jeder ihrer Schritte lässt den Boden nachbeben – Feinde gleich mit."
+    },
+    {
+      "id": "myco_deep_dreamer",
+      "name": "Tiefenträumer",
+      "factionId": "pilzwald",
+      "tier": 5,
+      "cost": {
+        "GOLD": 1900,
+        "CRYSTAL": 6
+      },
+      "attack": 14,
+      "defense": 20,
+      "damageMin": 40,
+      "damageMax": 60,
+      "hp": 235,
+      "speed": 5,
+      "initiative": 10,
+      "shots": 0,
+      "growth": 1,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Der älteste Traum des Waldes, gewachsen in Tiefen ohne Licht. Wer ihn anstarrt, vergisst, wofür er kämpfte."
+    },
+    {
+      "id": "n_scarab_swarm",
+      "name": "Skarabäenschwarm",
+      "factionId": "neutral",
+      "tier": 2,
+      "cost": {
+        "GOLD": 80
+      },
+      "attack": 6,
+      "defense": 2,
+      "damageMin": 2,
+      "damageMax": 4,
+      "hp": 13,
+      "speed": 7,
+      "initiative": 7,
+      "shots": 0,
+      "growth": 9,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Glänzende Panzerschwärme aus den Sandkammern der Wüstenränder. Sie zerlegen Rüstungen so gründlich wie Aas."
+    },
+    {
+      "id": "n_spore_horror",
+      "name": "Sporengrauen",
+      "factionId": "neutral",
+      "tier": 3,
+      "cost": {
+        "GOLD": 240,
+        "AETHER": 1
+      },
+      "attack": 9,
+      "defense": 6,
+      "damageMin": 6,
+      "damageMax": 9,
+      "hp": 26,
+      "speed": 5,
+      "initiative": 7,
+      "shots": 0,
+      "growth": 5,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Was wird, wenn wilde Sporen fremdes Fleisch überwuchern. Fragt besser nicht – und greift niemals an."
+    },
+    {
+      "id": "n_lava_golem",
+      "name": "Lavagolem",
+      "factionId": "neutral",
+      "tier": 4,
+      "cost": {
+        "GOLD": 720,
+        "GEMS": 2
+      },
+      "attack": 14,
+      "defense": 10,
+      "damageMin": 14,
+      "damageMax": 19,
+      "hp": 88,
+      "speed": 4,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Halbgare Geschöpfe des Schwellenbergs, innen flüssig, außen verkrustet. Treten langsam, töten gründlich."
+    },
+    {
+      "id": "n_amber_djinn",
+      "name": "Bernsteindschinn",
+      "factionId": "neutral",
+      "tier": 4,
+      "cost": {
+        "GOLD": 850,
+        "GEMS": 3
+      },
+      "attack": 16,
+      "defense": 9,
+      "damageMin": 15,
+      "damageMax": 20,
+      "hp": 70,
+      "speed": 7,
+      "initiative": 10,
+      "shots": 10,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [
+        "flying",
+        "shooter"
+      ],
+      "description": "In Wüstenbernstein gebundene Geister. Ihre Pfeile sind konservierte Sonnenstrahlen – und die stechen noch."
+    },
+    {
+      "id": "n_ignarok",
+      "name": "Ignarok der Glutfürst",
+      "factionId": "neutral",
+      "tier": 6,
+      "cost": {
+        "GOLD": 5000,
+        "GEMS": 20
+      },
+      "attack": 30,
+      "defense": 20,
+      "damageMin": 85,
+      "damageMax": 110,
+      "hp": 420,
+      "speed": 7,
+      "initiative": 11,
+      "shots": 0,
+      "growth": 0,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Der Wächter am Kraterrand des Schwellenbergs. Er fragt nicht, wer kommt – er entscheidet nur, wer geht."
+    },
+    {
+      "id": "n_mycelia",
+      "name": "Mycelia die Urmutter",
+      "factionId": "neutral",
+      "tier": 6,
+      "cost": {
+        "GOLD": 5500,
+        "CRYSTAL": 12,
+        "GEMS": 8
+      },
+      "attack": 26,
+      "defense": 24,
+      "damageMin": 90,
+      "damageMax": 115,
+      "hp": 480,
+      "speed": 5,
+      "initiative": 10,
+      "shots": 0,
+      "growth": 0,
+      "upgradesTo": null,
+      "traits": [
+        "no_retaliation"
+      ],
+      "description": "Das Urmyzel unter allen Wäldern. Ihre Umklammerung kennt keine Gegenwehr, ihr Hunger kein Ende."
+    }
+  ],
+  "heroClasses": [
+    {
+      "id": "drachenkult_dragonpriest",
+      "name": "Drachenpriester",
+      "factionId": "drachenkult",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 4,
+        "KNOWLEDGE": 4
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "dragonfear",
+        "bloodlust",
+        "learning",
+        "estates"
+      ]
+    },
+    {
+      "id": "drachenkult_emberblade",
+      "name": "Glutklinge",
+      "factionId": "drachenkult",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "POWER": 1,
+        "KNOWLEDGE": 1
+      },
+      "skillPool": [
+        "offense",
+        "bloodlust",
+        "dragonfear",
+        "leadership",
+        "logistics",
+        "runecraft"
+      ]
+    },
+    {
+      "id": "pilzwald_dreamweaver",
+      "name": "Traumweber",
+      "factionId": "pilzwald",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 3,
+        "KNOWLEDGE": 4
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "spore_bond",
+        "astral_fortune",
+        "learning",
+        "scouting"
+      ]
+    },
+    {
+      "id": "pilzwald_ring_warden",
+      "name": "Ringhüter",
+      "factionId": "pilzwald",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "POWER": 1,
+        "KNOWLEDGE": 1
+      },
+      "skillPool": [
+        "offense",
+        "defense_art",
+        "spore_bond",
+        "astral_fortune",
+        "leadership",
+        "archery"
+      ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "valerian_dragonscall",
+      "name": "Valerian Drachenruf",
+      "title": "Stimme des schlummernden Feuers",
+      "classId": "drachenkult_dragonpriest",
+      "factionId": "drachenkult",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "cult_cinderling",
+          "count": 16
+        },
+        {
+          "creatureId": "cult_drake_hatchling",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "fireball"
+      ],
+      "biography": "Valerian hörte den Urdrachen zum ersten Mal als Kind, in einer Nacht, in der der Schwellenberg glühte. Der Kult fand den Waisenjungen am Kraterrand, singend in einer toten Sprache, die niemand gelehrt hatte. Zwanzig Jahre später spricht Valerian für den Schlafenden selbst – und wer seinen Worten lauscht, spürt den Atem einer Macht, die älter ist als jede Krone.",
+      "portraitSeed": 89
+    },
+    {
+      "id": "ignia_bloodstone",
+      "name": "Ignia Blutstein",
+      "title": "Priesterin der glühenden Adern",
+      "classId": "drachenkult_dragonpriest",
+      "factionId": "drachenkult",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "cult_cinderling",
+          "count": 14
+        },
+        {
+          "creatureId": "cult_drake_hatchling",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "shadow_bolt"
+      ],
+      "biography": "Ignia wurde unter den Blutschwestern des Kultes erzogen, die das Feuer nicht anbeten, sondern füttern. Ihre Adern tragen eingebrannte Zeichen, die bei Zorn glühen; ihre Opfergaben sind nie harmlos. Die Glutpriester nennen sie die Ader des Berges – und selbst ausgewachsene Drachenbrut weicht ihrem Blick aus.",
+      "portraitSeed": 91
+    },
+    {
+      "id": "ormund_ashthroat",
+      "name": "Ormund Aschkehl",
+      "title": "Sprecher der Glutgebete",
+      "classId": "drachenkult_dragonpriest",
+      "factionId": "drachenkult",
+      "attack": 1,
+      "defense": 1,
+      "power": 2,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "cult_cinderling",
+          "count": 18
+        }
+      ],
+      "startSkills": [
+        "learning"
+      ],
+      "startSpells": [
+        "battle_fury"
+      ],
+      "biography": "Ormund verlor seine Stimme im Ascheregen des großen Ausbruchs – und fand eine neue: tiefer, rauer, unvergesslich. Seine Glutgebete hallen über Schlachtfelder, als spräche der Berg selbst. Manche sagen, er singe in der Sprache des Urdrachen. Ormund lächelt nur und singt weiter, und die Reihen hinter ihm formieren sich wie von selbst.",
+      "portraitSeed": 93
+    },
+    {
+      "id": "torgar_emberfist",
+      "name": "Torgar Glutfaust",
+      "title": "Axt des erwachten Feuers",
+      "classId": "drachenkult_emberblade",
+      "factionId": "drachenkult",
+      "attack": 3,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "cult_cinderling",
+          "count": 15
+        },
+        {
+          "creatureId": "cult_drake_hatchling",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "biography": "Torgar war Sklave in den Schwefelminen des Aschenpakts, ehe der Kult ihn befreite – und er die Axt seines Peinigers behielt. Er schwingt sie seither mit der Wucht eines Ausbruchs. Dem schlummernden Feuer schwor er, jeden Thron zu schmelzen, der auf Sklavenrücken gebaut wurde. Sein Schwur ist noch lange nicht zu Ende, und die Liste ist lang.",
+      "portraitSeed": 95
+    },
+    {
+      "id": "valeska_ashblade",
+      "name": "Valeska Aschenklinge",
+      "title": "Schwert der Glutegide",
+      "classId": "drachenkult_emberblade",
+      "factionId": "drachenkult",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "cult_cinderling",
+          "count": 20
+        }
+      ],
+      "startSkills": [
+        "bloodlust"
+      ],
+      "startSpells": [],
+      "biography": "Valeska trat dem Kult bei, nachdem ihre Heimatstadt unter der Asche des Paktes begraben wurde. Seither trägt sie eine Klinge aus erstarrter Glut, geschmiedet aus den Trümmern ihres alten Lebens. Kalt in der Parade, glühend im Angriff: Die Glutklingen nennen sie ihre Egide, ihre Feinde nennen sie den letzten Blick, den sie sehen.",
+      "portraitSeed": 97
+    },
+    {
+      "id": "dravan_emberscale",
+      "name": "Dravan Glutschuppe",
+      "title": "Wyvernjäger",
+      "classId": "drachenkult_emberblade",
+      "factionId": "drachenkult",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "cult_drake_hatchling",
+          "count": 9
+        }
+      ],
+      "startSkills": [
+        "logistics"
+      ],
+      "startSpells": [],
+      "biography": "Dravan bändigte als erster Sterblicher einen wilden Glutdraken – nicht mit Ketten, sondern mit Geduld und einem Beutel Schwefelzucker. Heute reitet er an der Spitze der Schwärme, und die Brut folgt ihm wie einem Leitfeuer. Wo sein Wyvern landet, heben tausend Schwingen mit ihm, und der Himmel darüber wird dunkel.",
+      "portraitSeed": 99
+    },
+    {
+      "id": "myra_sporewhisper",
+      "name": "Myra Sporenflüsterin",
+      "title": "Stimme des Ringes",
+      "classId": "pilzwald_dreamweaver",
+      "factionId": "pilzwald",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "myco_sporeling",
+          "count": 16
+        },
+        {
+          "creatureId": "myco_thorn_cap",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "renewal"
+      ],
+      "biography": "Myra wurde unter dem Großen Ring geboren, wo das Myzel am dichtesten träumt. Sie hörte die Sporen flüstern, bevor sie sprechen konnte, und der Wald antwortet ihr bis heute. Die Traumweber nennen sie die zweite Wurzel des Ringes; wer ihr zuhört, träumt noch Wochen später von leuchtenden Kappen und Sternen unter der Erde.",
+      "portraitSeed": 90
+    },
+    {
+      "id": "orelan_mycelsong",
+      "name": "Orelan Myzelsang",
+      "title": "Sänger im Untergrund",
+      "classId": "pilzwald_dreamweaver",
+      "factionId": "pilzwald",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "myco_sporeling",
+          "count": 18
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "wind_rush"
+      ],
+      "biography": "Orelan singt mit dem, was unter der Erde wächst. Seine Lieder wandern durch das Myzel schneller als jeder Bote und kehren verändert zurück – stärker, tiefer, manchmal warnend. Als der Pilzwald das erste Mal vom Glutgott träumte, war es Orelans Lied, das die Wälder weckte, ehe der Traum sie verschlang.",
+      "portraitSeed": 92
+    },
+    {
+      "id": "briony_starcap",
+      "name": "Briony Sternenhut",
+      "title": "Trägerin des Lichtpilzes",
+      "classId": "pilzwald_dreamweaver",
+      "factionId": "pilzwald",
+      "attack": 1,
+      "defense": 1,
+      "power": 2,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "myco_sporeling",
+          "count": 14
+        },
+        {
+          "creatureId": "myco_thorn_cap",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "astral_fortune"
+      ],
+      "startSpells": [
+        "heal"
+      ],
+      "biography": "Auf Brionys Kappe wächst ein Pilz, der im Dunkeln wie ein Sternenhimmel leuchtet. Die Waldläufer sagen, sie trage ihr eigenes Glück auf dem Kopf – und die Schlachten, die sie überstanden hat, geben ihnen Recht. Nachts wandert sie durchs Lager und heilt dort, wo das Licht der Sterne nicht mehr hinreicht.",
+      "portraitSeed": 94
+    },
+    {
+      "id": "grom_capstone",
+      "name": "Grom Kappenstein",
+      "title": "Wurzel der Wacht",
+      "classId": "pilzwald_ring_warden",
+      "factionId": "pilzwald",
+      "attack": 3,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "myco_sporeling",
+          "count": 15
+        },
+        {
+          "creatureId": "myco_thorn_cap",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [],
+      "biography": "Grom wurde als einziger seiner Sippe nicht vom Sporengrauen verwandelt – der Wald hatte anderes mit ihm vor. Seither steht er, wo die Grenze des Pilzwaldes am dünnsten ist: Schild breit, Wurzeln tief. Keine Macht hat ihn je auch nur einen Schritt zurückweichen sehen. Manche behaupten, er wäre längst ein Baum und hätte es nur noch nicht bemerkt.",
+      "portraitSeed": 96
+    },
+    {
+      "id": "runa_mossscale",
+      "name": "Runa Moosschuppe",
+      "title": "Panzer des Waldes",
+      "classId": "pilzwald_ring_warden",
+      "factionId": "pilzwald",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "myco_sporeling",
+          "count": 22
+        }
+      ],
+      "startSkills": [
+        "spore_bond"
+      ],
+      "startSpells": [],
+      "biography": "Runa wurde von Stachelkappen aufgezogen – wörtlich: Eine verirrte Brut nahm das Findelkind zu sich und zog es im Grenzwald groß. Sie spricht selten, kämpft wie eine wütende Jahreszeit und kennt jeden Pfad unter den Hüten. Der Wald ist ihre Familie, und Familien verteidigt man – bis zur letzten Spore.",
+      "portraitSeed": 98
+    },
+    {
+      "id": "selvin_rootgrip",
+      "name": "Selvin Wurzelgriff",
+      "title": "Faust des Ringes",
+      "classId": "pilzwald_ring_warden",
+      "factionId": "pilzwald",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "myco_thorn_cap",
+          "count": 9
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "biography": "Als die Alten des Ringes einen Faustkämpfer suchten, stellten sie Selvin eine einfache Aufgabe: Er sollte einer Stachelkappe die Hand auflegen. Es wurde ein Ringkampf über drei Tage, der bis heute im Liedgut des Waldes steht. Seither führt Selvin die Hüter des Ringes – und keine einzige Kappe weicht ihm mehr aus.",
+      "portraitSeed": 88
+    }
+  ],
+  "skills": [
+    {
+      "id": "bloodlust",
+      "name": "Blutdurst",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "ATTACK": 1
+      },
+      "description": "+1 Angriff pro Stufe – das Feuer im Blut schärft jede Klinge."
+    },
+    {
+      "id": "spore_bond",
+      "name": "Sporenbund",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "DEFENSE": 1
+      },
+      "description": "+1 Verteidigung pro Stufe – das Myzel wächst unter der Haut weiter."
+    },
+    {
+      "id": "dragonfear",
+      "name": "Drachenfurcht",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "MORALE": 1
+      },
+      "description": "+1 Moral pro Stufe – wer an der Seite von Drachen kämpft, fürchtet nichts mehr."
+    },
+    {
+      "id": "astral_fortune",
+      "name": "Sternenglück",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "LUCK": 1
+      },
+      "description": "+1 Glück pro Stufe – Sternenlicht in den Kappen lenkt Pfeil und Zufall."
+    }
+  ],
+  "spells": [
+    {
+      "id": "blood_burst",
+      "name": "Blutzerfetzer",
+      "school": "Blut",
+      "level": 3,
+      "manaCost": 16,
+      "effect": "DAMAGE",
+      "value": 140,
+      "perPower": 40,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "140 + 40×ZK Schaden – die Adern des Feindes zerspringen in rotem Glutlicht."
+    },
+    {
+      "id": "crimson_frenzy",
+      "name": "Purpurne Raserei",
+      "school": "Blut",
+      "level": 3,
+      "manaCost": 15,
+      "effect": "BUFF",
+      "value": 6,
+      "perPower": 0,
+      "statCode": "ATK",
+      "duration": 3,
+      "target": "ALLY",
+      "description": "+6 Angriff für 3 Runden – das Blut kocht, die Klinge folgt."
+    },
+    {
+      "id": "red_death",
+      "name": "Der Rote Tod",
+      "school": "Blut",
+      "level": 4,
+      "manaCost": 28,
+      "effect": "DAMAGE",
+      "value": 320,
+      "perPower": 80,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "320 + 80×ZK Schaden – das letzte Gebet, gehalten in Rot."
+    },
+    {
+      "id": "starlight_lance",
+      "name": "Sternenlichtlanze",
+      "school": "Sternenlicht",
+      "level": 3,
+      "manaCost": 17,
+      "effect": "DAMAGE",
+      "value": 150,
+      "perPower": 40,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "150 + 40×ZK Schaden – Licht, das durch Panzer fällt wie durch Nebel."
+    },
+    {
+      "id": "starlight_blessing",
+      "name": "Sternensegen",
+      "school": "Sternenlicht",
+      "level": 3,
+      "manaCost": 18,
+      "effect": "HEAL",
+      "value": 160,
+      "perPower": 45,
+      "duration": 0,
+      "target": "ALLY",
+      "description": "Heilt 160 + 45×ZK Schadenspunkte – das Licht der Kappen schließt Wunden."
+    },
+    {
+      "id": "starfall",
+      "name": "Sternenfall",
+      "school": "Sternenlicht",
+      "level": 4,
+      "manaCost": 25,
+      "effect": "DAMAGE",
+      "value": 300,
+      "perPower": 80,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "300 + 80×ZK Schaden – der Himmel erfüllt eine sehr alte Schuld."
+    },
+    {
+      "id": "spore_cloud",
+      "name": "Sporennebel",
+      "school": "Myzel",
+      "level": 3,
+      "manaCost": 14,
+      "effect": "DEBUFF",
+      "value": -6,
+      "perPower": 0,
+      "statCode": "INI",
+      "duration": 3,
+      "target": "ENEMY",
+      "description": "-6 Initiative für 3 Runden – wer atmet, verliert."
+    },
+    {
+      "id": "mycelium_armor",
+      "name": "Myzelpanzer",
+      "school": "Myzel",
+      "level": 3,
+      "manaCost": 14,
+      "effect": "BUFF",
+      "value": 6,
+      "perPower": 0,
+      "statCode": "DEF",
+      "duration": 3,
+      "target": "ALLY",
+      "description": "+6 Verteidigung für 3 Runden – tausend Fäden halten die Schläge."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "a_drake_tooth",
+      "name": "Drachenzahn",
+      "slot": "WEAPON",
+      "rarity": "MINOR",
+      "effects": {
+        "ATTACK": 1
+      },
+      "description": "Ein gezogener Zahn der Drachenbrut; die Klinge daran wird nie ganz kalt."
+    },
+    {
+      "id": "a_spore_cap",
+      "name": "Sporenhut",
+      "slot": "HEAD",
+      "rarity": "MINOR",
+      "effects": {
+        "KNOWLEDGE": 1
+      },
+      "description": "Ein Hut vom Rand des Großen Ringes. Wer ihn trägt, hört das Myzel murmeln."
+    },
+    {
+      "id": "a_blood_signet",
+      "name": "Blutsiegel",
+      "slot": "RING",
+      "rarity": "MEDIUM",
+      "effects": {
+        "ATTACK": 1,
+        "POWER": 1
+      },
+      "description": "Ein Siegel aus Schwellenberg-Obsidian, gefüllt mit einem Tropfen Drachenblut."
+    },
+    {
+      "id": "a_amber_heart",
+      "name": "Bernsteinherz",
+      "slot": "NECK",
+      "rarity": "MEDIUM",
+      "effects": {
+        "POWER": 1,
+        "KNOWLEDGE": 2
+      },
+      "description": "Ein Herz aus Waldbernstein, darin schlägt ein schlafender Lichtfunke."
+    },
+    {
+      "id": "a_boots_of_ash",
+      "name": "Aschenstiefel",
+      "slot": "BOOTS",
+      "rarity": "MEDIUM",
+      "effects": {
+        "MOVEMENT": 100
+      },
+      "description": "Stiefel aus gepresster Glut; jede Spur davon glüht noch tagelang."
+    },
+    {
+      "id": "a_dream_spore",
+      "name": "Traumspore",
+      "slot": "MISC",
+      "rarity": "MEDIUM",
+      "effects": {
+        "LUCK": 1,
+        "KNOWLEDGE": 1
+      },
+      "description": "Eine einzelne Traumnacht, eingeschlossen in einer Glaskugel. Nimm sie, wenn der Tag zu hart wird."
+    },
+    {
+      "id": "a_scale_of_ignarok",
+      "name": "Schuppe des Glutfürsten",
+      "slot": "ARMOR",
+      "rarity": "MAJOR",
+      "effects": {
+        "DEFENSE": 3,
+        "DMG_REDUCE_PCT": 10
+      },
+      "description": "Eine Schuppe vom Rücken Ignaroks. Wer sie trägt, kämpft in jedem Feuer wie im Morgennebel."
+    },
+    {
+      "id": "a_wyvern_fang",
+      "name": "Wyvernfang",
+      "slot": "WEAPON",
+      "rarity": "MAJOR",
+      "effects": {
+        "ATTACK": 2,
+        "CREATURE_DMG_PCT": 10
+      },
+      "description": "Ein erbeuteter Wyvernfang als Klinge. Die Brut erkennt ihn – und hält Abstand."
+    },
+    {
+      "id": "a_drake_crown",
+      "name": "Drachenkrone",
+      "slot": "HEAD",
+      "rarity": "MAJOR",
+      "effects": {
+        "POWER": 3,
+        "MORALE": 1
+      },
+      "description": "Ein Reif aus Glutglas und Schuppen. Wer ihn trägt, flüstert mit dem Feuer."
+    },
+    {
+      "id": "a_mycelium_band",
+      "name": "Myzelreif",
+      "slot": "RING",
+      "rarity": "MAJOR",
+      "effects": {
+        "DEFENSE": 2,
+        "KNOWLEDGE": 2
+      },
+      "description": "Ein Ring aus versteinertem Myzel, der im Mondlicht langsam weiterwächst."
+    },
+    {
+      "id": "a_heart_of_the_ember_god",
+      "name": "Herz des Glutgottes",
+      "slot": "MISC",
+      "rarity": "RELIC",
+      "effects": {
+        "POWER": 4,
+        "MORALE": 3
+      },
+      "description": "Ein glimmendes Herzstück aus der Kammer des Glutgottes. Es schlägt für seinen Träger – und gegen alles andere."
+    },
+    {
+      "id": "a_scepter_of_dreams",
+      "name": "Traumzepter",
+      "slot": "WEAPON",
+      "rarity": "RELIC",
+      "effects": {
+        "POWER": 3,
+        "KNOWLEDGE": 3,
+        "LUCK": 2
+      },
+      "description": "Kein Schmied fertigte dieses Zepter – der Wald wuchs es. Wer es hebt, träumt den Sieg zuerst."
+    }
+  ],
+  "buildings": [
+    {
+      "id": "drachenkult_core",
+      "name": "Glutkathedrale",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 2500,
+        "WOOD": 10,
+        "ORE": 10
+      },
+      "requires": [],
+      "effects": {},
+      "description": "Das Herz des Kultes am Fuß des Schwellenbergs. Hier glimmt das Feuer, das niemals erlischt."
+    },
+    {
+      "id": "drachenkult_dw1",
+      "name": "Brutgrube",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 500,
+        "ORE": 6
+      },
+      "requires": [
+        "drachenkult_core"
+      ],
+      "effects": {},
+      "creatureId": "cult_cinderling",
+      "description": "Glutgruben, in denen die Aschgeborenen aus glimmender Erde kriechen."
+    },
+    {
+      "id": "drachenkult_dw2",
+      "name": "Wyvernhorst",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 1500,
+        "ORE": 6,
+        "CRYSTAL": 2
+      },
+      "requires": [
+        "drachenkult_dw1"
+      ],
+      "effects": {},
+      "creatureId": "cult_drake_hatchling",
+      "description": "Ausgehöhlte Kraternischen, in denen die Brut ihre Eier in Schwefelwärme wendet."
+    },
+    {
+      "id": "drachenkult_dw3",
+      "name": "Drachenkaverne",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 2800,
+        "CRYSTAL": 4,
+        "GEMS": 3
+      },
+      "requires": [
+        "drachenkult_dw2"
+      ],
+      "effects": {},
+      "creatureId": "cult_emberdrake",
+      "description": "Weiträumige Höhlen, in denen ausgewachsene Glutdraken ihre Kreise ziehen."
+    },
+    {
+      "id": "drachenkult_dw4",
+      "name": "Magmagießerei",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 4600,
+        "ORE": 12,
+        "CRYSTAL": 5,
+        "GEMS": 3
+      },
+      "requires": [
+        "drachenkult_dw3"
+      ],
+      "effects": {},
+      "creatureId": "cult_magma_colossus",
+      "description": "Kranöfen über Magmadärmen: Hier werden die Kolosse gegossen, Abguss um Abguss."
+    },
+    {
+      "id": "drachenkult_dw5",
+      "name": "Aschedrachenhort",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 6500,
+        "CRYSTAL": 6,
+        "GEMS": 6,
+        "AETHER": 4
+      },
+      "requires": [
+        "drachenkult_dw4"
+      ],
+      "effects": {},
+      "creatureId": "cult_ash_dragon",
+      "description": "Ein Schacht zum Herzen des Berges. Nur die Aschedrachen finden ihn – und den Weg hinaus."
+    },
+    {
+      "id": "drachenkult_ember_altar",
+      "name": "Glutopferaltar",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 2400,
+        "ORE": 6,
+        "GEMS": 4
+      },
+      "requires": [
+        "drachenkult_dw2"
+      ],
+      "effects": {
+        "growth_pct": 20
+      },
+      "description": "Tag und Nacht brennen die Opferschalen. Der Rauch nährt Brut und Schwarm: +20% Wachstum."
+    },
+    {
+      "id": "drachenkult_dragon_oracle",
+      "name": "Drachenorakel",
+      "factionId": "drachenkult",
+      "cost": {
+        "GOLD": 3200,
+        "GEMS": 6,
+        "AETHER": 2
+      },
+      "requires": [
+        "drachenkult_core"
+      ],
+      "effects": {
+        "spells": 2,
+        "income_gems": 1
+      },
+      "description": "Die Priester lesen den Willen des Schlafenden in Lava und Dampf. +2 Zauber, +1 Edelstein täglich."
+    },
+    {
+      "id": "pilzwald_core",
+      "name": "Großer Ring",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 2500,
+        "WOOD": 12,
+        "ORE": 8
+      },
+      "requires": [],
+      "effects": {},
+      "description": "Ein Kreis aus tausend Leuchtkappen, so alt wie der Wald selbst. Hier schlägt das Herz des Myzels."
+    },
+    {
+      "id": "pilzwald_dw1",
+      "name": "Sporenbeet",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 500,
+        "WOOD": 6
+      },
+      "requires": [
+        "pilzwald_core"
+      ],
+      "effects": {},
+      "creatureId": "myco_sporeling",
+      "description": "Schattige Beete, in denen Treibsporen zu Waldwichten keimen."
+    },
+    {
+      "id": "pilzwald_dw2",
+      "name": "Stachelfeld",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 1500,
+        "WOOD": 6,
+        "CRYSTAL": 2
+      },
+      "requires": [
+        "pilzwald_dw1"
+      ],
+      "effects": {},
+      "creatureId": "myco_thorn_cap",
+      "description": "Kalkhaltige Felder, die den Kappen ihre harten Stacheln wachsen lassen."
+    },
+    {
+      "id": "pilzwald_dw3",
+      "name": "Träumerhain",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 2800,
+        "WOOD": 5,
+        "CRYSTAL": 4,
+        "GEMS": 3
+      },
+      "requires": [
+        "pilzwald_dw2"
+      ],
+      "effects": {},
+      "creatureId": "myco_spore_archer",
+      "description": "Hain aus schrägen Röhrenpilzen, in dem die Schützen ihre Wurfblasen ziehen."
+    },
+    {
+      "id": "pilzwald_dw4",
+      "name": "Schwellgewölbe",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 4600,
+        "ORE": 10,
+        "CRYSTAL": 5,
+        "GEMS": 3
+      },
+      "requires": [
+        "pilzwald_dw3"
+      ],
+      "effects": {},
+      "creatureId": "myco_bloat_colossus",
+      "description": "Weite Wurzelhallen, in denen die Kolosse wachsen, bis der Boden nachgibt."
+    },
+    {
+      "id": "pilzwald_dw5",
+      "name": "Tiefentraumkammer",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 6500,
+        "CRYSTAL": 8,
+        "GEMS": 4,
+        "AETHER": 4
+      },
+      "requires": [
+        "pilzwald_dw4"
+      ],
+      "effects": {},
+      "creatureId": "myco_deep_dreamer",
+      "description": "Tiefer, stiller Raum am Grund des Waldes. Wer hier schläft, träumt den Wald – und der Wald träumt ihn."
+    },
+    {
+      "id": "pilzwald_star_garden",
+      "name": "Sterngarten",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 3000,
+        "CRYSTAL": 6,
+        "GEMS": 3
+      },
+      "requires": [
+        "pilzwald_core"
+      ],
+      "effects": {
+        "spells": 2,
+        "income_aether": 1
+      },
+      "description": "Bei Nacht ein Stück Himmel am Boden. Lehrt der Gilde 2 Zauber, +1 Äther täglich."
+    },
+    {
+      "id": "pilzwald_mycelium_web",
+      "name": "Myzelnetz",
+      "factionId": "pilzwald",
+      "cost": {
+        "GOLD": 2200,
+        "CRYSTAL": 4,
+        "GEMS": 2
+      },
+      "requires": [
+        "pilzwald_dw2"
+      ],
+      "effects": {
+        "growth_pct": 15,
+        "income_wood": 2
+      },
+      "description": "Weiße Fäden verweben Höfe und Bruten: +15% Wachstum, +2 Holz täglich."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "brandungsfeuer",
+      "name": "Brandungsfeuer",
+      "description": "Ertrunkene steigen aus dem Nebel der Brandung. Halte die Gezeitenwarte am Perlensund, ehe das Auge der Tiefe ganz erwacht.",
+      "mapW": 17,
+      "mapH": 13,
+      "seed": 3101,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "wellenreich",
+          "isHuman": true,
+          "heroDefId": "nerissa_tidecaller",
+          "townName": "Gezeitenwarte",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Die Ertrunkenen",
+          "factionId": "mistfall",
+          "isHuman": false,
+          "heroDefId": "roderic_gravefang",
+          "townName": "Versunkenhof",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 1,
+        "orePits": 1,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 5,
+        "chests": 3,
+        "artifacts": 2,
+        "guards": 6,
+        "guardPowerBase": 100,
+        "guardPowerScale": 70
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "glutgeburt",
+      "name": "Glutgeburt",
+      "description": "Der Drachenkult erwacht am Schwellenberg. Führe Torgar Glutfaust gegen die Lichtlegion und entreiße dem Morgenwall die erste Glut.",
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 3102,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "drachenkult",
+          "isHuman": true,
+          "heroDefId": "torgar_emberfist",
+          "townName": "Aschewacht",
+          "startResources": {
+            "GOLD": 5500,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Lichtlegion",
+          "factionId": "sonnenbund",
+          "isHuman": false,
+          "heroDefId": "gereon_lightfist",
+          "townName": "Morgenwall",
+          "startResources": {
+            "GOLD": 5500,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 8,
+        "chests": 5,
+        "artifacts": 3,
+        "guards": 9,
+        "guardPowerBase": 120,
+        "guardPowerScale": 90
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "schuppenpfad",
+      "name": "Schuppenpfad",
+      "description": "Nebel und Dornen sperren den Pfad zum Herzen des Berges. Brich durch Morwens Nebelheer und Corins Dornenwacht – der Schlafende wartet.",
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 3103,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "drachenkult",
+          "isHuman": true,
+          "heroDefId": "torgar_emberfist",
+          "townName": "Schuppenhort",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Nebelheer",
+          "factionId": "mistfall",
+          "isHuman": false,
+          "heroDefId": "morwen_duskwhisper",
+          "townName": "Nebelgrund",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Dornenwacht",
+          "factionId": "thornwatch",
+          "isHuman": false,
+          "heroDefId": "corin_greenarrow",
+          "townName": "Dornwall",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 2,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 9,
+        "chests": 5,
+        "artifacts": 3,
+        "guards": 10,
+        "guardPowerBase": 130,
+        "guardPowerScale": 95
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "aether_veins",
+      "name": "Die Ätheradern",
+      "description": "Die Gluthorde gräbt nach den Ätheradern unter der Wolkenesse. Grimbold Ambossfaust muss sie brechen, ehe die Esse der Schmiede erstickt.",
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 3104,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "himmelsschmiede",
+          "isHuman": true,
+          "heroDefId": "grimbold_anvilfist",
+          "townName": "Wolkenesse",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Gluthorde",
+          "factionId": "drachenkult",
+          "isHuman": false,
+          "heroDefId": "valerian_dragonscall",
+          "townName": "Glutkaverne",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Aschenlegion",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "lilith_emberveil",
+          "townName": "Schlackenburg",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 8,
+        "chests": 5,
+        "artifacts": 3,
+        "guards": 10,
+        "guardPowerBase": 125,
+        "guardPowerScale": 92
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "cinders_vs_spores",
+      "name": "Glut gegen Sporen (Hotseat)",
+      "description": "Zwei neue Mächte erheben sich: der Kult am Schwellenberg und der Wald unter den Sternen. Reicht das Gerät herum und entscheidet, wem die Zukunft gehört.",
+      "mapW": 25,
+      "mapH": 17,
+      "seed": 3105,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler 1",
+          "factionId": "drachenkult",
+          "isHuman": true,
+          "heroDefId": "valeska_ashblade",
+          "townName": "Aschethron",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Spieler 2",
+          "factionId": "pilzwald",
+          "isHuman": true,
+          "heroDefId": "grom_capstone",
+          "townName": "Sporenthron",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 3,
+        "sawmills": 3,
+        "orePits": 3,
+        "crystalMines": 2,
+        "gemMines": 2,
+        "aetherMines": 2,
+        "piles": 12,
+        "chests": 8,
+        "artifacts": 5,
+        "guards": 14,
+        "guardPowerBase": 160,
+        "guardPowerScale": 110
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "ember_god_throne",
+      "name": "Thron des Glutgottes",
+      "description": "Vier Mächte ringen am Schwellenberg um den Thron aus Schlacke. Nur wer oben steht, wenn der Glutgott erwacht, wird von ihm erhört.",
+      "mapW": 25,
+      "mapH": 17,
+      "seed": 3106,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "drachenkult",
+          "isHuman": true,
+          "heroDefId": "torgar_emberfist",
+          "townName": "Schwelkuppe",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Traumheer",
+          "factionId": "pilzwald",
+          "isHuman": false,
+          "heroDefId": "briony_starcap",
+          "townName": "Tiefenhain",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Runenheer",
+          "factionId": "himmelsschmiede",
+          "isHuman": false,
+          "heroDefId": "sigrid_aetherforge",
+          "townName": "Wolkenwerk",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        },
+        {
+          "color": "YELLOW",
+          "name": "Aschenhorde",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "rhazgar_firemaw",
+          "townName": "Schlackenturm",
+          "startResources": {
+            "GOLD": 7000,
+            "WOOD": 25,
+            "ORE": 25,
+            "CRYSTAL": 2
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 3,
+        "sawmills": 3,
+        "orePits": 3,
+        "crystalMines": 2,
+        "gemMines": 2,
+        "aetherMines": 2,
+        "piles": 12,
+        "chests": 8,
+        "artifacts": 5,
+        "guards": 14,
+        "guardPowerBase": 160,
+        "guardPowerScale": 110
+      },
+      "dayLimit": null
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "eye_of_the_deep",
+      "name": "Das Auge der Tiefe",
+      "missions": [
+        {
+          "scenarioId": "brandungsfeuer",
+          "carryOver": true,
+          "intro": "Das Lied der Tiefe ist verkungen, doch das Auge der Tiefe wacht – und es hat gelächelt. Entlang der Küsten steigen Ertrunkene aus dem Nebel der Brandung, alte Siegel zerbröckeln wie Muschelschalen, und im Perlennest flüstert man von einem Beben aus der Tiefe. Nerissa Flutenruf nimmt Stab und Lied und zieht zur Gezeitenwarte am Perlensund: Halte die Warte, reinige die Strände und lausche dem Wasser – das Auge spricht nur zu denen, die nicht wegsehen.",
+          "outro": "Die Gezeitenwarte steht, und die Ertrunkenen sinken zurück in den Nebel. Doch der Sieg zeigt das wahre Gesicht des Feindes: Die Siegel am Grund der Welt bröckeln nicht von allein – etwas nagt an ihnen, etwas Geduldiges. Das Lied der Tiefe verlangt nach einem zweiten Vers, und der führt landeinwärts."
+        },
+        {
+          "scenarioId": "storm_reach",
+          "carryOver": true,
+          "intro": "Der zweite Vers des Liedes liegt verborgen in den versunkenen Tempeln der Sturmküste. Doch die Küste gehört Morwen Dämmerschein und ihrer Grabwache, die im Nebel auf Beute lauern, und die Stürme dieses Jahres tragen Asche. Nerissa folgt der Melodie der Tiefe durch Klippen und Sturmböen: Erobere die Küstenpfade, wirf die Nebelfälle zurück und hebe, was das Wasser niemals vergessen hat.",
+          "outro": "Die Sturmküste schweigt. In einem versunkenen Tempel findet Nerissa steinerne Tafeln: Sie erzählen von einem Herzen aus Feuer unter dem Schwellenberg und von einem Bund alter Mächte, der es einst fesselte. Ein Mitglied dieses Bundes lebt noch – die Himmelsschmiede. Und das Feuer träumt bereits davon, was es verschlucken will."
+        },
+        {
+          "scenarioId": "abyssal_gate",
+          "carryOver": true,
+          "intro": "Das Abgrundstor steht offen, und der Riss darunter weitet sich mit jedem Beben. Elara Dornherz und ihre Dornenwache umstellen die Schwelle, denn sie fürchten, was nun durchbricht: Kreaturen des Hungers, von der Tiefe selbst formiert. Nerissa muss die Schwelle erreichen, ehe das letzte Siegel fällt. Kämpfe dich durch die Grenzwälder, bezwinge die Wächter des Hains und stehe am Tor, wenn die Tiefe nach dir greift.",
+          "outro": "Das Tor steht, die Siegel hielten – knapp. Doch am Grund des Risses erkennt Nerissa die Wahrheit: Das Auge der Tiefe ist kein Feind. Es ist der letzte Wächter dessen, was unter aller Welt schläft – und es ist müde geworden. Nur eine Macht kann die Ordnung der Meere noch einmal aufrichten: der Leviathan selbst."
+        },
+        {
+          "scenarioId": "wrath_of_leviathan",
+          "carryOver": true,
+          "intro": "Am Ende aller Lieder wartet die Tiefe. Nerissa ruft den Leviathan herauf, das Urwesen der allersten Flut, um das müde Auge zu entlasten. Doch drei Mächte beanspruchen die endgültige Vorherrschaft: Aldgrims Runenheere, Lysandras bleiche Geister und Rhazgars Aschenhorde. Nur eine Macht bleibt oben, wenn die letzte Welle bricht. Herrsche über alle Gewässer, lass das Auge der Tiefe ruhen – und das Lied in Ewigkeit erklingen.",
+          "outro": "Der Leviathan erhebt sich, und die Welt hält den Atem an. Aldgrim, Lysandra und Rhazgar beugen sich der Urkraft der Flut oder sinken in sie. Nerissa singt den letzten Vers leise in die Brandung, und tief unten schließt das müde Auge endlich – ein Wächter, der nun weiß, dass er nicht allein wacht. Das Wellenreich leuchtet von Küste zu Küste."
+        }
+      ]
+    },
+    {
+      "id": "heart_of_aether",
+      "name": "Herz aus Äther",
+      "missions": [
+        {
+          "scenarioId": "sparks_of_the_forge",
+          "carryOver": true,
+          "intro": "Die Krone ist geschmiedet, die Esse ruht – doch unter den Bergpfaden glüht ein neues, hungriges Feuer: Der Drachenkult erwacht am Schwellenberg, und sein Atem versengt die Wolken. Grimbold Ambossfaust greift erneut zum Hammer. Entfache die alte Funke: Halte die Pässe der Himmelsschmiede, wirf die Vorhut des Kultes zurück und lass den Amboss von Neuem erklingen. Die Welt braucht Werke, die nicht zerbrechen – wieder.",
+          "outro": "Die Vorhut weicht, und die Himmelsschmiede atmet frei. Doch in den Schlacken der Angreifer findet Grimbold Zeichen einer Schrift, die älter ist als jede Rune: Das Feuer des Kultes ist kein gewöhnliches Feuer – es träumt, und sein Traum heißt Äther. Sigrid Ätherschmiedin wiegt die Proben und wird blass: Die Ätheradern der Schmiede sind das nächste Ziel."
+        },
+        {
+          "scenarioId": "aether_veins",
+          "carryOver": false,
+          "intro": "Die Gluthorde des Kultes gräbt nach den Ätheradern unter der Wolkenesse, und die Aschenlegion sichert ihnen den Rücken. Verliert die Schmiede ihren Äther, verstummt für immer jeder Hammerfall. Grimbold Ambossfaust führt die Eisenwache hinab in die Kraterfelder: Brich die Horde, halte die Adern offen und schlage die Aschenlegion in ihre eigene Schlacke. Was aus Äther gebunden ist, zerbricht nicht.",
+          "outro": "Die Adern halten. Aus geborgenem Ätherkern schmiedet Grimbold den ersten Reif eines neuen Werks: das Herz aus Äther, das den Traum des Glutgottes binden soll. Doch ein Herz allein trägt nicht – es braucht ein Bündnis. Und der Sonnenbund hat seit Tagen Boten geschickt, die niemand beantwortet hat."
+        },
+        {
+          "scenarioId": "first_sparks",
+          "carryOver": false,
+          "intro": "Der Sonnenbund bietet die Waffenbruderschaft, die die Schmiede braucht. Alaric Morgenklinge führt das Lichtbanner gegen die Aschenlegion, die sich dem Kult gebeugt hat – diesmal kämpfst du an seiner Seite. Halte Lichtwacht und die Minen der Vorlande, schlage die Glutlegion zurück und ebnest dem Bund der Alten den Weg zum Schwellenberg: Das Herz aus Äther braucht Verbündete, ehe es geschlagen wird.",
+          "outro": "Die Aschenlegion ist geschlagen, der Bund der alten Banner besiegelt. Doch die Späher bringen böse Kunde: Am Schwellenberg reckt sich etwas aus dem Krater, das die Sterne verdunkelt. Der große Marsch beginnt – und das Herz aus Äther muss fertig sein, ehe er endet."
+        },
+        {
+          "scenarioId": "ashen_march",
+          "carryOver": false,
+          "intro": "Der große Marsch beginnt: Seraphina Lichtschleier führt das versammelte Lichtbanner gegen die Glutlegion Malgars – und gegen den Verrat im eigenen Lager. Während Grimbold das Herz aus Äther vollendet, entscheidet sich auf den Aschenfeldern, ob der Bund der Alten hält. Schlage die Legion, entlarve den Verrat und halte die Banner beisammen: Das Herz braucht Zeit, mehr als alles andere.",
+          "outro": "Die Banner halten, der Verrat bricht, die Glutlegion zerstreut sich in Rauch. Am Schwellenberg trägt Grimbold das vollendete Herz aus Äther in die Risse des Berges – und der Traum des Glutgottes wird für ein Zeitalter gebunden. Die Esse kühlt, die Runen singen leise. Was aus Feuer und Äther geschmiedet wurde, hält, was es verspricht."
+        }
+      ]
+    },
+    {
+      "id": "awakening_of_the_ember_god",
+      "name": "Erwachen des Glutgottes",
+      "missions": [
+        {
+          "scenarioId": "glutgeburt",
+          "carryOver": true,
+          "intro": "Tausend Jahre hat der Drachenkult im Verborgenen gedient: Asche gesegnet, Brut genährt, Gebete gesungen, die niemand versteht. Nun hat das Orakel gesprochen – der Schlafende regt sich. Torgar Glutfaust, einst Sklave in den Schwefelminen, führt den ersten Schwarm aus Aschewacht: Erbreche den Schatten des Berges und entreiße der Lichtlegion den Morgenwall. Die erste Glut muss brennen, hell genug, um sie von fern zu sehen.",
+          "outro": "Der Morgenwall fällt, und die erste Glut brennt über die Grenzen des Berges hinaus. In den Archiven der Lichtlegion findet Torgar Karten eines alten Weges: den Schuppenpfad, gesperrt von den Reichen, die den Bruch der Krone überlebten. Der Weg zum Herzen des Berges führt mitten durch sie hindurch."
+        },
+        {
+          "scenarioId": "schuppenpfad",
+          "carryOver": false,
+          "intro": "Der Schuppenpfad ist der einzige Weg zum Herzen des Berges – und seit dem Bruch der Krone sperren ihn zwei alte Reiche: Morwens Nebelheer im Norden, Corins Dornenwacht im Süden. Torgar Glutfaust und die wachsenden Schwärme des Kultes brechen auf. Brich durch Nebel und Dornen, öffne den Pfad für die Brut – der Schlafende wartet nicht ewig, und sein Traum wird unruhiger.",
+          "outro": "Der Pfad ist offen, der Berg dröhnt näher. Doch der Sieg hat die alten Reiche wachgerüttelt: An der Dornengrenze schmieden Nebelfall und Aschenpakt einen Bund gegen den Kult, und die letzte Furt wird hart erkauft. Was dort geschieht, wird der Kult erst verstehen, wenn er es mit eigenen Augen sieht."
+        },
+        {
+          "scenarioId": "border_of_thorns",
+          "carryOver": false,
+          "intro": "Dieses Kapitel zeigt die andere Seite der Flamme: Elara Dornherz, Hüterin der Dornengrenze, empfängt Boten aus Nebel und Asche, die sich gegen den Berg verbünden wollen – und Preise nennen, die kein Wald bezahlen kann. Halte die Dornengrenze gegen Morwens Grabwache und Liliths Glutklingen. Wer die Grenze nicht hält, wird nie verstehen, was der Kult wirklich will – und wer sie hält, sieht es viel zu früh.",
+          "outro": "Elara hielt die Grenze – knapp, gegen Grabwache und Glutklingen. Doch im Nachhall der Schlacht versteht sie den Kult endlich: Er will nicht erobern. Er will erwachen. Am Schwellenberg öffnet sich der Krater, und der Thron aus Schlacke wartet auf seinen Ersten. Niemand wird ihn mehr aufhalten, der nicht weiß, wo er steht."
+        },
+        {
+          "scenarioId": "ember_god_throne",
+          "carryOver": true,
+          "intro": "Der Krater steht offen, und der Thron aus Schlacke wartet auf seinen Ersten. Drei Mächte sind dem Ruf des Berges gefolgt: Brionys Traumheere des Pilzwaldes, Sigrids Werke aus Äther und Eisen, Rhazgars Aschenhorde. Torgar Glutfaust steigt mit den letzten Schwärmen auf. Bezwing die drei Banner, setze dich auf den Thron am Feuer – der Schlafende öffnet das Auge für den, der oben steht.",
+          "outro": "Der Thron ist errungen. Der Glutgott öffnet das Auge – und sieht in Torgar Glutfaust den Sklavenjungen von einst, der niemals Angst vor Feuer hatte. Traumheere weichen, Schmieden verneigen sich, das Aschenbanner zerbricht. Der Kult herrscht nun nicht über den Berg – er ist der Berg. Und über Eldoria geht ein zweiter Morgen auf, rot wie die erste Glut."
+        }
+      ]
+    }
+  ],
+  "texts": {
+    "lore_drachenkult": "Der Drachenkult diente dem schlummernden Urdrachen, ehe es Königreiche gab. Asche segnen, Brut nähren, Geduld halten: drei Gebote, tausend Jahre lang eingehalten.",
+    "lore_pilzwald": "Der Pilzwald ist kein Ort, sondern ein Wesen: ein Myzel, das unter leuchtenden Kappen träumt. Wer ihn betritt, träumt mit – ob er will oder nicht.",
+    "lore_ember_god": "Unter dem Schwellenberg schläft der Glutgott – das erste Feuer der Welt. Der Kult zählt die Zeichen seines Erwachens; alle anderen Völker zählen die Reste ihres Mutes.",
+    "lore_ignarok": "Ignarok der Glutfürst wacht am Kraterrand. Er fragt nicht, wer kommt – er entscheidet nur, wer geht. Die Bilanz seiner Entscheidungen ist ernüchternd.",
+    "lore_mycelia": "Mycelia die Urmutter wächst unter allen Wäldern Eldorias. Sie erinnert sich an den Tag, als der Himmel zerbrach – und wem sie davon erzählt hat, kehrte nie wieder.",
+    "lore_blood_magic": "Die Blutmagie des Kultes leiht sich Kraft vom eigenen Fleisch: Adern als Runen, Herzschlag als Takt. Mächtig ist sie – und sie nennt ihren Preis nie im Voraus.",
+    "lore_starlight": "Sternenlicht ist das Leuchten in den Kappen des Pilzwaldes: ein Licht, das nicht wärmt, sondern weiß. Die Traumweber weben daraus Zauber, die mehr erhellen als Schlachtfelder.",
+    "week_of_embers": "Woche der Glut: Der Schwellenberg streut Asche, und in den Brutgruben des Kultes wächst die Zahl der Jungen schneller als sonst.",
+    "month_of_spores": "Monat der Sporen: Das Myzel wächst über Pfade und Mauern; in allen Behausungen des Pilzwaldes wimmelt es vor Leben.",
+    "week_of_starlight": "Woche des Sternenlichts: Nachts leuchten die Pilzwälder wie umgekehrte Himmel. Heiler flüstern, ihre Zauber stünden dieser Woche näher.",
+    "month_of_the_dragon": "Monat des Drachen: Wyvern kreisen höher, Drachenbrut wächst schneller, und der Kult singt lauter als je zuvor.",
+    "lore_schwellenberg": "Der Schwellenberg ist kein Vulkan, sagen die Glutpriester – es ist eine Wiege. Und das Grollen darin ist kein Zorn, sondern Schlaf."
+  }
+}

@@ -36,6 +36,10 @@ fun factionPalette(factionId: String?): Palette = when {
         Palette(Color(0xFF2a6a9a), Color(0xFF6ad9e8), Color(0xFFf4e8c0), Color(0xFF173a54))
     factionId.contains("forge") || factionId.contains("rune") || factionId.contains("sky") ->
         Palette(Color(0xFF6b4a2a), Color(0xFFd98a3a), Color(0xFF8ad9e8), Color(0xFF3a2818))
+    factionId.contains("drachen") || factionId.contains("cult") || factionId.contains("ember") || factionId.contains("vulcan") ->
+        Palette(Color(0xFF4a1f1f), Color(0xFFd94a2a), Color(0xFFffb03a), Color(0xFF2a0f0f))
+    factionId.contains("pilz") || factionId.contains("spore") || factionId.contains("myco") || factionId.contains("mushroom") ->
+        Palette(Color(0xFF5a3a6a), Color(0xFFb47ad9), Color(0xFF8fd964), Color(0xFF322040))
     else -> Palette(Color(0xFF6b6355), Color(0xFFa89877), Color(0xFF7a9ad9), Color(0xFF2e2a22))
 }
 
@@ -588,6 +592,8 @@ fun DrawScope.town(cx: Float, cy: Float, size: Float, factionId: String, ownerCo
         factionId.startsWith("ash") -> ashTown(cx, groundY, size, pal)
         factionId.startsWith("mist") -> mistTown(cx, groundY, size, pal)
         factionId.startsWith("thorn") -> thornTown(cx, groundY, size, pal)
+        factionId.contains("drachen") || factionId.contains("cult") || factionId.contains("ember") || factionId.contains("vulcan") -> dragonCultTown(cx, groundY, size, pal)
+        factionId.contains("pilz") || factionId.contains("spore") || factionId.contains("myco") || factionId.contains("mushroom") -> mushroomTown(cx, groundY, size, pal)
         else -> genericTown(cx, groundY, size, pal)
     }
 
@@ -675,6 +681,58 @@ private fun DrawScope.genericTown(cx: Float, groundY: Float, size: Float, pal: P
     tower(cx + size * 0.25f, groundY - size * 0.5f, size * 0.28f, pal, pal.secondary)
     tower(cx - size * 0.13f, groundY - size * 0.85f, size * 0.32f, pal, pal.secondary)
     gate(cx, groundY, size * 0.12f, size * 0.3f, pal.dark)
+}
+
+/** Drachenkult: Vulkanfeste mit Zackenspitzen und Glut. */
+private fun DrawScope.dragonCultTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    gradRect(cx - size * 0.48f, groundY - size * 0.62f, size * 0.96f, size * 0.42f, Color(0xFF4a1a12), Color(0xFF26100a))
+    // Zackentürme mit Glutfenster
+    for ((dx, w) in listOf(-0.58f to 0.3f, 0.28f to 0.3f, -0.14f to 0.38f)) {
+        val p = Path().apply {
+            moveTo(cx + dx * size, groundY - size * 0.5f)
+            lineTo(cx + dx * size - w * size * 0.5f, groundY - size * 0.5f)
+            lineTo(cx + dx * size, groundY - size * 1.35f)
+            lineTo(cx + dx * size + w * size * 0.5f, groundY - size * 0.5f)
+            close()
+        }
+        fillPathBrush(p, Brush.verticalGradient(listOf(Color(0xFF6a2418), Color(0xFF26100a)), startY = groundY - size * 1.35f, endY = groundY - size * 0.5f))
+        drawCircle(Color(0xFFd94a2a), size * 0.05f, Offset(cx + dx * size, groundY - size * 0.7f))
+    }
+    // Glutgruben-Tor + Feuerschein
+    gate(cx, groundY, size * 0.13f, size * 0.34f, Color(0xFFd94a2a))
+    drawCircle(Color(0x44ffb03a), size * 0.3f, Offset(cx, groundY - size * 0.3f))
+    // Drachen-Silhouette über dem Hauptturm
+    val drake = Path().apply {
+        moveTo(cx - size * 0.3f, groundY - size * 1.45f)
+        quadraticBezierTo(cx, groundY - size * 1.7f, cx + size * 0.3f, groundY - size * 1.45f)
+        lineTo(cx + size * 0.2f, groundY - size * 1.5f)
+        lineTo(cx, groundY - size * 1.55f)
+        lineTo(cx - size * 0.2f, groundY - size * 1.5f)
+        close()
+    }
+    fillPath(drake, Color(0xFFd94a2a))
+}
+
+/** Pilzwald: lebende Riesenpilz-Burg. */
+private fun DrawScope.mushroomTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    fun mushroom(dx: Float, w: Float, h: Float, capColor: Color) {
+        // Stiel
+        gradRect(cx + dx * size - w * size * 0.16f, groundY - h * size, w * size * 0.32f, h * size, Color(0xFFd9c8b0), Color(0xFFb0a08a))
+        // Kappe (Halbkugel) mit Punkten
+        val cap = Path().apply {
+            arcTo(rect = Rect(cx + dx * size - w * size * 0.5f, groundY - h * size - w * size * 0.5f, cx + dx * size + w * size * 0.5f, groundY - h * size + 0.0001f), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
+        }
+        fillPathBrush(cap, Brush.verticalGradient(listOf(capColor, capColor.copy(alpha = 0.6f)), startY = groundY - h * size - w * size * 0.5f, endY = groundY - h * size))
+        drawCircle(Color(0xFFf4e8c0), w * size * 0.07f, Offset(cx + dx * size - w * size * 0.25f, groundY - h * size - w * size * 0.25f))
+        drawCircle(Color(0xFFf4e8c0), w * size * 0.05f, Offset(cx + dx * size + w * size * 0.15f, groundY - h * size - w * size * 0.2f))
+    }
+    mushroom(-0.45f, 0.55f, 0.75f, pal.primary)
+    mushroom(0.42f, 0.5f, 0.68f, pal.primary)
+    mushroom(-0.02f, 0.8f, 1.1f, pal.secondary)
+    gate(cx, groundY, size * 0.11f, size * 0.3f, pal.accent)
+    // Sporen-Wölkchen
+    drawCircle(Color(0x44b47ad9), size * 0.18f, Offset(cx - size * 0.55f, groundY - size * 0.9f))
+    drawCircle(Color(0x44b47ad9), size * 0.14f, Offset(cx + size * 0.5f, groundY - size * 0.75f))
 }
 
 private fun DrawScope.tower(x: Float, y: Float, w: Float, pal: Palette, roofColor: Color) {

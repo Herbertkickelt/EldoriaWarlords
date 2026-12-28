@@ -103,7 +103,7 @@ private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Uni
             modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
         )
         Text(
-            "6 Fraktionen · 15 Szenarien · 4 Kampagnen",
+            "8 Fraktionen · 21 Szenarien · 7 Kampagnen",
             color = Color(0xFF8a7a5f), fontSize = 10.sp
         )
 
