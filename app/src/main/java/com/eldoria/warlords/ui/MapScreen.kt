@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.GameEngine
 import com.eldoria.warlords.core.Hex
+import com.eldoria.warlords.core.Resource
 import com.eldoria.warlords.core.HexMath
 import kotlin.math.min
 import com.eldoria.warlords.core.HeroSystem
@@ -64,6 +65,7 @@ fun MapScreen(vm: GameViewModel) {
     var initialized by remember { mutableStateOf(false) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var showLog by remember { mutableStateOf(false) }
+    var infoPopup by remember { mutableStateOf<TileInfo?>(null) }
 
     // Tutorial (erste Partie, 4 Schritte)
     val tutorialSteps = remember(vm.settings.language) {
@@ -220,10 +222,9 @@ fun MapScreen(vm: GameViewModel) {
                         }
                     }
                     .pointerInput(state, vm.selectedHeroId) {
-                        detectTapGestures { offset ->
+                        fun pickHex(offset: Offset): Hex? {
                             val wx = (offset.x - camera.offsetX) / camera.scale
                             val wy = (offset.y - camera.offsetY) / camera.scale
-                            // 3D: nächstgelegenen Hex (inkl. Elevation) suchen
                             var best = Hex(0, 0)
                             var bestD = Float.MAX_VALUE
                             val estY = (wy / MAP_TILT / (HEX_SIZE * 1.5f)).toInt()
@@ -239,17 +240,27 @@ fun MapScreen(vm: GameViewModel) {
                                 val d = (wx - sx) * (wx - sx) + (wy - sy) * (wy - sy)
                                 if (d < bestD) { bestD = d; best = Hex(hx, hy) }
                             }
-                            val hex = if (bestD < (HEX_SIZE * 1.5f) * (HEX_SIZE * 1.5f)) best else null
-                            if (hex != null && state.inBounds(hex.x, hex.y)) {
-                                // eigener Held angetippt? → auswählen
-                                val heroThere = state.heroAt(hex.x, hex.y)
-                                if (heroThere != null && heroThere.owner == state.activePlayer) {
-                                    vm.selectHero(heroThere.id)
-                                } else {
-                                    vm.tapTile(hex.x, hex.y)
+                            return if (bestD < (HEX_SIZE * 1.5f) * (HEX_SIZE * 1.5f)) best else null
+                        }
+                        detectTapGestures(
+                            onTap = { offset ->
+                                val hex = pickHex(offset) ?: return@detectTapGestures
+                                if (state.inBounds(hex.x, hex.y)) {
+                                    val heroThere = state.heroAt(hex.x, hex.y)
+                                    if (heroThere != null && heroThere.owner == state.activePlayer) {
+                                        vm.selectHero(heroThere.id)
+                                    } else {
+                                        vm.tapTile(hex.x, hex.y)
+                                    }
+                                }
+                            },
+                            onLongPress = { offset ->
+                                val hex = pickHex(offset) ?: return@detectTapGestures
+                                if (state.inBounds(hex.x, hex.y)) {
+                                    infoPopup = tileInfo(state, vm, hex.x, hex.y)
                                 }
                             }
-                        }
+                        )
                     }
             ) {
                 withTransform({
@@ -260,6 +271,32 @@ fun MapScreen(vm: GameViewModel) {
                 }
             }
 
+            infoPopup?.let { info ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { infoPopup = null },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(info.emoji, fontSize = 20.sp)
+                            Text(
+                                "  " + info.title,
+                                color = Color(0xFFe8b64c), fontSize = 17.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            info.lines.forEach { line ->
+                                Text(line, color = Color(0xFFe8dcc0), fontSize = 13.sp, lineHeight = 17.sp)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = { infoPopup = null }) {
+                            Text("Schließen", color = Color(0xFFe8b64c))
+                        }
+                    }
+                )
+            }
             if (showLog) {
                 LogOverlay(
                     state,
@@ -529,4 +566,148 @@ private fun DrawScope.drawWorld(
         val selected = vm.selectedHeroId == hero.id
         heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected, selPulse)
     }
+}
+
+
+// ============================================================
+//  Langdruck-Info-Popup
+// ============================================================
+
+private data class TileInfo(val emoji: String, val title: String, val lines: List<String>)
+
+private fun armySummary(state: com.eldoria.warlords.core.GameState, content: com.eldoria.warlords.core.GameContent, army: com.eldoria.warlords.core.Army): String {
+    if (army.stacks.none { it.count > 0 }) return "keine Truppen"
+    val power = army.stacks.sumOf { st ->
+        (content.creature(st.creatureId)?.let { com.eldoria.warlords.core.creatureScore(it) } ?: 0) * st.count
+    }
+    val units = army.stacks.sumOf { it.count }
+    return army.stacks.joinToString(", ") { content.creatureName(it.creatureId) + " x" + it.count } +
+        "  (Kraft ~" + power + ", " + units + " Einheiten)"
+}
+
+private fun tileInfo(state: com.eldoria.warlords.core.GameState, vm: GameViewModel, x: Int, y: Int): TileInfo {
+    val content = vm.content
+    val explored = GameEngine.isExplored(state, state.activePlayer, x, y)
+    val terrainId = state.terrainAt(x, y)
+    val terrainName = when (terrainId) {
+        "grass" -> "Grasland"; "forest" -> "Wald"; "hills" -> "Huegel"
+        "mountain" -> "Gebirge"; "water" -> "Wasser"; "swamp" -> "Sumpf"
+        "sand" -> "Wueste"; "snow" -> "Schneefeld"; else -> terrainId
+    }
+    val cost = HexMath.tileCost(state, content, x, y)
+    val costLine = if (cost < 0) "unpassierbar" else "Bewegungskosten: " + cost
+
+    if (!explored) {
+        return TileInfo("🌫️", "Unbekanntes Gebiet", listOf("Noch nicht erforscht.", "Gelaende: " + terrainName))
+    }
+
+    // Held an dieser Position?
+    state.heroAt(x, y)?.let { h ->
+        val stats = HeroSystem.heroStats(h, content)
+        val lines = listOf(
+            "Fraktion: " + (content.faction(h.factionId)?.name ?: h.factionId) + "  ·  " + state.player(h.owner).name,
+            "Level " + h.level + "  ·  XP " + h.xp,
+            "Angriff " + stats.attack + " · Verteidigung " + stats.defense +
+                " · Zauberkraft " + stats.power + " · Wissen " + stats.knowledge,
+            "Bewegung: " + h.movementLeft + "/" + stats.movement + "  ·  Mana: " + h.mana,
+            "Armeekraft ~" + com.eldoria.warlords.core.HeroSystem.heroPower(h, content),
+            "Artefakte: " + h.artifacts.size + "  ·  Zauber: " + h.spells.size,
+            "Armee: " + armySummary(state, content, h.army)
+        )
+        val hDef = content.heroDef(h.defId)
+        return TileInfo("🐎", h.name + (if (hDef?.title?.isNotBlank() == true) " – " + hDef.title else ""), lines)
+    }
+
+    // Stadt?
+    state.townAt(x, y)?.let { t ->
+        val stationed = state.heroes.firstOrNull { it.alive && it.inTownId == t.id && it.owner == t.owner }
+        val garrisonPower = t.garrison.stacks.sumOf { st ->
+            (content.creature(st.creatureId)?.let { com.eldoria.warlords.core.creatureScore(it) } ?: 0) * st.count
+        }
+        val lines = mutableListOf(
+            "Besitzer: " + state.player(t.owner).name + "  ·  Fraktion: " + (content.faction(t.factionId)?.name ?: t.factionId),
+            "Gebaeude: " + t.buildings.size,
+            "Garnison: " + armySummary(state, content, t.garrison) + "  (Kraft ~" + garrisonPower + ")"
+        )
+        stationed?.let { lines.add("Stationierter Held: " + it.name + " (Level " + it.level + ")") }
+        val daily = t.buildings.sumOf { bId -> content.building(bId)?.effects?.get("income_gold") ?: 0 }
+        if (daily > 0) lines.add("Gold-Einkommen aus Gebaeuden: " + daily + "/Tag")
+        return TileInfo("🏰", t.name, lines)
+    }
+
+    // Objekt?
+    state.objectAt(x, y)?.let { obj ->
+        val res = obj.resource?.let { runCatching { Resource.valueOf(it) }.getOrNull() }
+        when (obj.type) {
+            "MINE" -> {
+                val resName = when (res) {
+                    Resource.GOLD -> "Goldmine"; Resource.WOOD -> "Saegewerk"; Resource.ORE -> "Erzgrube"
+                    Resource.CRYSTAL -> "Kristallmine"; Resource.GEMS -> "Edelsteinmine"
+                    Resource.AETHER -> "Aetherquelle"; else -> obj.resource ?: "Mine"
+                }
+                val ownerLine = obj.owner?.let { "Erobert von: " + state.player(it).name } ?: "Noch nicht erobert (Karte antippen zum Erobern)"
+                return TileInfo("⛏️", resName, listOf(ownerLine, "Einkommen: " + obj.amount + " pro Tag"))
+            }
+            "PILE" -> return TileInfo("💰", "Rohstoffhaufen", listOf(
+                GameEngine.resName(res ?: Resource.GOLD) + ": " + obj.amount,
+                "Betreten zum Aufsammeln."
+            ))
+            "CHEST" -> return TileInfo("🧰", "Truhe", listOf(
+                obj.amount.toString() + " Gold und Erfahrung",
+                "Betreten zum Oeffnen."
+            ))
+            "ARTIFACT" -> {
+                val art = obj.artifactId?.let { content.artifact(it) }
+                return TileInfo("💎", art?.name ?: "Artefakt", listOf(
+                    "Seltenheit: " + (art?.rarity ?: "?"),
+                    art?.description ?: "",
+                    "Slot: " + (art?.slot ?: "?"),
+                    "Betreten zum Aufsammeln."
+                ).filter { it.isNotBlank() })
+            }
+            "GUARD" -> {
+                val power = obj.guards.sumOf { st ->
+                    (content.creature(st.creatureId)?.let { com.eldoria.warlords.core.creatureScore(it) } ?: 0) * st.count
+                }
+                val lines = mutableListOf("Bewachte Position – Kampf beim Angriff!")
+                obj.guards.forEach { st ->
+                    lines.add(content.creatureName(st.creatureId) + " x" + st.count + "  (Kraft ~" +
+                        ((content.creature(st.creatureId)?.let { com.eldoria.warlords.core.creatureScore(it) } ?: 0) * st.count) + ")")
+                }
+                lines.add("Gesamt: ~" + power)
+                return TileInfo("☠️", "Waechter", lines)
+            }
+            "BANK" -> {
+                val lines = mutableListOf("Kreaturenbank: " + obj.amount + " Gold Beute")
+                obj.artifactId?.let { lines.add("Zusaetzlich: " + (content.artifact(it)?.name ?: it)) }
+                obj.guards.forEach { st -> lines.add("Wacht: " + content.creatureName(st.creatureId) + " x" + st.count) }
+                lines.add("Einmalig pluenderbar – starke Wache!")
+                return TileInfo("🏦", "Kreaturenbank", lines)
+            }
+            "SHRINE" -> return TileInfo("📜", "Lernstein", listOf(
+                "Sofort " + obj.amount + " Erfahrungspunkte",
+                "Betreten zum Lernen."
+            ))
+            "WHEEL" -> return TileInfo("🌬️", "Windmuehle", listOf(
+                "Schenkt einmalig " + obj.amount + " " + (obj.resource ?: ""),
+                "Betreten zum Empfangen."
+            ))
+            "FORT" -> {
+                val ownerLine = obj.owner?.let { "Erobert von: " + state.player(it).name } ?: "Noch neutral"
+                return TileInfo("🏰", "Festung (Area of Control)", listOf(
+                    ownerLine,
+                    "Eroberung wechselt ALLE Minen im Umkreis von 3 Feldern!",
+                    "Wacht: " + obj.guards.sumOf { it.count } + " Einheiten"
+                ))
+            }
+            "TEAR" -> return TileInfo("🏆", "Traene der Ascha", listOf(
+                "SOFORTIGER SIEG beim Erobern + " + obj.amount + " Gold!",
+                "Wacht: " + obj.guards.sumOf { it.count } + " Einheiten (Boss!)",
+                "Wage den Angriff nur mit einer grossen Armee."
+            ))
+        }
+    }
+
+    // Nur Gelaende
+    return TileInfo("📍", terrainName, listOf(costLine))
 }
