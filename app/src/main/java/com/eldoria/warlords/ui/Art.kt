@@ -1,0 +1,902 @@
+package com.eldoria.warlords.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
+import com.eldoria.warlords.core.CreatureDef
+import com.eldoria.warlords.core.GameContent
+import com.eldoria.warlords.core.Resource
+import kotlin.math.abs
+import kotlin.math.sin
+
+// ============================================================
+//  Daten & Logik (kein DrawScope)
+// ============================================================
+
+data class Palette(val primary: Color, val secondary: Color, val accent: Color, val dark: Color)
+
+fun factionPalette(factionId: String?): Palette = when {
+    factionId == null -> Palette(Color(0xFF6b6355), Color(0xFFa89877), Color(0xFF403a30), Color(0xFF2e2a22))
+    factionId.startsWith("sun") -> Palette(Color(0xFFe6e2d5), Color(0xFFe8b64c), Color(0xFF4a90d9), Color(0xFFb0a888))
+    factionId.startsWith("ash") -> Palette(Color(0xFF50241e), Color(0xFFd94a4a), Color(0xFFffb03a), Color(0xFF2a0f0c))
+    factionId.startsWith("mist") -> Palette(Color(0xFF3a3550), Color(0xFF9a7ad9), Color(0xFFcfcfd9), Color(0xFF232030))
+    factionId.startsWith("thorn") -> Palette(Color(0xFF4a6b3a), Color(0xFF8fd964), Color(0xFFc9a34a), Color(0xFF2e4223))
+    factionId.startsWith("tide") || factionId.contains("wellen") || factionId.contains("wave") || factionId.contains("sea") ->
+        Palette(Color(0xFF2a6a9a), Color(0xFF6ad9e8), Color(0xFFf4e8c0), Color(0xFF173a54))
+    factionId.contains("forge") || factionId.contains("rune") || factionId.contains("sky") ->
+        Palette(Color(0xFF6b4a2a), Color(0xFFd98a3a), Color(0xFF8ad9e8), Color(0xFF3a2818))
+    else -> Palette(Color(0xFF6b6355), Color(0xFFa89877), Color(0xFF7a9ad9), Color(0xFF2e2a22))
+}
+
+fun hexPath(cx: Float, cy: Float, size: Float): Path {
+    val p = Path()
+    val h = size * 0.8660254f
+    p.moveTo(cx + h, cy - size / 2)
+    p.lineTo(cx + h, cy + size / 2)
+    p.lineTo(cx, cy + size)
+    p.lineTo(cx - h, cy + size / 2)
+    p.lineTo(cx - h, cy - size / 2)
+    p.lineTo(cx, cy - size)
+    p.close()
+    return p
+}
+
+enum class Body { HUMANOID, QUADRUPED, WISP, TREANT, DRAGON, GOLEM, CLOAKED }
+enum class Head { NONE, HUMAN, SKULL, HELMET, HOOD, HORNS, HALO, ANTLERS }
+enum class Weapon { NONE, SWORD, BOW, STAFF, CLUB, CLAWS, WHIP, SPEAR }
+
+data class Figure(
+    val head: Head = Head.HUMAN,
+    val weapon: Weapon = Weapon.SWORD,
+    val wings: Boolean = false,
+    val shield: Boolean = false,
+    val scale: Float = 1f,
+    val body: Body = Body.HUMANOID
+)
+
+fun figureFor(creature: CreatureDef?): Figure {
+    val id = creature?.id ?: ""
+    val traits = creature?.traits ?: emptyList()
+    val tier = creature?.tier ?: 1
+    val big = if (tier >= 4) 1.18f else if (tier >= 3) 1.06f else 0.94f
+
+    val explicit = mapOf(
+        "sun_militia" to Figure(head = Head.HELMET, weapon = Weapon.SWORD, shield = true),
+        "sun_archer" to Figure(head = Head.HOOD, weapon = Weapon.BOW),
+        "sun_griffin_rider" to Figure(head = Head.HELMET, weapon = Weapon.SPEAR, wings = true),
+        "sun_paladin" to Figure(head = Head.HALO, weapon = Weapon.SWORD, shield = true, scale = 1.12f),
+        "sun_archangel" to Figure(head = Head.HALO, weapon = Weapon.SWORD, wings = true, scale = 1.2f),
+        "ash_imp" to Figure(head = Head.HORNS, weapon = Weapon.CLAWS, scale = 0.82f),
+        "ash_sulfurblade" to Figure(head = Head.HORNS, weapon = Weapon.SWORD),
+        "ash_hound" to Figure(body = Body.QUADRUPED, head = Head.HORNS, weapon = Weapon.NONE),
+        "ash_succubus" to Figure(head = Head.HORNS, weapon = Weapon.WHIP, wings = true),
+        "ash_pitlord" to Figure(head = Head.HORNS, weapon = Weapon.CLUB, scale = 1.25f),
+        "mistfall_wisp" to Figure(body = Body.WISP, head = Head.NONE, weapon = Weapon.NONE),
+        "mistfall_bone_archer" to Figure(head = Head.SKULL, weapon = Weapon.BOW),
+        "mistfall_gravewight" to Figure(head = Head.SKULL, weapon = Weapon.SWORD, shield = true),
+        "mistfall_dread_knight" to Figure(head = Head.HELMET, weapon = Weapon.SWORD, shield = true, scale = 1.1f),
+        "mistfall_mist_lord" to Figure(body = Body.CLOAKED, weapon = Weapon.STAFF),
+        "thornwatch_scout" to Figure(head = Head.HOOD, weapon = Weapon.BOW),
+        "thornwatch_thorn_archer" to Figure(head = Head.HOOD, weapon = Weapon.BOW, scale = 1.05f),
+        "thornwatch_stag_rider" to Figure(head = Head.ANTLERS, weapon = Weapon.SPEAR),
+        "thornwatch_forest_guardian" to Figure(body = Body.TREANT, weapon = Weapon.NONE),
+        "thornwatch_wild_hunt_lord" to Figure(body = Body.CLOAKED, head = Head.ANTLERS, weapon = Weapon.STAFF, scale = 1.18f),
+        "n_wolf" to Figure(body = Body.QUADRUPED, weapon = Weapon.NONE),
+        "n_ogre" to Figure(weapon = Weapon.CLUB, scale = 1.3f),
+        "n_stonegiant" to Figure(body = Body.GOLEM, weapon = Weapon.CLUB, scale = 1.35f),
+        "n_bandit" to Figure(head = Head.HOOD, weapon = Weapon.SWORD),
+        "n_harpy" to Figure(weapon = Weapon.CLAWS, wings = true),
+        "n_gargoyle" to Figure(body = Body.GOLEM, head = Head.HORNS, weapon = Weapon.CLAWS, wings = true),
+        "n_troll" to Figure(weapon = Weapon.CLUB, scale = 1.28f),
+        "n_frost_wyrm" to Figure(body = Body.DRAGON, head = Head.HORNS, wings = true, scale = 1.3f),
+        "n_elder_treant" to Figure(body = Body.TREANT, scale = 1.3f)
+    )[id]
+
+    if (explicit != null) return explicit.copy(scale = explicit.scale * big)
+
+    // Fallback: aus Merkmalen ableiten (auch für zukünftige Fraktionen)
+    val body = when {
+        id.contains("wyrm") || id.contains("dragon") -> Body.DRAGON
+        id.contains("treant") || id.contains("tree") -> Body.TREANT
+        id.contains("golem") || id.contains("giant") || id.contains("titan") -> Body.GOLEM
+        id.contains("wolf") || id.contains("hound") || id.contains("beast") -> Body.QUADRUPED
+        id.contains("wisp") || id.contains("ghost") || id.contains("spirit") -> Body.WISP
+        id.contains("lord") && id.contains("mist") -> Body.CLOAKED
+        else -> Body.HUMANOID
+    }
+    val weapon = when {
+        traits.contains("shooter") || (creature?.shots ?: 0) > 0 -> Weapon.BOW
+        id.contains("mage") || id.contains("weaver") -> Weapon.STAFF
+        else -> Weapon.SWORD
+    }
+    val head = when {
+        id.contains("skull") || id.contains("bone") || id.contains("skeleton") -> Head.SKULL
+        traits.contains("undead") -> Head.SKULL
+        id.contains("angel") -> Head.HALO
+        id.contains("demon") || id.contains("imp") || id.contains("devil") -> Head.HORNS
+        id.contains("scout") || id.contains("archer") || id.contains("ranger") -> Head.HOOD
+        else -> Head.HELMET
+    }
+    return Figure(head = head, weapon = weapon, wings = traits.contains("flying"), scale = big, body = body)
+}
+
+private val OUTLINE = Color(0x88120c08)
+
+// ============================================================
+//  Grund-Zeichenwerkzeuge
+// ============================================================
+
+private fun DrawScope.shadow(cx: Float, cy: Float, radius: Float) {
+    drawOval(
+        color = Color(0x44000000),
+        topLeft = Offset(cx - radius, cy - radius * 0.38f),
+        size = Size(radius * 2, radius * 0.76f)
+    )
+}
+
+private fun DrawScope.fillPath(path: Path, color: Color) {
+    drawPath(path, color)
+    drawPath(path, OUTLINE, style = Stroke(width = 1.2f))
+}
+
+private fun DrawScope.fillPathBrush(path: Path, brush: Brush) {
+    drawPath(path, brush)
+    drawPath(path, OUTLINE, style = Stroke(width = 1.2f))
+}
+
+private fun DrawScope.circleAt(cx: Float, cy: Float, r: Float, color: Color) {
+    drawCircle(color, r, Offset(cx, cy))
+    drawCircle(OUTLINE, r, Offset(cx, cy), style = Stroke(width = 1f))
+}
+
+private fun DrawScope.rect(x: Float, y: Float, w: Float, h: Float, color: Color) {
+    fillPath(Path().apply { addRect(Rect(x, y, x + w, y + h)) }, color)
+}
+
+private fun DrawScope.gradRect(x: Float, y: Float, w: Float, h: Float, top: Color, bottom: Color) {
+    fillPathBrush(
+        Path().apply { addRect(Rect(x, y, x + w, y + h)) },
+        Brush.verticalGradient(listOf(top, bottom), startY = y, endY = y + h)
+    )
+}
+
+private fun DrawScope.line(x1: Float, y1: Float, x2: Float, y2: Float, color: Color, width: Float = 2f) {
+    drawLine(color, Offset(x1, y1), Offset(x2, y2), strokeWidth = width)
+}
+
+// ============================================================
+//  Terrain
+// ============================================================
+
+fun DrawScope.terrainHex(cx: Float, cy: Float, size: Float, terrainId: String, road: Boolean, seed: Int) {
+    val path = hexPath(cx, cy, size)
+    val top: Color; val bottom: Color
+    when (terrainId) {
+        "forest" -> { top = Color(0xFF3a6b2e); bottom = Color(0xFF2d5423) }
+        "hills" -> { top = Color(0xFF7a8a5a); bottom = Color(0xFF5c6a42) }
+        "mountain" -> { top = Color(0xFF8a8a8a); bottom = Color(0xFF5a5a5a) }
+        "water" -> { top = Color(0xFF3a7ab8); bottom = Color(0xFF274f7e) }
+        "swamp" -> { top = Color(0xFF4a5a48); bottom = Color(0xFF364434) }
+        "sand" -> { top = Color(0xFFd2bd8a); bottom = Color(0xFFb8a06a) }
+        "snow" -> { top = Color(0xFFe8eef2); bottom = Color(0xFFc2ccd4) }
+        else -> { top = Color(0xFF5a8a48); bottom = Color(0xFF456b36) } // grass
+    }
+    fillPathBrush(path, Brush.verticalGradient(listOf(top, bottom), startY = cy - size, endY = cy + size))
+
+    val rnd = java.util.Random(seed.toLong() * 7919L)
+    when (terrainId) {
+        "grass" -> repeat(2) {
+            val dx = (rnd.nextFloat() - 0.5f) * size * 1.1f
+            val dy = (rnd.nextFloat() - 0.5f) * size * 0.9f
+            line(cx + dx, cy + dy, cx + dx, cy + dy - size * 0.14f, Color(0x552d5423), width = 2f)
+            line(cx + dx + 3, cy + dy, cx + dx + 3, cy + dy - size * 0.1f, Color(0x552d5423), width = 2f)
+        }
+        "forest" -> {
+            tree(cx - size * 0.3f, cy + size * 0.25f, size * 0.42f)
+            tree(cx + size * 0.25f, cy - size * 0.1f, size * 0.38f)
+        }
+        "hills" -> hill(cx, cy + size * 0.1f, size)
+        "mountain" -> mountain(cx, cy, size)
+        "water" -> {
+            line(cx - size * 0.4f, cy - size * 0.15f, cx + size * 0.2f, cy - size * 0.15f, Color(0x66c2e0f2), 2.5f)
+            line(cx - size * 0.2f, cy + size * 0.25f, cx + size * 0.4f, cy + size * 0.25f, Color(0x66c2e0f2), 2.5f)
+        }
+        "swamp" -> {
+            line(cx - size * 0.2f, cy + size * 0.2f, cx - size * 0.2f, cy - size * 0.1f, Color(0xFF364434), 2f)
+            line(cx + size * 0.25f, cy + size * 0.25f, cx + size * 0.25f, cy - size * 0.05f, Color(0xFF364434), 2f)
+        }
+        "sand" -> repeat(3) {
+            drawCircle(Color(0x55a89058), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
+        }
+        "snow" -> repeat(2) {
+            drawCircle(Color(0xAAffffff), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
+        }
+    }
+
+    if (road) {
+        val rp = hexPath(cx, cy, size * 0.42f)
+        fillPathBrush(rp, Brush.verticalGradient(
+            listOf(Color(0xFFb08a5a), Color(0xFF966e42)), startY = cy - size * 0.5f, endY = cy + size * 0.5f
+        ))
+    }
+}
+
+private fun DrawScope.tree(cx: Float, cy: Float, s: Float) {
+    line(cx, cy, cx, cy - s * 0.5f, Color(0xFF5a4228), s * 0.22f)
+    val canopy = Path().apply {
+        moveTo(cx, cy - s * 1.5f)
+        lineTo(cx + s * 0.62f, cy - s * 0.45f)
+        lineTo(cx - s * 0.62f, cy - s * 0.45f)
+        close()
+    }
+    fillPathBrush(canopy, Brush.verticalGradient(
+        listOf(Color(0xFF5aa04a), Color(0xFF2d5423)), startY = cy - s * 1.5f, endY = cy - s * 0.4f
+    ))
+}
+
+private fun DrawScope.hill(cx: Float, cy: Float, size: Float) {
+    val p = Path().apply {
+        moveTo(cx - size * 0.55f, cy + size * 0.3f)
+        quadraticBezierTo(cx, cy - size * 0.55f, cx + size * 0.55f, cy + size * 0.3f)
+        close()
+    }
+    fillPathBrush(p, Brush.verticalGradient(
+        listOf(Color(0xFF8a9a68), Color(0xFF5c6a42)), startY = cy - size * 0.5f, endY = cy + size * 0.3f
+    ))
+}
+
+private fun DrawScope.mountain(cx: Float, cy: Float, size: Float) {
+    val p = Path().apply {
+        moveTo(cx - size * 0.7f, cy + size * 0.45f)
+        lineTo(cx, cy - size * 0.75f)
+        lineTo(cx + size * 0.7f, cy + size * 0.45f)
+        close()
+    }
+    fillPathBrush(p, Brush.verticalGradient(
+        listOf(Color(0xFFa8a8a8), Color(0xFF5a5a5a)), startY = cy - size * 0.75f, endY = cy + size * 0.45f
+    ))
+    val cap = Path().apply {
+        moveTo(cx, cy - size * 0.75f)
+        lineTo(cx + size * 0.2f, cy - size * 0.25f)
+        lineTo(cx - size * 0.2f, cy - size * 0.25f)
+        close()
+    }
+    fillPath(cap, Color(0xFFf0f4f6))
+}
+
+// ============================================================
+//  Kreaturen-Figuren
+// ============================================================
+
+fun DrawScope.creatureFigure(
+    cx: Float, cy: Float, size: Float,
+    creatureId: String, content: GameContent, facing: Int = 1
+) {
+    val creature = content.creature(creatureId)
+    val fig = figureFor(creature)
+    val pal = factionPalette(creature?.factionId)
+    val f = if (facing >= 0) 1f else -1f
+    val s = size * fig.scale * 0.55f
+    val groundY = cy + size * 0.35f
+
+    shadow(cx, groundY, s * 0.9f)
+
+    when (fig.body) {
+        Body.HUMANOID -> humanoid(cx, groundY, s, f, fig, pal)
+        Body.QUADRUPED -> quadruped(cx, groundY, s, f, fig, pal)
+        Body.WISP -> wisp(cx, cy - size * 0.1f, s, pal)
+        Body.TREANT -> treant(cx, groundY, s, pal)
+        Body.DRAGON -> dragon(cx, groundY, s, f, pal)
+        Body.GOLEM -> golem(cx, groundY, s, pal)
+        Body.CLOAKED -> cloaked(cx, groundY, s, f, fig, pal)
+    }
+}
+
+private fun DrawScope.humanoid(cx: Float, groundY: Float, s: Float, f: Float, fig: Figure, pal: Palette) {
+    val bodyTop = groundY - s * 1.15f
+    if (fig.wings) wings(cx, groundY - s * 0.75f, s, pal.accent)
+    line(cx - s * 0.16f, groundY, cx - s * 0.16f, groundY - s * 0.42f, pal.dark, s * 0.2f)
+    line(cx + s * 0.16f, groundY, cx + s * 0.16f, groundY - s * 0.42f, pal.dark, s * 0.2f)
+    val torso = Path().apply { addOval(Rect(cx - s * 0.32f, bodyTop, cx + s * 0.32f, groundY - s * 0.38f)) }
+    fillPathBrush(torso, Brush.verticalGradient(listOf(pal.primary, pal.dark), startY = bodyTop, endY = groundY - s * 0.38f))
+    if (fig.shield) {
+        val sh = Path().apply { addOval(Rect(cx - f * s * 0.62f, bodyTop + s * 0.05f, cx - f * s * 0.28f, bodyTop + s * 0.62f)) }
+        fillPath(sh, pal.secondary)
+    }
+    weapon(cx + f * s * 0.42f, bodyTop + s * 0.1f, s, f, fig.weapon, pal)
+    head(cx, bodyTop - s * 0.16f, s, fig.head, pal)
+}
+
+private fun DrawScope.quadruped(cx: Float, groundY: Float, s: Float, f: Float, fig: Figure, pal: Palette) {
+    val bodyY = groundY - s * 0.55f
+    for (dx in listOf(-0.45f, -0.2f, 0.2f, 0.45f)) {
+        line(cx + dx * s, groundY, cx + dx * s, bodyY + s * 0.15f, pal.dark, s * 0.16f)
+    }
+    val body = Path().apply { addOval(Rect(cx - s * 0.7f, bodyY - s * 0.32f, cx + s * 0.7f, bodyY + s * 0.28f)) }
+    fillPathBrush(body, Brush.verticalGradient(listOf(pal.primary, pal.dark), startY = bodyY - s * 0.3f, endY = bodyY + s * 0.3f))
+    circleAt(cx + f * s * 0.78f, bodyY - s * 0.3f, s * 0.22f, pal.secondary)
+    if (fig.head == Head.HORNS) {
+        line(cx + f * s * 0.78f, bodyY - s * 0.5f, cx + f * s * 0.88f, bodyY - s * 0.7f, pal.accent, 2.5f)
+    }
+    val tail = Path().apply {
+        moveTo(cx - f * s * 0.68f, bodyY - s * 0.1f)
+        quadraticBezierTo(cx - f * s * 1.1f, bodyY - s * 0.5f, cx - f * s * 0.9f, bodyY - s * 0.8f)
+    }
+    drawPath(tail, pal.dark, style = Stroke(width = s * 0.14f))
+}
+
+private fun DrawScope.wisp(cx: Float, cy: Float, s: Float, pal: Palette) {
+    val p = Path().apply {
+        moveTo(cx - s * 0.5f, cy)
+        quadraticBezierTo(cx - s * 0.6f, cy - s * 0.7f, cx, cy - s * 0.85f)
+        quadraticBezierTo(cx + s * 0.6f, cy - s * 0.7f, cx + s * 0.5f, cy)
+        quadraticBezierTo(cx + s * 0.3f, cy + s * 0.2f, cx, cy + s * 0.5f)
+        quadraticBezierTo(cx - s * 0.3f, cy + s * 0.2f, cx - s * 0.5f, cy)
+        close()
+    }
+    fillPathBrush(p, Brush.verticalGradient(
+        listOf(pal.secondary, pal.dark.copy(alpha = 0.6f), pal.dark), startY = cy - s * 0.85f, endY = cy + s * 0.5f
+    ))
+    circleAt(cx, cy - s * 0.35f, s * 0.14f, Color(0xEEffffff))
+}
+
+private fun DrawScope.treant(cx: Float, groundY: Float, s: Float, pal: Palette) {
+    val trunk = Path().apply {
+        moveTo(cx - s * 0.28f, groundY)
+        lineTo(cx - s * 0.18f, groundY - s)
+        lineTo(cx + s * 0.18f, groundY - s)
+        lineTo(cx + s * 0.28f, groundY)
+        close()
+    }
+    fillPathBrush(trunk, Brush.verticalGradient(listOf(pal.dark, Color(0xFF6b4a2a)), startY = groundY - s, endY = groundY))
+    line(cx, groundY - s * 0.8f, cx - s * 0.6f, groundY - s * 1.2f, Color(0xFF6b4a2a), s * 0.12f)
+    line(cx, groundY - s * 0.7f, cx + s * 0.6f, groundY - s * 1.1f, Color(0xFF6b4a2a), s * 0.12f)
+    val crown = Path().apply { addOval(Rect(cx - s * 0.85f, groundY - s * 1.75f, cx + s * 0.85f, groundY - s * 0.9f)) }
+    fillPathBrush(crown, Brush.verticalGradient(listOf(Color(0xFF5aa04a), pal.primary), startY = groundY - s * 1.7f, endY = groundY - s * 0.9f))
+    drawCircle(Color(0xFFe8b64c), s * 0.07f, Offset(cx - s * 0.1f, groundY - s * 0.55f))
+    drawCircle(Color(0xFFe8b64c), s * 0.07f, Offset(cx + s * 0.1f, groundY - s * 0.55f))
+}
+
+private fun DrawScope.dragon(cx: Float, groundY: Float, s: Float, f: Float, pal: Palette) {
+    val bodyY = groundY - s * 0.6f
+    wings(cx, bodyY - s * 0.1f, s * 1.2f, pal.secondary)
+    val body = Path().apply {
+        moveTo(cx - f * s, bodyY + s * 0.1f)
+        quadraticBezierTo(cx - f * s * 0.3f, bodyY - s * 0.45f, cx + f * s * 0.75f, bodyY - s * 0.15f)
+        quadraticBezierTo(cx + f * s * 0.4f, bodyY + s * 0.35f, cx - f * s, bodyY + s * 0.1f)
+        close()
+    }
+    fillPathBrush(body, Brush.verticalGradient(listOf(pal.primary, pal.dark), startY = bodyY - s * 0.4f, endY = bodyY + s * 0.35f))
+    val headP = Path().apply {
+        moveTo(cx + f * s * 0.75f, bodyY - s * 0.15f)
+        lineTo(cx + f * s * 1.15f, bodyY - s * 0.35f)
+        lineTo(cx + f * s * 0.8f, bodyY - s * 0.45f)
+        close()
+    }
+    fillPath(headP, pal.secondary)
+    val tail = Path().apply {
+        moveTo(cx - f * s * 0.9f, bodyY + s * 0.1f)
+        quadraticBezierTo(cx - f * s * 1.5f, bodyY - s * 0.3f, cx - f * s * 1.6f, bodyY - s * 0.8f)
+    }
+    drawPath(tail, pal.dark, style = Stroke(width = s * 0.18f))
+}
+
+private fun DrawScope.golem(cx: Float, groundY: Float, s: Float, pal: Palette) {
+    gradRect(cx - s * 0.42f, groundY - s * 0.45f, s * 0.34f, s * 0.45f, pal.primary, pal.dark)
+    gradRect(cx + s * 0.08f, groundY - s * 0.45f, s * 0.34f, s * 0.45f, pal.primary, pal.dark)
+    gradRect(cx - s * 0.5f, groundY - s * 1.15f, s, s * 0.75f, pal.primary, pal.dark)
+    gradRect(cx - s * 0.78f, groundY - s * 1.1f, s * 0.26f, s * 0.8f, pal.primary, pal.dark)
+    gradRect(cx + s * 0.52f, groundY - s * 1.1f, s * 0.26f, s * 0.8f, pal.primary, pal.dark)
+    gradRect(cx - s * 0.26f, groundY - s * 1.5f, s * 0.52f, s * 0.4f, pal.primary, pal.dark)
+    drawCircle(pal.secondary, s * 0.08f, Offset(cx - s * 0.1f, groundY - s * 1.32f))
+    drawCircle(pal.secondary, s * 0.08f, Offset(cx + s * 0.1f, groundY - s * 1.32f))
+}
+
+private fun DrawScope.cloaked(cx: Float, groundY: Float, s: Float, f: Float, fig: Figure, pal: Palette) {
+    val p = Path().apply {
+        moveTo(cx - s * 0.55f, groundY)
+        quadraticBezierTo(cx - s * 0.5f, groundY - s * 1.1f, cx, groundY - s * 1.3f)
+        quadraticBezierTo(cx + s * 0.5f, groundY - s * 1.1f, cx + s * 0.55f, groundY)
+        close()
+    }
+    fillPathBrush(p, Brush.verticalGradient(listOf(pal.primary, pal.dark), startY = groundY - s * 1.3f, endY = groundY))
+    head(cx, groundY - s * 1.32f, s, fig.head, pal)
+    if (fig.weapon == Weapon.STAFF) {
+        line(cx + f * s * 0.5f, groundY, cx + f * s * 0.5f, groundY - s * 1.5f, Color(0xFF5a4228), s * 0.1f)
+        circleAt(cx + f * s * 0.5f, groundY - s * 1.55f, s * 0.16f, pal.secondary)
+    }
+}
+
+private fun DrawScope.head(cx: Float, cy: Float, s: Float, head: Head, pal: Palette) {
+    when (head) {
+        Head.NONE -> {}
+        Head.HUMAN -> circleAt(cx, cy, s * 0.24f, Color(0xFFd9b894))
+        Head.SKULL -> {
+            circleAt(cx, cy, s * 0.24f, Color(0xFFe8e4d8))
+            drawCircle(Color(0xFF22180c), s * 0.06f, Offset(cx - s * 0.08f, cy - s * 0.02f))
+            drawCircle(Color(0xFF22180c), s * 0.06f, Offset(cx + s * 0.08f, cy - s * 0.02f))
+        }
+        Head.HELMET -> {
+            circleAt(cx, cy, s * 0.24f, pal.secondary)
+            line(cx - s * 0.2f, cy + s * 0.04f, cx + s * 0.2f, cy + s * 0.04f, pal.dark, s * 0.1f)
+        }
+        Head.HOOD -> {
+            val hood = Path().apply {
+                moveTo(cx - s * 0.28f, cy + s * 0.18f)
+                quadraticBezierTo(cx - s * 0.3f, cy - s * 0.3f, cx, cy - s * 0.3f)
+                quadraticBezierTo(cx + s * 0.3f, cy - s * 0.3f, cx + s * 0.28f, cy + s * 0.18f)
+                close()
+            }
+            fillPath(hood, pal.primary)
+            drawCircle(Color(0xFF22180c), s * 0.06f, Offset(cx - s * 0.07f, cy))
+            drawCircle(Color(0xFF22180c), s * 0.06f, Offset(cx + s * 0.07f, cy))
+        }
+        Head.HORNS -> {
+            circleAt(cx, cy, s * 0.22f, pal.secondary)
+            line(cx - s * 0.18f, cy - s * 0.1f, cx - s * 0.34f, cy - s * 0.32f, Color(0xFFe8dcc0), 2.5f)
+            line(cx + s * 0.18f, cy - s * 0.1f, cx + s * 0.34f, cy - s * 0.32f, Color(0xFFe8dcc0), 2.5f)
+        }
+        Head.HALO -> {
+            circleAt(cx, cy, s * 0.24f, Color(0xFFf4e4c0))
+            drawCircle(Color(0xFFe8b64c), s * 0.3f, Offset(cx, cy - s * 0.42f), style = Stroke(width = 2.5f))
+        }
+        Head.ANTLERS -> {
+            circleAt(cx, cy, s * 0.24f, Color(0xFFd9b894))
+            line(cx - s * 0.18f, cy - s * 0.12f, cx - s * 0.34f, cy - s * 0.44f, Color(0xFFc9a34a), 2.5f)
+            line(cx + s * 0.18f, cy - s * 0.12f, cx + s * 0.34f, cy - s * 0.44f, Color(0xFFc9a34a), 2.5f)
+            line(cx - s * 0.3f, cy - s * 0.32f, cx - s * 0.42f, cy - s * 0.5f, Color(0xFFc9a34a), 2f)
+            line(cx + s * 0.3f, cy - s * 0.32f, cx + s * 0.42f, cy - s * 0.5f, Color(0xFFc9a34a), 2f)
+        }
+    }
+}
+
+private fun DrawScope.wings(cx: Float, cy: Float, s: Float, color: Color) {
+    val left = Path().apply {
+        moveTo(cx - s * 0.2f, cy)
+        quadraticBezierTo(cx - s, cy - s * 0.9f, cx - s * 0.75f, cy + s * 0.1f)
+        close()
+    }
+    val right = Path().apply {
+        moveTo(cx + s * 0.2f, cy)
+        quadraticBezierTo(cx + s, cy - s * 0.9f, cx + s * 0.75f, cy + s * 0.1f)
+        close()
+    }
+    fillPath(left, color.copy(alpha = 0.85f))
+    fillPath(right, color.copy(alpha = 0.85f))
+}
+
+private fun DrawScope.weapon(cx: Float, cy: Float, s: Float, f: Float, weapon: Weapon, pal: Palette) {
+    when (weapon) {
+        Weapon.NONE -> {}
+        Weapon.SWORD -> {
+            line(cx, cy + s * 0.3f, cx + f * s * 0.1f, cy - s * 0.7f, Color(0xFFd9dce0), s * 0.14f)
+            line(cx - f * s * 0.12f, cy + s * 0.2f, cx + f * s * 0.22f, cy + s * 0.28f, pal.accent, s * 0.1f)
+        }
+        Weapon.SPEAR -> {
+            line(cx - f * s * 0.2f, cy + s * 0.45f, cx + f * s * 0.25f, cy - s * 0.9f, Color(0xFF8a6a42), s * 0.1f)
+            val tip = Path().apply {
+                moveTo(cx + f * s * 0.25f, cy - s * 0.9f)
+                lineTo(cx + f * s * 0.16f, cy - s * 1.05f)
+                lineTo(cx + f * s * 0.34f, cy - s)
+                close()
+            }
+            fillPath(tip, Color(0xFFd9dce0))
+        }
+        Weapon.BOW -> {
+            val bow = Path().apply {
+                arcTo(
+                    rect = Rect(cx - f * s * 0.15f, cy - s * 0.75f, cx + f * s * 0.45f, cy + s * 0.35f),
+                    startAngleDegrees = if (f > 0) -80f else 100f,
+                    sweepAngleDegrees = 160f,
+                    forceMoveTo = false
+                )
+            }
+            drawPath(bow, Color(0xFF8a6a42), style = Stroke(width = s * 0.12f))
+            line(cx + f * s * 0.05f, cy - s * 0.68f, cx + f * s * 0.05f, cy + s * 0.28f, Color(0xFFe8dcc0), 1.5f)
+        }
+        Weapon.STAFF -> {
+            line(cx, cy + s * 0.4f, cx + f * s * 0.08f, cy - s * 0.85f, Color(0xFF5a4228), s * 0.1f)
+            circleAt(cx + f * s * 0.08f, cy - s * 0.9f, s * 0.15f, pal.secondary)
+        }
+        Weapon.CLUB -> {
+            line(cx, cy + s * 0.3f, cx + f * s * 0.15f, cy - s * 0.55f, Color(0xFF6b4a2a), s * 0.22f)
+            circleAt(cx + f * s * 0.17f, cy - s * 0.6f, s * 0.18f, Color(0xFF8a6a42))
+        }
+        Weapon.CLAWS -> {
+            for (i in -1..1) {
+                line(cx + f * s * 0.35f, cy + s * 0.15f, cx + f * s * (0.55f + i * 0.08f), cy - s * 0.15f, Color(0xFFe8dcc0), 2f)
+            }
+        }
+        Weapon.WHIP -> {
+            val whip = Path().apply {
+                moveTo(cx, cy + s * 0.2f)
+                quadraticBezierTo(cx + f * s * 0.8f, cy, cx + f * s * 0.5f, cy - s * 0.6f)
+            }
+            drawPath(whip, pal.secondary, style = Stroke(width = s * 0.08f))
+        }
+    }
+}
+
+// ============================================================
+//  Held zu Pferde
+// ============================================================
+
+fun DrawScope.heroFigure(cx: Float, cy: Float, size: Float, factionId: String?, ownerColor: Color, selected: Boolean) {
+    val pal = factionPalette(factionId)
+    val s = size * 0.62f
+    val groundY = cy + size * 0.38f
+    shadow(cx, groundY, s)
+
+    if (selected) {
+        drawCircle(Color(0xFFe8b64c), size * 0.58f, Offset(cx, cy + size * 0.1f), style = Stroke(width = 3f))
+    }
+
+    val horseBody = Path().apply { addOval(Rect(cx - s * 0.6f, groundY - s * 0.72f, cx + s * 0.45f, groundY - s * 0.28f)) }
+    fillPathBrush(horseBody, Brush.verticalGradient(
+        listOf(Color(0xFF8a5a2a), Color(0xFF5a3818)), startY = groundY - s * 0.7f, endY = groundY - s * 0.28f
+    ))
+    for (dx in listOf(-0.45f, -0.15f, 0.15f, 0.4f)) {
+        line(cx + dx * s, groundY, cx + dx * s, groundY - s * 0.32f, Color(0xFF5a3818), s * 0.14f)
+    }
+    circleAt(cx + s * 0.62f, groundY - s * 0.8f, s * 0.2f, Color(0xFF8a5a2a))
+    line(cx + s * 0.62f, groundY - s * 0.7f, cx + s * 0.75f, groundY - s * 0.45f, Color(0xFF8a5a2a), s * 0.12f)
+
+    val riderY = groundY - s * 0.75f
+    gradRect(cx - s * 0.16f, riderY - s * 0.45f, s * 0.32f, s * 0.45f, pal.primary, pal.dark)
+    circleAt(cx, riderY - s * 0.58f, s * 0.17f, pal.secondary)
+    line(cx - s * 0.3f, riderY - s * 0.4f, cx - s * 0.3f, riderY + s * 0.25f, Color(0xFF5a4228), s * 0.08f)
+    val banner = Path().apply {
+        moveTo(cx - s * 0.3f, riderY - s * 0.4f)
+        lineTo(cx - s * 0.72f, riderY - s * 0.3f)
+        lineTo(cx - s * 0.3f, riderY - s * 0.1f)
+        close()
+    }
+    fillPath(banner, ownerColor)
+}
+
+// ============================================================
+//  Städte je Fraktion
+// ============================================================
+
+fun DrawScope.town(cx: Float, cy: Float, size: Float, factionId: String, ownerColor: Color) {
+    val pal = factionPalette(factionId)
+    val groundY = cy + size * 0.5f
+    shadow(cx, groundY, size * 0.9f)
+
+    val base = Path().apply {
+        moveTo(cx - size * 0.8f, groundY)
+        lineTo(cx - size * 0.6f, groundY - size * 0.25f)
+        lineTo(cx + size * 0.6f, groundY - size * 0.25f)
+        lineTo(cx + size * 0.8f, groundY)
+        close()
+    }
+    fillPath(base, pal.dark)
+
+    when {
+        factionId.startsWith("sun") -> sunTown(cx, groundY, size, pal)
+        factionId.startsWith("ash") -> ashTown(cx, groundY, size, pal)
+        factionId.startsWith("mist") -> mistTown(cx, groundY, size, pal)
+        factionId.startsWith("thorn") -> thornTown(cx, groundY, size, pal)
+        else -> genericTown(cx, groundY, size, pal)
+    }
+
+    line(cx + size * 0.55f, groundY - size * 0.8f, cx + size * 0.55f, groundY - size * 1.7f, Color(0xFF5a4228), size * 0.07f)
+    val flag = Path().apply {
+        moveTo(cx + size * 0.55f, groundY - size * 1.7f)
+        lineTo(cx + size * 0.95f, groundY - size * 1.55f)
+        lineTo(cx + size * 0.55f, groundY - size * 1.4f)
+        close()
+    }
+    fillPath(flag, ownerColor)
+}
+
+private fun DrawScope.gate(cx: Float, groundY: Float, r: Float, h: Float, color: Color) {
+    val p = Path().apply {
+        arcTo(rect = Rect(cx - r, groundY - h, cx + r, groundY + 0.0001f), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
+    }
+    drawPath(p, color, style = Fill)
+}
+
+private fun DrawScope.sunTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    gradRect(cx - size * 0.45f, groundY - size * 0.7f, size * 0.9f, size * 0.5f, pal.primary, pal.dark)
+    tower(cx - size * 0.55f, groundY - size * 0.55f, size * 0.3f, pal, Color(0xFFe8b64c))
+    tower(cx + size * 0.25f, groundY - size * 0.55f, size * 0.3f, pal, Color(0xFFe8b64c))
+    tower(cx - size * 0.13f, groundY - size * 0.95f, size * 0.36f, pal, Color(0xFFf4d06a))
+    gate(cx, groundY, size * 0.12f, size * 0.35f, Color(0xFF5a3818))
+    drawCircle(Color(0xFFe8b64c), size * 0.14f, Offset(cx, groundY - size * 1.25f))
+}
+
+private fun DrawScope.ashTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    gradRect(cx - size * 0.5f, groundY - size * 0.65f, size, size * 0.45f, Color(0xFF3a1815), Color(0xFF1f0b09))
+    spire(cx - size * 0.6f, groundY - size * 0.5f, size * 0.32f)
+    spire(cx + size * 0.28f, groundY - size * 0.5f, size * 0.32f)
+    spire(cx - size * 0.16f, groundY - size * 0.95f, size * 0.4f)
+    for (i in 0..2) {
+        drawCircle(Color(0xFFd94a4a), size * 0.05f, Offset(cx - size * 0.25f + i * size * 0.25f, groundY - size * 0.45f))
+    }
+    gate(cx, groundY, size * 0.13f, size * 0.32f, Color(0xFFd94a4a))
+}
+
+private fun DrawScope.mistTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    gradRect(cx - size * 0.45f, groundY - size * 0.6f, size * 0.9f, size * 0.4f, Color(0xFF4a4560), Color(0xFF2a2838))
+    tower(cx - size * 0.55f, groundY - size * 0.5f, size * 0.28f, pal, Color(0xFF9a7ad9))
+    tower(cx + size * 0.25f, groundY - size * 0.5f, size * 0.28f, pal, Color(0xFF9a7ad9))
+    val crooked = Path().apply {
+        moveTo(cx - size * 0.14f, groundY - size * 0.5f)
+        quadraticBezierTo(cx - size * 0.05f, groundY - size * 1.1f, cx + size * 0.1f, groundY - size * 1.15f)
+        lineTo(cx + size * 0.16f, groundY - size * 0.5f)
+        close()
+    }
+    fillPathBrush(crooked, Brush.verticalGradient(
+        listOf(Color(0xFF4a4560), Color(0xFF2a2838)), startY = groundY - size * 1.15f, endY = groundY - size * 0.5f
+    ))
+    drawCircle(Color(0x559a7ad9), size * 0.3f, Offset(cx - size * 0.3f, groundY - size * 0.75f))
+    drawCircle(Color(0x559a7ad9), size * 0.25f, Offset(cx + size * 0.35f, groundY - size * 0.65f))
+    gate(cx, groundY, size * 0.12f, size * 0.3f, Color(0xFF9a7ad9))
+}
+
+private fun DrawScope.thornTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    val trunk = Path().apply {
+        moveTo(cx - size * 0.3f, groundY)
+        lineTo(cx - size * 0.15f, groundY - size * 0.8f)
+        lineTo(cx + size * 0.15f, groundY - size * 0.8f)
+        lineTo(cx + size * 0.3f, groundY)
+        close()
+    }
+    fillPathBrush(trunk, Brush.verticalGradient(listOf(Color(0xFF6b4a2a), Color(0xFF4a3018)), startY = groundY - size * 0.8f, endY = groundY))
+    val crown = Path().apply { addOval(Rect(cx - size * 0.7f, groundY - size * 1.5f, cx + size * 0.7f, groundY - size * 0.7f)) }
+    fillPathBrush(crown, Brush.verticalGradient(listOf(Color(0xFF5aa04a), Color(0xFF2e4223)), startY = groundY - size * 1.5f, endY = groundY - size * 0.7f))
+    for (dx in listOf(-0.6f, 0.5f)) {
+        val t = Path().apply {
+            moveTo(cx + dx * size, groundY - size * 0.4f)
+            lineTo(cx + dx * size - size * 0.12f, groundY - size * 0.75f)
+            lineTo(cx + dx * size + size * 0.12f, groundY - size * 0.75f)
+            close()
+        }
+        fillPath(t, Color(0xFF4a6b3a))
+    }
+    gate(cx, groundY, size * 0.1f, size * 0.28f, Color(0xFF8fd964))
+}
+
+private fun DrawScope.genericTown(cx: Float, groundY: Float, size: Float, pal: Palette) {
+    gradRect(cx - size * 0.45f, groundY - size * 0.6f, size * 0.9f, size * 0.42f, pal.primary, pal.dark)
+    tower(cx - size * 0.55f, groundY - size * 0.5f, size * 0.28f, pal, pal.secondary)
+    tower(cx + size * 0.25f, groundY - size * 0.5f, size * 0.28f, pal, pal.secondary)
+    tower(cx - size * 0.13f, groundY - size * 0.85f, size * 0.32f, pal, pal.secondary)
+    gate(cx, groundY, size * 0.12f, size * 0.3f, pal.dark)
+}
+
+private fun DrawScope.tower(x: Float, y: Float, w: Float, pal: Palette, roofColor: Color) {
+    gradRect(x, y - w * 1.2f, w, w * 1.2f, pal.primary, pal.dark)
+    val roof = Path().apply {
+        moveTo(x - w * 0.15f, y - w * 1.2f)
+        lineTo(x + w * 0.5f, y - w * 1.2f)
+        lineTo(x + w * 0.175f, y - w * 1.75f)
+        close()
+    }
+    fillPath(roof, roofColor)
+}
+
+private fun DrawScope.spire(x: Float, y: Float, w: Float) {
+    val p = Path().apply {
+        moveTo(x, y - w * 2.2f)
+        lineTo(x + w * 0.6f, y)
+        lineTo(x - w * 0.6f, y)
+        close()
+    }
+    fillPathBrush(p, Brush.verticalGradient(listOf(Color(0xFF5a2a20), Color(0xFF1f0b09)), startY = y - w * 2.2f, endY = y))
+    drawCircle(Color(0xFFd94a4a), w * 0.1f, Offset(x, y - w * 2.1f))
+}
+
+// ============================================================
+//  Minen je Ressource
+// ============================================================
+
+fun DrawScope.mine(cx: Float, cy: Float, size: Float, resource: Resource?, ownerColor: Color?) {
+    val groundY = cy + size * 0.35f
+    shadow(cx, groundY, size * 0.55f)
+    when (resource) {
+        Resource.GOLD -> {
+            val mound = Path().apply {
+                moveTo(cx - size * 0.55f, groundY)
+                quadraticBezierTo(cx, groundY - size * 0.9f, cx + size * 0.55f, groundY)
+                close()
+            }
+            fillPathBrush(mound, Brush.verticalGradient(listOf(Color(0xFF8a6a42), Color(0xFF5a4228)), startY = groundY - size * 0.9f, endY = groundY))
+            drawCircle(Color(0xFFe8b64c), size * 0.12f, Offset(cx - size * 0.2f, groundY - size * 0.3f))
+            drawCircle(Color(0xFFe8b64c), size * 0.09f, Offset(cx + size * 0.18f, groundY - size * 0.2f))
+            drawCircle(Color(0xFFe8b64c), size * 0.08f, Offset(cx + size * 0.05f, groundY - size * 0.45f))
+        }
+        Resource.WOOD -> {
+            for (i in 0..2) {
+                circleAt(cx - size * 0.1f + i * size * 0.22f, groundY - size * 0.15f - (if (i == 1) size * 0.18f else 0f), size * 0.13f, Color(0xFF8a5a2a))
+            }
+            line(cx + size * 0.3f, groundY - size * 0.6f, cx + size * 0.5f, groundY - size * 0.35f, Color(0xFFc2ccd4), size * 0.08f)
+        }
+        Resource.ORE -> {
+            val rock = Path().apply {
+                moveTo(cx - size * 0.5f, groundY)
+                lineTo(cx - size * 0.35f, groundY - size * 0.55f)
+                lineTo(cx, groundY - size * 0.7f)
+                lineTo(cx + size * 0.4f, groundY - size * 0.35f)
+                lineTo(cx + size * 0.5f, groundY)
+                close()
+            }
+            fillPathBrush(rock, Brush.verticalGradient(listOf(Color(0xFF8a8a8a), Color(0xFF555555)), startY = groundY - size * 0.7f, endY = groundY))
+            line(cx + size * 0.2f, groundY - size * 0.8f, cx + size * 0.42f, groundY - size * 0.55f, Color(0xFF8a6a42), size * 0.07f)
+            line(cx + size * 0.14f, groundY - size * 0.72f, cx + size * 0.5f, groundY - size * 0.85f, Color(0xFFc2ccd4), size * 0.09f)
+        }
+        Resource.CRYSTAL -> crystalCluster(cx, groundY, size, Color(0xFF9a7ad9))
+        Resource.GEMS -> {
+            crystalCluster(cx, groundY, size, Color(0xFF4ad9c0))
+            drawCircle(Color(0xFFd94a6a), size * 0.07f, Offset(cx + size * 0.3f, groundY - size * 0.2f))
+        }
+        Resource.AETHER -> {
+            gradRect(cx - size * 0.12f, groundY - size * 0.6f, size * 0.24f, size * 0.6f, Color(0xFFa8a8b8), Color(0xFF6a6a7a))
+            drawCircle(Color(0x446ad9e8), size * 0.3f, Offset(cx, groundY - size * 0.75f))
+            circleAt(cx, groundY - size * 0.75f, size * 0.17f, Color(0xFF6ad9e8))
+        }
+        null -> {}
+    }
+    if (ownerColor != null) {
+        drawCircle(ownerColor, size * 0.12f, Offset(cx + size * 0.45f, cy - size * 0.45f))
+        drawCircle(Color(0xFF1b140e), size * 0.06f, Offset(cx + size * 0.45f, cy - size * 0.45f))
+    }
+}
+
+private fun DrawScope.crystalCluster(cx: Float, groundY: Float, size: Float, color: Color) {
+    fun spike(dx: Float, h: Float, w: Float) {
+        val p = Path().apply {
+            moveTo(cx + dx, groundY)
+            lineTo(cx + dx - w, groundY)
+            lineTo(cx + dx - w * 0.2f, groundY - h)
+            close()
+        }
+        fillPathBrush(p, Brush.verticalGradient(listOf(color, color.copy(alpha = 0.5f)), startY = groundY - h, endY = groundY))
+    }
+    spike(-size * 0.25f, size * 0.55f, size * 0.12f)
+    spike(size * 0.05f, size * 0.8f, size * 0.15f)
+    spike(size * 0.3f, size * 0.45f, size * 0.1f)
+}
+
+// ============================================================
+//  Rohstoffhaufen, Truhe, Artefakt, Wächter
+// ============================================================
+
+fun DrawScope.pile(cx: Float, cy: Float, size: Float, resource: Resource) {
+    val groundY = cy + size * 0.35f
+    shadow(cx, groundY, size * 0.45f)
+    when (resource) {
+        Resource.GOLD -> {
+            for (i in 0..4) {
+                val angle = i * 1.3f
+                drawCircle(Color(0xFFe8b64c), size * 0.11f, Offset(
+                    cx + sin(angle) * size * 0.18f,
+                    groundY - size * 0.12f - abs(sin(angle)) * size * 0.1f
+                ))
+            }
+            drawCircle(Color(0xFFf4d06a), size * 0.1f, Offset(cx, groundY - size * 0.28f))
+        }
+        Resource.WOOD -> {
+            for (i in 0..2) circleAt(cx - size * 0.15f + i * size * 0.18f, groundY - size * 0.12f, size * 0.11f, Color(0xFF8a5a2a))
+            circleAt(cx, groundY - size * 0.3f, size * 0.11f, Color(0xFF6a4218))
+        }
+        Resource.ORE -> {
+            drawCircle(Color(0xFF7a7a7a), size * 0.16f, Offset(cx, groundY - size * 0.12f))
+            drawCircle(Color(0xFF9a9a9a), size * 0.12f, Offset(cx + size * 0.2f, groundY - size * 0.08f))
+            drawCircle(Color(0xFF6a6a6a), size * 0.1f, Offset(cx - size * 0.2f, groundY - size * 0.05f))
+        }
+        Resource.CRYSTAL -> crystalCluster(cx, groundY, size * 0.8f, Color(0xFF9a7ad9))
+        Resource.GEMS -> {
+            drawCircle(Color(0xFF4ad9c0), size * 0.12f, Offset(cx - size * 0.1f, groundY - size * 0.15f))
+            drawCircle(Color(0xFFd94a6a), size * 0.12f, Offset(cx + size * 0.12f, groundY - size * 0.1f))
+            drawCircle(Color(0xFFe8b64c), size * 0.1f, Offset(cx, groundY - size * 0.32f))
+        }
+        Resource.AETHER -> {
+            drawCircle(Color(0x446ad9e8), size * 0.3f, Offset(cx, groundY - size * 0.2f))
+            circleAt(cx, groundY - size * 0.2f, size * 0.16f, Color(0xFF6ad9e8))
+        }
+    }
+}
+
+fun DrawScope.chest(cx: Float, cy: Float, size: Float) {
+    val groundY = cy + size * 0.35f
+    shadow(cx, groundY, size * 0.5f)
+    gradRect(cx - size * 0.4f, groundY - size * 0.35f, size * 0.8f, size * 0.35f, Color(0xFF8a5a2a), Color(0xFF5a3818))
+    val lid = Path().apply {
+        arcTo(rect = Rect(cx - size * 0.4f, groundY - size * 0.95f, cx + size * 0.4f, groundY - size * 0.25f), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
+    }
+    fillPathBrush(lid, Brush.verticalGradient(listOf(Color(0xFFa86a32), Color(0xFF7a4a20)), startY = groundY - size * 0.95f, endY = groundY - size * 0.25f))
+    line(cx, groundY - size * 0.95f, cx, groundY, Color(0xFFe8b64c), size * 0.08f)
+    drawCircle(Color(0xFFe8b64c), size * 0.09f, Offset(cx, groundY - size * 0.4f))
+}
+
+fun DrawScope.artifactIcon(cx: Float, cy: Float, size: Float, slot: String?, rarity: String?) {
+    val glow = when (rarity) {
+        "RELIC" -> Color(0xFFe8b64c); "MAJOR" -> Color(0xFF9a7ad9)
+        "MEDIUM" -> Color(0xFF4ad9c0); else -> Color(0xFFa89877)
+    }
+    val groundY = cy + size * 0.3f
+    shadow(cx, groundY, size * 0.4f)
+    drawCircle(glow.copy(alpha = 0.35f), size * 0.45f, Offset(cx, cy - size * 0.05f))
+    when (slot) {
+        "WEAPON" -> {
+            line(cx, cy + size * 0.25f, cx, cy - size * 0.4f, Color(0xFFd9dce0), size * 0.12f)
+            line(cx - size * 0.18f, cy + size * 0.05f, cx + size * 0.18f, cy + size * 0.12f, glow, size * 0.08f)
+        }
+        "ARMOR" -> {
+            val shield = Path().apply {
+                moveTo(cx - size * 0.25f, cy - size * 0.35f)
+                lineTo(cx + size * 0.25f, cy - size * 0.35f)
+                lineTo(cx + size * 0.2f, cy + size * 0.2f)
+                lineTo(cx, cy + size * 0.4f)
+                lineTo(cx - size * 0.2f, cy + size * 0.2f)
+                close()
+            }
+            fillPathBrush(shield, Brush.verticalGradient(listOf(Color(0xFFb0b8c2), Color(0xFF6a7280)), startY = cy - size * 0.35f, endY = cy + size * 0.4f))
+            drawCircle(glow, size * 0.08f, Offset(cx, cy - size * 0.05f))
+        }
+        "HEAD" -> {
+            val helm = Path().apply {
+                arcTo(rect = Rect(cx - size * 0.22f, cy - size * 0.35f, cx + size * 0.22f, cy + size * 0.2f), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
+            }
+            fillPath(helm, Color(0xFFb0b8c2))
+            line(cx - size * 0.22f, cy + size * 0.15f, cx + size * 0.22f, cy + size * 0.15f, Color(0xFFb0b8c2), size * 0.1f)
+            drawCircle(glow, size * 0.07f, Offset(cx - size * 0.1f, cy))
+            drawCircle(glow, size * 0.07f, Offset(cx + size * 0.1f, cy))
+        }
+        "RING" -> {
+            drawCircle(Color(0xFFe8b64c), size * 0.2f, Offset(cx, cy), style = Stroke(width = size * 0.09f))
+            drawCircle(glow, size * 0.09f, Offset(cx, cy - size * 0.22f))
+        }
+        "NECK" -> {
+            line(cx - size * 0.15f, cy - size * 0.3f, cx, cy - size * 0.05f, Color(0xFFc9a34a), size * 0.06f)
+            line(cx + size * 0.15f, cy - size * 0.3f, cx, cy - size * 0.05f, Color(0xFFc9a34a), size * 0.06f)
+            drawCircle(glow, size * 0.11f, Offset(cx, cy + size * 0.08f))
+        }
+        "BOOTS" -> {
+            gradRect(cx - size * 0.2f, cy - size * 0.1f, size * 0.4f, size * 0.25f, glow, Color(0xFF5a3818))
+            gradRect(cx - size * 0.2f, cy - size * 0.35f, size * 0.28f, size * 0.3f, Color(0xFF8a5a2a), Color(0xFF5a3818))
+        }
+        else -> {
+            circleAt(cx, cy, size * 0.2f, glow)
+            drawCircle(Color(0x44ffffff), size * 0.08f, Offset(cx - size * 0.06f, cy - size * 0.06f))
+        }
+    }
+}
+
+/** Wächter-Posten: Kreatur + Warnbanner. */
+fun DrawScope.guard(cx: Float, cy: Float, size: Float, creatureId: String?, content: GameContent) {
+    creatureFigure(cx, cy, size, creatureId ?: "n_ogre", content)
+    line(cx + size * 0.45f, cy - size * 0.1f, cx + size * 0.45f, cy - size * 0.75f, Color(0xFF3a2818), size * 0.06f)
+    val warn = Path().apply {
+        moveTo(cx + size * 0.45f, cy - size * 0.75f)
+        lineTo(cx + size * 0.8f, cy - size * 0.6f)
+        lineTo(cx + size * 0.45f, cy - size * 0.45f)
+        close()
+    }
+    fillPath(warn, Color(0xFFc85a3c))
+}
+
+// ============================================================
+//  Kleines Icon für Listen (Compose)
+// ============================================================
+
+@Composable
+fun CreatureIcon(creatureId: String, content: GameContent, sizeDp: Dp) {
+    Canvas(modifier = Modifier.size(sizeDp)) {
+        val s = sizeDp.toPx()
+        creatureFigure(s / 2f, s / 2f + s * 0.1f, s, creatureId, content)
+    }
+}

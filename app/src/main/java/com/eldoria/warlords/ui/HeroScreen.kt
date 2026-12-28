@@ -104,7 +104,7 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
                         .background(Color(0xFF241c13))
                         .padding(8.dp)
                 ) {
-                    Text(creatureEmoji(stack.creatureId), fontSize = 20.sp)
+                    CreatureIcon(stack.creatureId, vm.content, 34.dp)
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text(
                             "${c?.name ?: stack.creatureId} ×${stack.count}",

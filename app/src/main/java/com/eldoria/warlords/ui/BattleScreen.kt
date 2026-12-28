@@ -189,7 +189,6 @@ fun BattleScreen(vm: GameViewModel) {
                     }
                 }
 
-                val emojiSp = with(density) { (effHex * 0.9f).toSp() }
                 val countSp = with(density) { (effHex * 0.45f).toSp() }
 
                 battle.stacks.filter { it.count > 0 }.forEach { stack ->
@@ -206,11 +205,7 @@ fun BattleScreen(vm: GameViewModel) {
                     drawCircle(sideColor, radius = effHex * 0.6f, center = Offset(cx, cy))
                     drawCircle(Color(0xFF241c13), radius = effHex * 0.5f, center = Offset(cx, cy))
 
-                    drawText(
-                        textMeasurer, creatureEmoji(stack.creatureId),
-                        topLeft = Offset(cx - effHex * 0.45f, cy - effHex * 0.6f),
-                        style = TextStyle(fontSize = emojiSp)
-                    )
+                    creatureFigure(cx, cy + effHex * 0.05f, effHex * 1.15f, stack.creatureId, vm.content, facing = if (stack.side == 0) 1 else -1)
                     drawText(
                         textMeasurer, "${stack.count}",
                         topLeft = Offset(cx - effHex * 0.5f, cy + effHex * 0.25f),

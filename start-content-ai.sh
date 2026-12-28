@@ -12,14 +12,16 @@ set -euo pipefail
 #    bash start-content-ai.sh --copy-only    # nur Projekt kopieren
 #    bash start-content-ai.sh --clipboard    # Prompt in Zwischenablage + Web-AI
 #    bash start-content-ai.sh --validate     # vorhandene content-pack.json prüfen
-#    PI_MODEL=glm-5.3 bash start-content-ai.sh   # anderes Modell wählen
+#    PI_MODEL=glm-5.3 bash start-content-ai.sh        # anderes Modell
+#    PROMPT_FILE=EXPANSION_PROMPT_V2.md bash start-content-ai.sh   # anderer Prompt
+#    PACK_OUT=expansion-2.json bash start-content-ai.sh            # anderer Ausgabename
 # ============================================================
 
 PROJECT_DIR="$HOME/projects/eldoria"
 DEST="/storage/emulated/0/Download/EldoriaWarlords"
 PI_MODEL="${PI_MODEL:-glm-5.3-flash}"
-PROMPT_FILE="CONTENT_PROMPT.md"
-PACK_OUT="content-pack.json"
+PROMPT_FILE="${PROMPT_FILE:-CONTENT_PROMPT.md}"
+PACK_OUT="${PACK_OUT:-content-pack.json}"
 
 hr() { echo "──────────────────────────────────────────────"; }
 

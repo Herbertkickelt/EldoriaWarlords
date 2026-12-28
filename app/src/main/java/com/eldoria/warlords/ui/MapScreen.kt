@@ -55,6 +55,8 @@ import kotlin.math.min
 
 private const val HEX_SIZE = 34f
 
+private data class TextSizes(val emoji: TextUnit, val objectIcon: TextUnit, val small: TextUnit, val hero: TextUnit)
+
 private data class Camera(var offsetX: Float = 0f, var offsetY: Float = 0f, var scale: Float = 1f)
 
 @Composable
@@ -314,8 +316,6 @@ private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     camera.offsetY = (ch - mapHeightPx * scale) / 2f
 }
 
-private data class TextSizes(val emoji: TextUnit, val objectIcon: TextUnit, val small: TextUnit, val hero: TextUnit)
-
 private fun DrawScope.drawWorld(
     state: com.eldoria.warlords.core.GameState,
     vm: GameViewModel,
@@ -323,22 +323,17 @@ private fun DrawScope.drawWorld(
     textSizes: TextSizes,
     reachable: Map<Int, Int>
 ) {
-    // Terrain + Nebel
+    // Terrain + Nebel (2.5D mit Details)
     for (y in 0 until state.mapH) {
         for (x in 0 until state.mapW) {
             val idx = state.idx(x, y)
             val (cx, cy) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-            val path = hexPath(cx, cy, HEX_SIZE)
             val explored = state.explored.getOrNull(state.activePlayer)?.contains(idx) == true
             if (!explored) {
-                drawPath(path, Color(0xFF0d0b08))
+                drawPath(hexPath(cx, cy, HEX_SIZE), Color(0xFF0d0b08))
                 continue
             }
-            drawPath(path, TERRAIN_COLORS[state.terrainAt(x, y)] ?: Color.DarkGray)
-            drawPath(path, Color(0x22000000), style = Stroke(width = 1.5f))
-            if (state.roadAt(x, y)) {
-                drawPath(hexPath(cx, cy, HEX_SIZE * 0.45f), Color(0xFF9c7c4a))
-            }
+            terrainHex(cx, cy, HEX_SIZE, state.terrainAt(x, y), state.roadAt(x, y), seed = idx)
         }
     }
 
@@ -350,107 +345,53 @@ private fun DrawScope.drawWorld(
         drawPath(hexPath(cx, cy, HEX_SIZE), Color(0x55ffffff))
     }
 
-    // Objekte
+    // Objekte (jedes mit eigener Grafik)
     state.objects.filter { !it.taken }.forEach { obj ->
         if (!GameEngine.isExplored(state, state.activePlayer, obj.x, obj.y)) return@forEach
         val (cx, cy) = HexMath.hexCenterPixel(obj.x, obj.y, HEX_SIZE)
+        val res = obj.resource?.let { runCatching { com.eldoria.warlords.core.Resource.valueOf(it) }.getOrNull() }
         when (obj.type) {
-            "MINE" -> {
-                drawText(
-                    textMeasurer, "⛏️",
-                    topLeft = Offset(cx - HEX_SIZE * 0.4f, cy - HEX_SIZE * 0.55f),
-                    style = TextStyle(fontSize = textSizes.emoji)
-                )
-                val ownerColor = obj.owner?.let { playerColor(state, it) } ?: Color(0xFFb0a89a)
-                drawCircle(ownerColor, radius = 4f, center = Offset(cx + HEX_SIZE * 0.55f, cy - HEX_SIZE * 0.4f))
+            "MINE" -> mine(cx, cy, HEX_SIZE, res, obj.owner?.let { playerColor(state, it) })
+            "PILE" -> pile(cx, cy, HEX_SIZE, res ?: com.eldoria.warlords.core.Resource.GOLD)
+            "CHEST" -> chest(cx, cy, HEX_SIZE)
+            "ARTIFACT" -> {
+                val art = obj.artifactId?.let { vm.content.artifact(it) }
+                artifactIcon(cx, cy, HEX_SIZE, art?.slot, art?.rarity)
             }
-            "PILE" -> drawText(
-                textMeasurer, "💰",
-                topLeft = Offset(cx - HEX_SIZE * 0.4f, cy - HEX_SIZE * 0.55f),
-                style = TextStyle(fontSize = textSizes.emoji)
-            )
-            "CHEST" -> drawText(
-                textMeasurer, "🧰",
-                topLeft = Offset(cx - HEX_SIZE * 0.4f, cy - HEX_SIZE * 0.55f),
-                style = TextStyle(fontSize = textSizes.emoji)
-            )
-            "ARTIFACT" -> drawText(
-                textMeasurer, "💎",
-                topLeft = Offset(cx - HEX_SIZE * 0.4f, cy - HEX_SIZE * 0.55f),
-                style = TextStyle(fontSize = textSizes.emoji)
-            )
             "GUARD" -> {
-                drawText(
-                    textMeasurer, "☠️",
-                    topLeft = Offset(cx - HEX_SIZE * 0.4f, cy - HEX_SIZE * 0.55f),
-                    style = TextStyle(fontSize = textSizes.emoji)
-                )
+                val creatureId = obj.guards.firstOrNull()?.creatureId
+                guard(cx, cy, HEX_SIZE, creatureId, vm.content)
                 val count = obj.guards.sumOf { it.count }
                 drawText(
                     textMeasurer, "$count",
-                    topLeft = Offset(cx + HEX_SIZE * 0.2f, cy - HEX_SIZE * 0.6f),
-                    style = TextStyle(fontSize = textSizes.small, color = Color(0xFFe8b64c))
+                    topLeft = Offset(cx + HEX_SIZE * 0.15f, cy - HEX_SIZE * 0.75f),
+                    style = TextStyle(fontSize = textSizes.small, color = Color(0xFFe8b64c), fontWeight = FontWeight.Bold)
                 )
             }
         }
     }
 
-    // Städte
-    state.towns.forEach { town ->
+    // Städte – je Fraktion eigene Grafik
+    state.towns.sortedBy { it.y }.forEach { town ->
         if (!GameEngine.isExplored(state, state.activePlayer, town.x, town.y)) return@forEach
         val (cx, cy) = HexMath.hexCenterPixel(town.x, town.y, HEX_SIZE)
-        drawCircle(playerColor(state, town.owner), radius = HEX_SIZE * 0.72f, center = Offset(cx, cy))
-        drawCircle(Color(0xFF241c13), radius = HEX_SIZE * 0.6f, center = Offset(cx, cy))
-        drawText(
-            textMeasurer, "🏰",
-            topLeft = Offset(cx - HEX_SIZE * 0.45f, cy - HEX_SIZE * 0.6f),
-            style = TextStyle(fontSize = textSizes.objectIcon)
-        )
+        town(cx, cy, HEX_SIZE, town.factionId, playerColor(state, town.owner))
     }
 
-    // Helden
+    // Helden – Reiter mit Banner
     state.heroes.filter { it.alive && it.inTownId == null }.forEach { hero ->
         if (!GameEngine.isExplored(state, state.activePlayer, hero.x, hero.y)) return@forEach
         val (cx, cy) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
         val selected = vm.selectedHeroId == hero.id
-        drawCircle(playerColor(state, hero.owner), radius = HEX_SIZE * 0.5f, center = Offset(cx, cy))
-        drawCircle(
-            if (selected) Color(0xFFe8b64c) else Color(0xFF241c13),
-            radius = HEX_SIZE * 0.4f, center = Offset(cx, cy)
-        )
+        heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected)
         drawText(
             textMeasurer, hero.name.take(1),
-            topLeft = Offset(cx - HEX_SIZE * 0.25f, cy - HEX_SIZE * 0.38f),
+            topLeft = Offset(cx - HEX_SIZE * 0.1f, cy - HEX_SIZE * 0.05f),
             style = TextStyle(
                 fontSize = textSizes.hero,
-                color = if (selected) Color(0xFF1b140e) else playerColor(state, hero.owner),
+                color = Color(0xFF1b140e),
                 fontWeight = FontWeight.Bold
             )
         )
     }
-
-    // ausgewählter Held: Marker
-    vm.selectedHeroId?.let { hid ->
-        val hero = state.hero(hid) ?: return@let
-        if (hero.alive && hero.inTownId == null) {
-            val (cx, cy) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
-            drawCircle(
-                Color(0xFFe8b64c), radius = HEX_SIZE * 0.58f,
-                center = Offset(cx, cy), style = Stroke(width = 3f)
-            )
-        }
-    }
-}
-
-private fun hexPath(cx: Float, cy: Float, size: Float): Path {
-    val p = Path()
-    val h = size * 0.8660254f
-    p.moveTo(cx + h, cy - size / 2)
-    p.lineTo(cx + h, cy + size / 2)
-    p.lineTo(cx, cy + size)
-    p.lineTo(cx - h, cy + size / 2)
-    p.lineTo(cx - h, cy - size / 2)
-    p.lineTo(cx, cy - size)
-    p.close()
-    return p
 }

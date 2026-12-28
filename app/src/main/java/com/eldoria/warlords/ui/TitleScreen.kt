@@ -229,7 +229,7 @@ fun TitleScreen(vm: GameViewModel) {
         }
 
         Text(
-            "v0.3 · Engine: Kotlin · 4 Fraktionen · 9 Szenarien · Hotseat",
+            "v0.4 · 6 Fraktionen · 15 Szenarien · 4 Kampagnen · Hotseat · 2.5D",
             color = Color(0xFF6b6355), fontSize = 10.sp,
             modifier = Modifier.padding(bottom = 8.dp)
         )

@@ -368,8 +368,8 @@ class HotseatTest {
 
     @Test
     fun `Expansions-Pack plus Basis laden alle 9 Szenarien`() {
-        val raw = javaClass.classLoader.getResourceAsStream("content-pack.json")
-            ?.bufferedReader()?.readText() ?: error("Pack fehlt")
+        val url = javaClass.classLoader.getResource("content-packs/eldoria-expansion.json") ?: error("Pack fehlt")
+        val raw = java.io.File(url.toURI()).readText()
         val merged = GameContent(ContentPacks.merge(GameContent.default().pack, GameContent.fromJson(raw).pack))
         // 3 Basis-Szenarien (first_sparks, ashen_march, throne_duel) + 6 aus dem Pack
         assertTrue(merged.scenarios.size >= 9, "hat ${merged.scenarios.size}")

@@ -125,7 +125,7 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                         .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(creatureEmoji(c.id), fontSize = 20.sp)
+                    CreatureIcon(c.id, vm.content, 34.dp)
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text(
                             "${c.name} (T${c.tier})",
@@ -276,7 +276,7 @@ private fun ArmyRow(
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(creatureEmoji(creatureId), fontSize = 18.sp)
+        CreatureIcon(creatureId, vm.content, 30.dp)
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text("${c?.name ?: creatureId} ×$count", color = Color(0xFFe8dcc0), fontSize = 13.sp)
             if (c != null) {

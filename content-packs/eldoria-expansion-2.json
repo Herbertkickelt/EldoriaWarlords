@@ -1,0 +1,1735 @@
+{
+  "packId": "eldoria-expansion-2",
+  "name": "Warlords of Eldoria – Erweiterung II: Wellenreich & Himmelsschmiede",
+  "version": 3,
+  "factions": [
+    {
+      "id": "wellenreich",
+      "name": "Wellenreich",
+      "description": "Das Volk der ersten Flut kämpft mit Gezeiten, Sturm und Perlenlicht. Was die See geformt hat, zerbricht nicht leicht.",
+      "moraleBonus": 0,
+      "luckBonus": 1
+    },
+    {
+      "id": "himmelsschmiede",
+      "name": "Himmelsschmiede",
+      "description": "Runenmeister formen Eisen, Feuer und Äther zu lebendem Stahl. Ihre Heere aus Wichten, Kanonen und Kolossen brechen jede Mauer.",
+      "moraleBonus": 1,
+      "luckBonus": 0
+    }
+  ],
+  "creatures": [
+    {
+      "id": "tide_impling",
+      "name": "Wellenwicht",
+      "factionId": "wellenreich",
+      "tier": 1,
+      "cost": {
+        "GOLD": 30
+      },
+      "attack": 3,
+      "defense": 2,
+      "damageMin": 1,
+      "damageMax": 3,
+      "hp": 8,
+      "speed": 5,
+      "initiative": 6,
+      "shots": 0,
+      "growth": 14,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Verschlafene Wasserwichte, die in der Brandung hüpfen. Harmlos einzeln, gefährlich als Flut."
+    },
+    {
+      "id": "tide_skimmer",
+      "name": "Schaumgleiter",
+      "factionId": "wellenreich",
+      "tier": 2,
+      "cost": {
+        "GOLD": 85,
+        "CRYSTAL": 1
+      },
+      "attack": 5,
+      "defense": 3,
+      "damageMin": 2,
+      "damageMax": 4,
+      "hp": 14,
+      "speed": 5,
+      "initiative": 7,
+      "shots": 12,
+      "growth": 9,
+      "upgradesTo": null,
+      "traits": [
+        "shooter"
+      ],
+      "description": "Gleiten auf Polstern aus Gischt über die Wellen und schleudern Muschelsplitter auf ihre Feinde."
+    },
+    {
+      "id": "tide_caller",
+      "name": "Flutenrufer",
+      "factionId": "wellenreich",
+      "tier": 3,
+      "cost": {
+        "GOLD": 240,
+        "CRYSTAL": 1
+      },
+      "attack": 9,
+      "defense": 8,
+      "damageMin": 6,
+      "damageMax": 9,
+      "hp": 32,
+      "speed": 5,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 6,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Beschwörer der Urflut. Ihre Schreie heben Wellen, die Feinde verschlingen, und kein Weg ist ihnen versperrt."
+    },
+    {
+      "id": "tide_guardian",
+      "name": "Wellenwächter",
+      "factionId": "wellenreich",
+      "tier": 4,
+      "cost": {
+        "GOLD": 700,
+        "CRYSTAL": 3,
+        "GEMS": 2
+      },
+      "attack": 12,
+      "defense": 12,
+      "damageMin": 14,
+      "damageMax": 19,
+      "hp": 85,
+      "speed": 5,
+      "initiative": 9,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Zur Rüstung gewordene Brecher. Wo sie stehen, bricht sich jede Angriffswelle – und mancher Angreifer mit."
+    },
+    {
+      "id": "tide_leviathan",
+      "name": "Leviathan",
+      "factionId": "wellenreich",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2200,
+        "CRYSTAL": 6,
+        "GEMS": 4,
+        "AETHER": 2
+      },
+      "attack": 18,
+      "defense": 18,
+      "damageMin": 45,
+      "damageMax": 62,
+      "hp": 220,
+      "speed": 6,
+      "initiative": 11,
+      "shots": 0,
+      "growth": 1,
+      "upgradesTo": null,
+      "traits": [
+        "no_retaliation"
+      ],
+      "description": "Das Urwesen der ersten Flut. Seine Ankunft ist ein Naturgesetz, Widerstand eine Frage der Höflichkeit."
+    },
+    {
+      "id": "rune_imp",
+      "name": "Runenwicht",
+      "factionId": "himmelsschmiede",
+      "tier": 1,
+      "cost": {
+        "GOLD": 35
+      },
+      "attack": 3,
+      "defense": 3,
+      "damageMin": 2,
+      "damageMax": 3,
+      "hp": 10,
+      "speed": 4,
+      "initiative": 5,
+      "shots": 0,
+      "growth": 13,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Kleine Runenkonstrukte, die mit glimmenden Schriftzeichen humpeln. Sie reparieren sich selbst – meistens."
+    },
+    {
+      "id": "forge_cannon",
+      "name": "Feuerkanone",
+      "factionId": "himmelsschmiede",
+      "tier": 2,
+      "cost": {
+        "GOLD": 95,
+        "ORE": 1
+      },
+      "attack": 6,
+      "defense": 2,
+      "damageMin": 3,
+      "damageMax": 5,
+      "hp": 12,
+      "speed": 4,
+      "initiative": 6,
+      "shots": 12,
+      "growth": 9,
+      "upgradesTo": null,
+      "traits": [
+        "shooter"
+      ],
+      "description": "Gegossene Kanonen auf gestelzten Füßen. Was sie anvisieren, regnet Glut."
+    },
+    {
+      "id": "anvil_guard",
+      "name": "Ambosswache",
+      "factionId": "himmelsschmiede",
+      "tier": 3,
+      "cost": {
+        "GOLD": 260,
+        "CRYSTAL": 2
+      },
+      "attack": 7,
+      "defense": 10,
+      "damageMin": 5,
+      "damageMax": 8,
+      "hp": 38,
+      "speed": 4,
+      "initiative": 7,
+      "shots": 0,
+      "growth": 5,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Wächter aus lamelliertem Runenstahl. Sie wehren Hiebe ab, die Mauern spalten würden."
+    },
+    {
+      "id": "war_golem",
+      "name": "Kriegsgolem",
+      "factionId": "himmelsschmiede",
+      "tier": 4,
+      "cost": {
+        "GOLD": 750,
+        "CRYSTAL": 3,
+        "GEMS": 2
+      },
+      "attack": 14,
+      "defense": 11,
+      "damageMin": 13,
+      "damageMax": 19,
+      "hp": 95,
+      "speed": 4,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Kolosse des Kriegsgusses. Jeder Schritt wiegt eine Tonne, jeder Schlag zählt doppelt."
+    },
+    {
+      "id": "sky_colossus",
+      "name": "Himmelskoloss",
+      "factionId": "himmelsschmiede",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2400,
+        "CRYSTAL": 5,
+        "GEMS": 4,
+        "AETHER": 3
+      },
+      "attack": 19,
+      "defense": 18,
+      "damageMin": 42,
+      "damageMax": 58,
+      "hp": 240,
+      "speed": 5,
+      "initiative": 10,
+      "shots": 0,
+      "growth": 2,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Ein Berg, der laufen lernte. Über den Wolken geschmiedet, schwebt er über jedes Hindernis hinweg."
+    },
+    {
+      "id": "n_reef_crawler",
+      "name": "Riffkrabbler",
+      "factionId": "neutral",
+      "tier": 2,
+      "cost": {
+        "GOLD": 75
+      },
+      "attack": 5,
+      "defense": 4,
+      "damageMin": 3,
+      "damageMax": 4,
+      "hp": 16,
+      "speed": 4,
+      "initiative": 6,
+      "shots": 0,
+      "growth": 9,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Panzerkrabbler der Riffe. Zäh, zornig und überall dort, wo man sie am wenigsten vermutet."
+    },
+    {
+      "id": "n_storm_elemental",
+      "name": "Sturmelementar",
+      "factionId": "neutral",
+      "tier": 3,
+      "cost": {
+        "GOLD": 250,
+        "AETHER": 1
+      },
+      "attack": 9,
+      "defense": 6,
+      "damageMin": 6,
+      "damageMax": 9,
+      "hp": 28,
+      "speed": 6,
+      "initiative": 9,
+      "shots": 0,
+      "growth": 5,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Gewitter in Gestalt. Es wandert mit den Wolken und schlägt zu, wo es landet."
+    },
+    {
+      "id": "n_rune_wraith",
+      "name": "Runengeist",
+      "factionId": "neutral",
+      "tier": 3,
+      "cost": {
+        "GOLD": 280,
+        "AETHER": 2
+      },
+      "attack": 11,
+      "defense": 5,
+      "damageMin": 7,
+      "damageMax": 9,
+      "hp": 24,
+      "speed": 5,
+      "initiative": 9,
+      "shots": 0,
+      "growth": 5,
+      "upgradesTo": null,
+      "traits": [
+        "flying"
+      ],
+      "description": "Der Geist eines Runenmeisters, der sein Werk nie vollendete. Er sucht Ambosse – und wer sie trägt."
+    },
+    {
+      "id": "n_abyss_devourer",
+      "name": "Abgrundverschlinger",
+      "factionId": "neutral",
+      "tier": 4,
+      "cost": {
+        "GOLD": 800,
+        "CRYSTAL": 3,
+        "GEMS": 2
+      },
+      "attack": 15,
+      "defense": 10,
+      "damageMin": 15,
+      "damageMax": 20,
+      "hp": 90,
+      "speed": 5,
+      "initiative": 9,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Was der Abgrund ausspuckt, wenn er hungrig ist. Es fragt nie, es frisst zuerst."
+    },
+    {
+      "id": "n_rune_behemoth",
+      "name": "Runenunhold",
+      "factionId": "neutral",
+      "tier": 4,
+      "cost": {
+        "GOLD": 850,
+        "CRYSTAL": 4
+      },
+      "attack": 12,
+      "defense": 13,
+      "damageMin": 14,
+      "damageMax": 19,
+      "hp": 100,
+      "speed": 4,
+      "initiative": 8,
+      "shots": 0,
+      "growth": 3,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Ein Unhold aus verirrtem Runenstein, gewachsen über Jahrtausende. Fast unverwundbar, fast unbesiegbar."
+    },
+    {
+      "id": "n_maelstrom_titan",
+      "name": "Strudeltitan",
+      "factionId": "neutral",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2600,
+        "CRYSTAL": 5,
+        "GEMS": 4,
+        "AETHER": 3
+      },
+      "attack": 20,
+      "defense": 18,
+      "damageMin": 48,
+      "damageMax": 64,
+      "hp": 250,
+      "speed": 5,
+      "initiative": 11,
+      "shots": 0,
+      "growth": 1,
+      "upgradesTo": null,
+      "traits": [],
+      "description": "Der Titan, der die Strudel Eldorias dreht. Landgänger sehen ihn nur einmal – wenn er sie sieht."
+    }
+  ],
+  "heroClasses": [
+    {
+      "id": "wellenreich_tidelord",
+      "name": "Gezeitenlord",
+      "factionId": "wellenreich",
+      "statWeights": {
+        "ATTACK": 2,
+        "DEFENSE": 2,
+        "POWER": 3,
+        "KNOWLEDGE": 3
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "logistics",
+        "seafaring",
+        "estates",
+        "luck"
+      ]
+    },
+    {
+      "id": "wellenreich_stormblade",
+      "name": "Sturmklinge",
+      "factionId": "wellenreich",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "POWER": 1,
+        "KNOWLEDGE": 1
+      },
+      "skillPool": [
+        "offense",
+        "defense_art",
+        "leadership",
+        "logistics",
+        "seafaring",
+        "bulwark"
+      ]
+    },
+    {
+      "id": "himmelsschmiede_ironguard",
+      "name": "Eisenwache",
+      "factionId": "himmelsschmiede",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "POWER": 1,
+        "KNOWLEDGE": 1
+      },
+      "skillPool": [
+        "offense",
+        "defense_art",
+        "leadership",
+        "runecraft",
+        "logistics",
+        "learning"
+      ]
+    },
+    {
+      "id": "himmelsschmiede_runeseer",
+      "name": "Runenseher",
+      "factionId": "himmelsschmiede",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 3,
+        "KNOWLEDGE": 3
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "runecraft",
+        "learning",
+        "estates",
+        "scouting"
+      ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "nerissa_tidecaller",
+      "name": "Nerissa Flutenruf",
+      "title": "Stimme der Tiefe",
+      "classId": "wellenreich_tidelord",
+      "factionId": "wellenreich",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "tide_impling",
+          "count": 18
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "water_lash"
+      ],
+      "biography": "Nerissa wurde in der Muschelgrotte von Perlennest geboren, als die Gezeiten gerade ihr Wendezeichen hielten. Die Priesterinnen der alten Schule erkannten früh, dass ihre Stimme die Wellen selbst rühren konnte. Zwanzig Jahre studierte sie das Lied der Tiefe, bis der Aschenpakt die Küsten überfiel. Sie allein überlebte den Fall der Stadt und schwor in der Brandung, die Fluten des Verfalls gegen ihre Urheber zu kehren.",
+      "portraitSeed": 63
+    },
+    {
+      "id": "marina_deepveil",
+      "name": "Marina Tiefenschleier",
+      "title": "Hüterin der Perlenweisheit",
+      "classId": "wellenreich_tidelord",
+      "factionId": "wellenreich",
+      "attack": 1,
+      "defense": 1,
+      "power": 2,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "tide_impling",
+          "count": 14
+        },
+        {
+          "creatureId": "tide_skimmer",
+          "count": 6
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "water_lash",
+        "heal"
+      ],
+      "biography": "Marina trägt den Schleier der Tiefenschwestern, eines Ordens, der seit dem Bruch der ersten Krone die Perlen der Weisheit hütet. Wo andere Priesterinnen heilen, webt Marina das Licht der Perlen in Schilde und Segen. Man erzählt, sie habe drei Tage auf dem Grund eines Strudels verbracht und sei verändert zurückgekehrt – mit Augen, die in der Dunkelheit leuchten wie Mondlicht auf Wasser.",
+      "portraitSeed": 65
+    },
+    {
+      "id": "korvin_stormsinger",
+      "name": "Korvin Sturmsänger",
+      "title": "Barde der Böen",
+      "classId": "wellenreich_tidelord",
+      "factionId": "wellenreich",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "tide_skimmer",
+          "count": 9
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "storm_shackles"
+      ],
+      "biography": "Korvin Sturmsänger war Barde an den Höfen der Küstenfürsten, ehe der Krieg ihm alles nahm. Seine Lieder rufen heute kein Gelächter mehr, sondern Böen und Brecher. Er zieht mit den Flutenrufern ins Feld und lässt seinen Gesang über die Schlachtreihen brechen wie eine Welle über einen Klippenvorsprung. Wer ihn einmal gehört hat, vergisst ihn nie.",
+      "portraitSeed": 67
+    },
+    {
+      "id": "kordan_wavebreaker",
+      "name": "Kordan Wellenbrecher",
+      "title": "Axt der Brandung",
+      "classId": "wellenreich_stormblade",
+      "factionId": "wellenreich",
+      "attack": 3,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "tide_impling",
+          "count": 15
+        },
+        {
+          "creatureId": "tide_skimmer",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "biography": "Kordan Wellenbrecher war Harpunier auf den großen Jagdschiffen des Wellenreichs, bis die Asche die Flotte verbrannte. Er hob die Axt seines gefallenen Kapitäns auf und schwor, jeden Feind der Küsten in die Brandung zu schlagen. Seine Schultern sind breiter als manche Tür, sein Zorn tiefer als jede Grube. Man nennt ihn die Axt der Brandung – und wer ihn anrennen sah, weiß, warum.",
+      "portraitSeed": 69
+    },
+    {
+      "id": "ulva_pearlshield",
+      "name": "Ulva Perlschild",
+      "title": "Wache der Untiefen",
+      "classId": "wellenreich_stormblade",
+      "factionId": "wellenreich",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "tide_impling",
+          "count": 22
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [],
+      "biography": "Ulva Perlschild entstammt einer Linie von Küstenwächtern, die seit sieben Generationen die Untiefen vor Perlennest bewachen. Ihr Schild aus getriebenem Perlmutt wehrt Speere und Flammen gleichermaßen ab. Geduldig wie die Gezeiten steht sie in jeder Schlacht – und wenn die letzte Welle fällt, steht sie noch immer. Ihre Wache kennt keine Nacht, die ihr etwas anhaben könnte.",
+      "portraitSeed": 71
+    },
+    {
+      "id": "ronan_tidalfist",
+      "name": "Ronan Gezeitenfaust",
+      "title": "Hai des Riffs",
+      "classId": "wellenreich_stormblade",
+      "factionId": "wellenreich",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "tide_impling",
+          "count": 16
+        },
+        {
+          "creatureId": "tide_skimmer",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "logistics"
+      ],
+      "startSpells": [],
+      "biography": "Ronan Gezeitenfaust wuchs in den Riffgrotten auf, wo er als Kind gegen Haie und Strandräuber boxte, um zu überleben. Die Flutenrufer fanden ihn halb ertrunken und formten seine Wut zu einer Waffe. Heute schlägt er mit Fäusten zu, die jede Flut gesegnet hat; die Krieger nennen ihn den Hai des Riffs. Sein Lachen ist rau, sein Schlag schneller als ein Brecher.",
+      "portraitSeed": 75
+    },
+    {
+      "id": "grimbold_anvilfist",
+      "name": "Grimbold Ambossfaust",
+      "title": "Hammer der Himmelsschmiede",
+      "classId": "himmelsschmiede_ironguard",
+      "factionId": "himmelsschmiede",
+      "attack": 3,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "rune_imp",
+          "count": 16
+        },
+        {
+          "creatureId": "forge_cannon",
+          "count": 4
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "biography": "Grimbold Ambossfaust ist der letzte Meister des Urzeitenambosses. Als Lehrling schmiedete er Waffen, die Könige begehrten; als Geselle verlor er seine linke Hand im Feuer eines Verrats und schmiedete sich eine neue aus Runenstahl. Seitdem schlägt sein Hammer nie daneben. Er will nicht erobern, sondern formen: eine Welt, die nicht mehr zerbricht wie die alte.",
+      "portraitSeed": 77
+    },
+    {
+      "id": "hilda_steelheart",
+      "name": "Hilda Stahlherz",
+      "title": "Schild der Schmiede",
+      "classId": "himmelsschmiede_ironguard",
+      "factionId": "himmelsschmiede",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "rune_imp",
+          "count": 22
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [],
+      "biography": "Hilda Stahlherz ist die Erste Wache der Himmelsschmiede. Ihre Ahnen verteidigten die Bergpässe, solange die Chroniken reichen; selbst verlor sie noch nie eine Mauer, die ihr anvertraut wurde. Unter ihrer Rüstung trägt sie ein Amulett aus dem ersten Eisen, das je auf dem Amboss erklang. Wer Hildas Schild sieht, wankt; wer hinter ihm steht, steht sicher.",
+      "portraitSeed": 79
+    },
+    {
+      "id": "brannor_moltenaxe",
+      "name": "Brannor Glutaxt",
+      "title": "Glut des Schmelzofens",
+      "classId": "himmelsschmiede_ironguard",
+      "factionId": "himmelsschmiede",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "rune_imp",
+          "count": 18
+        },
+        {
+          "creatureId": "forge_cannon",
+          "count": 3
+        }
+      ],
+      "startSkills": [
+        "runecraft"
+      ],
+      "startSpells": [],
+      "biography": "Brannor Glutaxt schläft in der Gießerei, isst in der Gießerei und träumt von der Gießerei. Als Junge fiel er in die Esse und überlebte nur, weil eine Schutzrune sich selbst entzündete; seitdem gilt ihm Feuer als Freund. Seine Axt glüht, wenn er zornig wird – und er ist oft zornig. Die Runenwichte verehren ihn wie einen Halbgott der Funken.",
+      "portraitSeed": 81
+    },
+    {
+      "id": "aldgrim_runevoice",
+      "name": "Aldgrim Runenstimme",
+      "title": "Sprecher der Schriften",
+      "classId": "himmelsschmiede_runeseer",
+      "factionId": "himmelsschmiede",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "rune_imp",
+          "count": 14
+        },
+        {
+          "creatureId": "forge_cannon",
+          "count": 5
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "rune_spark"
+      ],
+      "biography": "Aldgrim Runenstimme kann die alten Schriften lesen, ohne sie zu berühren; sie flüstern ihm zu, wenn er eine Runenwand nur lange genug ansieht. Vierzig Jahre wälzte er die Steintafeln der Himmelsschmiede, bis er den Bauplan der Welt in den Zeilen fand – und den Riss, der durch ihn läuft. Jetzt trägt er das Wissen in den Krieg: nicht als Schwert, sondern als Stimme, die Runen weckt.",
+      "portraitSeed": 83
+    },
+    {
+      "id": "sigrid_aetherforge",
+      "name": "Sigrid Ätherschmiedin",
+      "title": "Meisterin der Funken",
+      "classId": "himmelsschmiede_runeseer",
+      "factionId": "himmelsschmiede",
+      "attack": 1,
+      "defense": 1,
+      "power": 2,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "rune_imp",
+          "count": 16
+        }
+      ],
+      "startSkills": [
+        "learning"
+      ],
+      "startSpells": [
+        "rune_shield"
+      ],
+      "biography": "Sigrid Ätherschmiedin bindet als Einzige der lebenden Meister den flüchtigen Äther in ihre Werke. Ihre Funken springen weiter als Pfeile, ihre Schilde tragen ein Licht, das blendet. Ihre Eltern starben beim Guss des großen Portalrings, und die Esse nahm die Waise auf wie eine Tochter. Wer Sigrids Werke trägt, trägt ein Stück Himmel – und ein Versprechen: Was aus Äther gebunden ist, zerbricht nicht.",
+      "portraitSeed": 85
+    },
+    {
+      "id": "torvald_sparkcaller",
+      "name": "Torvald Funkenrufer",
+      "title": "Auge des Ambosses",
+      "classId": "himmelsschmiede_runeseer",
+      "factionId": "himmelsschmiede",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "forge_cannon",
+          "count": 8
+        }
+      ],
+      "startSkills": [
+        "scouting"
+      ],
+      "startSpells": [
+        "rune_spark"
+      ],
+      "biography": "Torvald Funkenrufer gilt als das Auge des Ambosses: Nichts entgeht ihm, kein Trug, kein Schatten, keine Regung des Feindes. Einst prüfte er die Güte jeder Klinge, die die Schmiede verließ; heute prüft er die Güte derer, die gegen sie ziehen. Seine Sprüche zünden wie Zunder, sein Urteil fällt wie ein Hammer. Zwischen Blitz und Schatten steht Torvald – meistens lächelnd.",
+      "portraitSeed": 87
+    }
+  ],
+  "skills": [
+    {
+      "id": "seafaring",
+      "name": "Seefahrt",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "MOVEMENT": 75
+      },
+      "description": "Land- und Küstenwege im Gezeitenrhythmus: +75 Bewegung pro Stufe."
+    },
+    {
+      "id": "runecraft",
+      "name": "Runenkunst",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "CREATURE_DMG_PCT": 6
+      },
+      "description": "Eingeschlagene Runen tragen den Schwung weiter: +6% Kreaturenschaden pro Stufe."
+    },
+    {
+      "id": "pearl_diving",
+      "name": "Perlentauchen",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "GOLD_DAY": 100
+      },
+      "description": "Tauchergilden heben Schätze der See: +100 Gold pro Tag und Stufe."
+    },
+    {
+      "id": "bulwark",
+      "name": "Bollwerk",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "DMG_REDUCE_PCT": 5
+      },
+      "description": "Wie eine Mauer in der Brandung: -5% erlittener Schaden pro Stufe."
+    }
+  ],
+  "spells": [
+    {
+      "id": "water_lash",
+      "name": "Wasserpeitsche",
+      "school": "Wasser",
+      "level": 1,
+      "manaCost": 6,
+      "effect": "DAMAGE",
+      "value": 30,
+      "perPower": 12,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "30 + 12×ZK Schaden – eine peitschende Brandung auf einen Stapel."
+    },
+    {
+      "id": "rune_spark",
+      "name": "Runenfunke",
+      "school": "Runen",
+      "level": 1,
+      "manaCost": 5,
+      "effect": "DAMAGE",
+      "value": 28,
+      "perPower": 11,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "28 + 11×ZK Schaden – ein zerspringendes Schriftzeichen trifft den Feind."
+    },
+    {
+      "id": "tidal_wave",
+      "name": "Flutwelle",
+      "school": "Wasser",
+      "level": 2,
+      "manaCost": 10,
+      "effect": "DAMAGE",
+      "value": 60,
+      "perPower": 20,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "60 + 20×ZK Schaden – die See schlägt zurück."
+    },
+    {
+      "id": "rune_shield",
+      "name": "Runenschild",
+      "school": "Runen",
+      "level": 2,
+      "manaCost": 8,
+      "effect": "BUFF",
+      "value": 4,
+      "perPower": 0,
+      "statCode": "DEF",
+      "duration": 3,
+      "target": "ALLY",
+      "description": "+4 Verteidigung für 3 Runden – gehämmerte Schrift schützt den Stapel."
+    },
+    {
+      "id": "storm_shackles",
+      "name": "Sturmfesseln",
+      "school": "Sturm",
+      "level": 2,
+      "manaCost": 9,
+      "effect": "DEBUFF",
+      "value": -4,
+      "perPower": 0,
+      "statCode": "INI",
+      "duration": 2,
+      "target": "ENEMY",
+      "description": "-4 Initiative für 2 Runden – der Wind hält den Feind fest."
+    },
+    {
+      "id": "maelstrom",
+      "name": "Tiefenstrudel",
+      "school": "Wasser",
+      "level": 3,
+      "manaCost": 16,
+      "effect": "DAMAGE",
+      "value": 140,
+      "perPower": 40,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "140 + 40×ZK Schaden – der Grund der Welt dreht sich unter dem Feind."
+    },
+    {
+      "id": "leviathans_wrath",
+      "name": "Zorn des Leviathan",
+      "school": "Wasser",
+      "level": 4,
+      "manaCost": 24,
+      "effect": "DAMAGE",
+      "value": 320,
+      "perPower": 80,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "320 + 80×ZK Schaden – die Urflut erhebt sich gegen einen Stapel."
+    },
+    {
+      "id": "forge_apocalypse",
+      "name": "Schmiedeapokalypse",
+      "school": "Runen",
+      "level": 4,
+      "manaCost": 26,
+      "effect": "DAMAGE",
+      "value": 300,
+      "perPower": 85,
+      "duration": 0,
+      "target": "ENEMY",
+      "description": "300 + 85×ZK Schaden – der Hammer fällt, wie das Schicksal fällt."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "a_tide_ring",
+      "name": "Ring der Gezeiten",
+      "slot": "RING",
+      "rarity": "MINOR",
+      "effects": {
+        "POWER": 1
+      },
+      "description": "Ein Ring aus gestillter See. Wer ihn trägt, hört das Rauschen der Macht."
+    },
+    {
+      "id": "a_shell_amulet",
+      "name": "Muschelamulett",
+      "slot": "NECK",
+      "rarity": "MINOR",
+      "effects": {
+        "KNOWLEDGE": 1
+      },
+      "description": "Eine versunkene Muschel, die Wissen aus der Tiefe flüstert."
+    },
+    {
+      "id": "a_tempest_helm",
+      "name": "Sturmhelm",
+      "slot": "HEAD",
+      "rarity": "MINOR",
+      "effects": {
+        "DEFENSE": 1
+      },
+      "description": "Sturmgepeitschter Helm. Der Wind weicht ihm aus."
+    },
+    {
+      "id": "a_rune_signet",
+      "name": "Runensiegel",
+      "slot": "RING",
+      "rarity": "MEDIUM",
+      "effects": {
+        "ATTACK": 1,
+        "DEFENSE": 1
+      },
+      "description": "Ein Siegel aus erstem Eisen. Es hält, was es verspricht."
+    },
+    {
+      "id": "a_deep_scale_mail",
+      "name": "Tiefenschuppenpanzer",
+      "slot": "ARMOR",
+      "rarity": "MEDIUM",
+      "effects": {
+        "DEFENSE": 2,
+        "POWER": 1
+      },
+      "description": "Schuppen eines Urwals, zu Platten gehämmert. Das Meer schützt seinen Träger."
+    },
+    {
+      "id": "a_boots_of_the_tide",
+      "name": "Gezeitenschuhe",
+      "slot": "BOOTS",
+      "rarity": "MEDIUM",
+      "effects": {
+        "DEFENSE": 1,
+        "KNOWLEDGE": 1
+      },
+      "description": "Stiefel, die mit jeder Flut Schritt halten. Sie kennen keinen Schlamm."
+    },
+    {
+      "id": "a_trident_of_depths",
+      "name": "Dreizack der Tiefen",
+      "slot": "WEAPON",
+      "rarity": "MAJOR",
+      "effects": {
+        "ATTACK": 3,
+        "POWER": 2
+      },
+      "description": "Die Gabel des ersten Flutpriesters. Sie findet immer ein Ziel."
+    },
+    {
+      "id": "a_storm_crown",
+      "name": "Sturmkrone",
+      "slot": "HEAD",
+      "rarity": "MAJOR",
+      "effects": {
+        "POWER": 3,
+        "KNOWLEDGE": 1
+      },
+      "description": "Blitze knüpfen sich in ihrem Reif. Gedanken werden zu Donner."
+    },
+    {
+      "id": "a_forge_plate",
+      "name": "Schmiedeplatte",
+      "slot": "ARMOR",
+      "rarity": "MAJOR",
+      "effects": {
+        "DEFENSE": 4
+      },
+      "description": "Aus einem Stück Himmelsschmiede-Stahl getrieben. Hämmer prallen ab."
+    },
+    {
+      "id": "a_tempest_pendant",
+      "name": "Sturmanhänger",
+      "slot": "NECK",
+      "rarity": "MAJOR",
+      "effects": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 2
+      },
+      "description": "Ein gefangener Wind, der Klinge und Auge schärft."
+    },
+    {
+      "id": "a_rune_hammer",
+      "name": "Runenhammer",
+      "slot": "WEAPON",
+      "rarity": "RELIC",
+      "effects": {
+        "ATTACK": 4,
+        "POWER": 4
+      },
+      "description": "Der Hammer eines Runenmeisters. Er fällt, wie das Schicksal fällt."
+    },
+    {
+      "id": "a_pearl_of_abyss",
+      "name": "Perle des Abgrunds",
+      "slot": "MISC",
+      "rarity": "RELIC",
+      "effects": {
+        "POWER": 3,
+        "KNOWLEDGE": 4
+      },
+      "description": "Eine Perle aus dem Auge der Tiefe. Wer sie trägt, sieht mehr, als gut für ihn ist."
+    }
+  ],
+  "buildings": [
+    {
+      "id": "wellenreich_core",
+      "name": "Gezeitenfeste",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 2500,
+        "WOOD": 10,
+        "ORE": 10
+      },
+      "requires": [],
+      "effects": {},
+      "description": "Das Herz des Wellenreichs. Von hier singen die Priester die Gezeiten in den Krieg."
+    },
+    {
+      "id": "wellenreich_dw1",
+      "name": "Muschelgrotte",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 500,
+        "WOOD": 6
+      },
+      "requires": [
+        "wellenreich_core"
+      ],
+      "effects": {},
+      "creatureId": "tide_impling",
+      "description": "Warmes Grottenlicht, in dem sich die Wellenwichte zum Dienst sammeln."
+    },
+    {
+      "id": "wellenreich_dw2",
+      "name": "Schaumhort",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 1500,
+        "WOOD": 5,
+        "CRYSTAL": 3
+      },
+      "requires": [
+        "wellenreich_dw1"
+      ],
+      "effects": {},
+      "creatureId": "tide_skimmer",
+      "description": "Glitzernde Nester aus verklebtem Schaumstein, in denen die Gleiter brüten."
+    },
+    {
+      "id": "wellenreich_dw3",
+      "name": "Korallenhorst",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 2800,
+        "WOOD": 4,
+        "CRYSTAL": 4,
+        "GEMS": 3
+      },
+      "requires": [
+        "wellenreich_dw2"
+      ],
+      "effects": {},
+      "creatureId": "tide_caller",
+      "description": "Bunte Korallenkämme, von denen die Flutenrufer ihre Wellen rufen."
+    },
+    {
+      "id": "wellenreich_dw4",
+      "name": "Perlensaal",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 4600,
+        "ORE": 8,
+        "CRYSTAL": 5,
+        "GEMS": 3
+      },
+      "requires": [
+        "wellenreich_dw3"
+      ],
+      "effects": {},
+      "creatureId": "tide_guardian",
+      "description": "Säle aus Perlmutt, in denen die Wellenwächter ihre Rüstungen empfangen."
+    },
+    {
+      "id": "wellenreich_dw5",
+      "name": "Tiefenschrein",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 6500,
+        "CRYSTAL": 8,
+        "GEMS": 6,
+        "AETHER": 4
+      },
+      "requires": [
+        "wellenreich_dw4"
+      ],
+      "effects": {},
+      "creatureId": "tide_leviathan",
+      "description": "Ein Schacht zum Grund des Meeres. Nur der Leviathan passt hindurch."
+    },
+    {
+      "id": "wellenreich_tide_oracle",
+      "name": "Gezeitenorakel",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 2500,
+        "WOOD": 5,
+        "CRYSTAL": 3
+      },
+      "requires": [
+        "wellenreich_core"
+      ],
+      "effects": {
+        "spells": 2
+      },
+      "description": "Priesterinnen lesen Ebbe und Flut und lehren der Gilde neue Zauber."
+    },
+    {
+      "id": "wellenreich_pearl_sanctum",
+      "name": "Perlheiligtum",
+      "factionId": "wellenreich",
+      "cost": {
+        "GOLD": 2000,
+        "CRYSTAL": 4
+      },
+      "requires": [
+        "wellenreich_dw2"
+      ],
+      "effects": {
+        "income_gold": 500
+      },
+      "description": "Perlenzucht der alten Schule, die täglich Gold in die Kammern spült."
+    },
+    {
+      "id": "himmelsschmiede_core",
+      "name": "Kernschmiede",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 2500,
+        "WOOD": 8,
+        "ORE": 12
+      },
+      "requires": [],
+      "effects": {},
+      "description": "Die Ur-Esse der Himmelsschmiede. Hier fiel der erste Hammer, hier fällt der letzte."
+    },
+    {
+      "id": "himmelsschmiede_dw1",
+      "name": "Runenwerkstatt",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 500,
+        "ORE": 6
+      },
+      "requires": [
+        "himmelsschmiede_core"
+      ],
+      "effects": {},
+      "creatureId": "rune_imp",
+      "description": "Werkbänke voller glimmender Zeichen, auf denen die Runenwichte entstehen."
+    },
+    {
+      "id": "himmelsschmiede_dw2",
+      "name": "Kanonengießerei",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 1500,
+        "WOOD": 4,
+        "ORE": 8,
+        "CRYSTAL": 2
+      },
+      "requires": [
+        "himmelsschmiede_dw1"
+      ],
+      "effects": {},
+      "creatureId": "forge_cannon",
+      "description": "Hier werden Feuerkanonen gegossen und mit Zielrunen gesegnet."
+    },
+    {
+      "id": "himmelsschmiede_dw3",
+      "name": "Ambosshalle",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 2800,
+        "ORE": 10,
+        "CRYSTAL": 4
+      },
+      "requires": [
+        "himmelsschmiede_dw2"
+      ],
+      "effects": {},
+      "creatureId": "anvil_guard",
+      "description": "Die Halle, in der die Wächter des Ambosses zusammengenietet werden."
+    },
+    {
+      "id": "himmelsschmiede_dw4",
+      "name": "Golemgießerei",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 4600,
+        "ORE": 12,
+        "CRYSTAL": 5,
+        "GEMS": 3
+      },
+      "requires": [
+        "himmelsschmiede_dw3"
+      ],
+      "effects": {},
+      "creatureId": "war_golem",
+      "description": "Kranöfen und Formsande, aus denen die Kriegsgolems aufsteigen."
+    },
+    {
+      "id": "himmelsschmiede_dw5",
+      "name": "Kolosshalle",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 6500,
+        "CRYSTAL": 8,
+        "GEMS": 6,
+        "AETHER": 4
+      },
+      "requires": [
+        "himmelsschmiede_dw4"
+      ],
+      "effects": {},
+      "creatureId": "sky_colossus",
+      "description": "Ein Bau so hoch, dass nur der Himmelskoloss es füllen kann."
+    },
+    {
+      "id": "himmelsschmiede_rune_forge",
+      "name": "Runenschmiede",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 3500,
+        "ORE": 10,
+        "CRYSTAL": 5,
+        "AETHER": 2
+      },
+      "requires": [
+        "himmelsschmiede_core"
+      ],
+      "effects": {
+        "growth_pct": 25
+      },
+      "description": "Runen, die hier eingeschlagen werden, wachsen in die Knochen der Armee. +25% Wachstum."
+    },
+    {
+      "id": "himmelsschmiede_ancient_anvil",
+      "name": "Urzeitenamboss",
+      "factionId": "himmelsschmiede",
+      "cost": {
+        "GOLD": 3000,
+        "ORE": 15,
+        "CRYSTAL": 4
+      },
+      "requires": [
+        "himmelsschmiede_dw3"
+      ],
+      "effects": {
+        "fort_def": 3
+      },
+      "description": "Der Amboss, auf dem die Welt geformt wurde. Wer hinter ihm kämpft, steht fester."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "tide_of_ruin",
+      "name": "Flut des Verfalls",
+      "description": "Aschenlegionen brennen die Küsten nieder. Wecke die erste Flut und kehre den Verfall gegen seine Urheber.",
+      "mapW": 17,
+      "mapH": 13,
+      "seed": 1101,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "wellenreich",
+          "isHuman": true,
+          "heroDefId": "nerissa_tidecaller",
+          "townName": "Perlennest",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Glutlegion",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "vorgath_ashtooth",
+          "townName": "Glutfeste",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 1,
+        "orePits": 1,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 5,
+        "chests": 3,
+        "artifacts": 2,
+        "guards": 6,
+        "guardPowerBase": 100,
+        "guardPowerScale": 70
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "storm_reach",
+      "name": "Sturmküste",
+      "description": "Grabwächter des Nebelfalls besetzen die Küstentempel. Erobere die Sturmküste und singe den zweiten Vers.",
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 1102,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "wellenreich",
+          "isHuman": true,
+          "heroDefId": "nerissa_tidecaller",
+          "townName": "Perlennest",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Nebelfall",
+          "factionId": "mistfall",
+          "isHuman": false,
+          "heroDefId": "morwen_duskwhisper",
+          "townName": "Nebelhort",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 8,
+        "chests": 5,
+        "artifacts": 3,
+        "guards": 9,
+        "guardPowerBase": 120,
+        "guardPowerScale": 90
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "abyssal_gate",
+      "name": "Tor zum Abgrund",
+      "description": "Das letzte Siegel des Abgrundtors wankt. Die Dornenwacht versperrt den Weg zur Schwelle der Tiefe.",
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 1103,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "wellenreich",
+          "isHuman": true,
+          "heroDefId": "nerissa_tidecaller",
+          "townName": "Perlennest",
+          "startResources": {
+            "GOLD": 6500,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Dornenwacht",
+          "factionId": "thornwatch",
+          "isHuman": false,
+          "heroDefId": "elara_thornheart",
+          "townName": "Dornenhain",
+          "startResources": {
+            "GOLD": 6500,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 9,
+        "chests": 5,
+        "artifacts": 3,
+        "guards": 10,
+        "guardPowerBase": 130,
+        "guardPowerScale": 95
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "wrath_of_leviathan",
+      "name": "Zorn des Leviathan",
+      "description": "Vier Mächte ringen um die endgültige Herrschaft über die Gewässer Eldorias. Nur die Urflut entscheidet.",
+      "mapW": 25,
+      "mapH": 17,
+      "seed": 1104,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "wellenreich",
+          "isHuman": true,
+          "heroDefId": "nerissa_tidecaller",
+          "townName": "Perlennest",
+          "startResources": {
+            "GOLD": 8000,
+            "WOOD": 30,
+            "ORE": 30
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Himmelsschmiede",
+          "factionId": "himmelsschmiede",
+          "isHuman": false,
+          "heroDefId": "aldgrim_runevoice",
+          "townName": "Runenwall",
+          "startResources": {
+            "GOLD": 8000,
+            "WOOD": 25,
+            "ORE": 25
+          }
+        },
+        {
+          "color": "GREEN",
+          "name": "Nebelfall",
+          "factionId": "mistfall",
+          "isHuman": false,
+          "heroDefId": "lysandra_palehand",
+          "townName": "Knochengarten",
+          "startResources": {
+            "GOLD": 7500,
+            "WOOD": 25,
+            "ORE": 25
+          }
+        },
+        {
+          "color": "YELLOW",
+          "name": "Aschenpakt",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "rhazgar_firemaw",
+          "townName": "Aschenkrater",
+          "startResources": {
+            "GOLD": 7500,
+            "WOOD": 25,
+            "ORE": 25
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 3,
+        "sawmills": 2,
+        "orePits": 3,
+        "crystalMines": 2,
+        "gemMines": 2,
+        "aetherMines": 1,
+        "piles": 12,
+        "chests": 7,
+        "artifacts": 5,
+        "guards": 12,
+        "guardPowerBase": 150,
+        "guardPowerScale": 110
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "sparks_of_the_forge",
+      "name": "Funken der Schmiede",
+      "description": "Die Sonnenmiliz stürmt die Bergpässe der Schmiede. Entfache die erste Funke und wirf die Banner zurück.",
+      "mapW": 17,
+      "mapH": 13,
+      "seed": 1105,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "himmelsschmiede",
+          "isHuman": true,
+          "heroDefId": "grimbold_anvilfist",
+          "townName": "Kernschmiede",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Lichtlegion",
+          "factionId": "sonnenbund",
+          "isHuman": false,
+          "heroDefId": "alaric_dawnblade",
+          "townName": "Morgenfeste",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 1,
+        "orePits": 1,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 5,
+        "chests": 3,
+        "artifacts": 2,
+        "guards": 6,
+        "guardPowerBase": 100,
+        "guardPowerScale": 70
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "iron_tide",
+      "name": "Eiserne Flut (Hotseat)",
+      "description": "Heißes Eisen gegen kalte Gezeiten: Zwei Spieler, ein Küstenstreifen, kein Pardon.",
+      "mapW": 21,
+      "mapH": 15,
+      "seed": 1106,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler 1",
+          "factionId": "wellenreich",
+          "isHuman": true,
+          "heroDefId": "kordan_wavebreaker",
+          "townName": "Brandungsfeste",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Spieler 2",
+          "factionId": "himmelsschmiede",
+          "isHuman": true,
+          "heroDefId": "hilda_steelheart",
+          "townName": "Stahlschild",
+          "startResources": {
+            "GOLD": 6000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 8,
+        "chests": 5,
+        "artifacts": 3,
+        "guards": 9,
+        "guardPowerBase": 125,
+        "guardPowerScale": 95
+      },
+      "dayLimit": null
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "song_of_the_deep",
+      "name": "Lied der Tiefe",
+      "missions": [
+        {
+          "scenarioId": "tide_of_ruin",
+          "carryOver": true,
+          "intro": "Die Priesterin Nerissa Flutenruf erwacht am Rande des Abgrunds. Das Wellenreich, einst Herrin über alle Meere Eldorias, liegt in Trümmern, und Aschenkrieger rauchen die Küsten nieder. Nur die Gezeitenmacht ihres alten Blutes kann die Wellen wieder aufrichten. Führe Nerissa aus der Muschelgrotte, nimm das Perlennest ein, sammle die versprengten Wichte der Brandung und wende die Flut des Verfalls gegen ihre Urheber.",
+          "outro": "Das Perlennest steht, und die Glutlegion weicht landeinwärts. Doch tief im Salzwasser spürt Nerissa ein Beben: Etwas Älteres als jeder Krieg regt sich unter dem Grund. Die Gezeiten flüstern von einem Sturm, der kommen wird, und von einem Auge in der Tiefe, das längst wach geworden ist. Das Lied der Tiefe hat seinen ersten Vers gefunden – und es verlangt nach mehr."
+        },
+        {
+          "scenarioId": "storm_reach",
+          "carryOver": true,
+          "intro": "Auf der Sturmküste tobt der Krieg der Winde. Morwen Dämmerschein, Fürstin des Nebelfalls, schickt ihre Grabwächter über die Klippen, um die Küstenwege zu sperren. Nerissa folgt der Melodie der Tiefe landeinwärts, denn in den versunkenen Tempeln der Küste liegt der zweite Vers des Liedes verborgen. Erobere die Sturmküste, wirf die Nebelfälle zurück und entreiße dem Vergessen, was das Wasser niemals vergaß.",
+          "outro": "Die Nebelfälle weichen dem Regen. In einem versunkenen Tempel fand Nerissa steinerne Tafeln, besungen mit dem zweiten Vers: von einem Tor am Grund der Welt, wo die erste Flut gebunden wurde, und von drei Siegeln, die es verschließen. Eines davon ist bereits gebrochen. Und was darunter schläft, kennt keine Gnade – nur Hunger."
+        },
+        {
+          "scenarioId": "abyssal_gate",
+          "carryOver": true,
+          "intro": "Das Tor zum Abgrund öffnet sich in einem Riss zwischen den Welten. Die Dornenwacht umstellt die Haine, denn sie fürchtet, was durch das Tor dringt: Kreaturen des Abgrunds, von der Tiefe selbst formiert. Nerissa muss die Schwelle erreichen, bevor das letzte Siegel bricht. Kämpfe dich durch die Grenzwälder, bezwinge die Wächter Elara Dornherz' und stehe an der Schwelle, wenn die Tiefe nach dir greift.",
+          "outro": "Das Tor steht, und Nerissa sang den dritten Vers – die Siegel hielten, knapp. Doch im Spiel der Mächte greift nun eine vierte Hand ein: Die Himmelsschmiede gießt einen Koloss, der die Tiefe für immer fesseln soll, und die Aschenlords scharen sich wie Haie um ein sinkendes Schiff. Nur ein Wesen kann die Ordnung der Meere noch einmal aufrichten: der Leviathan selbst."
+        },
+        {
+          "scenarioId": "wrath_of_leviathan",
+          "carryOver": true,
+          "intro": "Am Ende aller Lieder wartet die Tiefe. Nerissa ruft den Leviathan herauf, das Urwesen der allersten Flut. Doch drei Mächte beanspruchen die endgültige Vorherrschaft: Aldgrims Runenheere der Himmelsschmiede, Lysandras bleiche Geister des Nebelfalls und Rhazgars Aschenhorde. Nur eine Macht wird übrig bleiben, wenn die letzte Welle bricht. Herrsche über alle Gewässer und lass das Lied der Tiefe in Ewigkeit erklingen.",
+          "outro": "Der Leviathan erhebt sich, und die Welt hält den Atem an. Aldgrim, Lysandra und Rhazgar beugen sich der Urkraft der Flut oder sinken in sie. Das Wellenreich ist wiedergeboren; seine Perlenstädte leuchten von Küste zu Küste. Nerissa singt den letzten Vers leise in die Brandung – und tief unten antwortet das Auge der Tiefe zum ersten Mal mit einem Lächeln."
+        }
+      ]
+    },
+    {
+      "id": "anvil_of_destiny",
+      "name": "Amboss des Schicksals",
+      "missions": [
+        {
+          "scenarioId": "sparks_of_the_forge",
+          "carryOver": false,
+          "intro": "Hoch über den Wolken glüht die Himmelsschmiede. Grimbold Ambossfaust, letzter Meister des Urzeitenambosses, hat geschworen, die zerbrochene Ordnung Eldorias neu zu schmieden. Doch Alaric Morgenklinge, Hochpaladin des Sonnenbundes, erklärt die Werke der Schmiede zu Ketzerei und führt seine Miliz gegen die Bergpässe. Entfache die erste Funke: halte die Pässe, wirf die Sonnenbanner zurück und lass den Amboss von neuem erklingen.",
+          "outro": "Die Sonnenbanner weichen, und die Himmelsschmiede atmet zum ersten Mal seit Jahrhunderten frei. Grimbold enthüllt seinem Kreis das Geheimnis des Urzeitenambosses: In ihm ruht der Bauplan der Welt – unvollständig. Fünf Runen fehlen, verstreut über die Kriegslande der zerrissenen Welt. Die Esse muss glühen. Der erste Hammerfall ist getan."
+        },
+        {
+          "scenarioId": "twilight_borders",
+          "carryOver": false,
+          "intro": "Die Chronik wendet das Blatt: Die Spur der ersten Rune führt in die Zwielichtgrenzen, wo alte Völker seit Generationen um Linien im Sand streiten. Grimbolds eiserne Flut schmiedet sich durch das Chaos der Grenzlande – Kanonen, Golems und Runenwichte in Reih und Glied. Finde die Rune der Beharrlichkeit unter den umkämpften Grenzsteinen und schmiede sie in den Amboss, ehe sie ein fremdes Banner an sich reißt.",
+          "outro": "Die Rune der Beharrlichkeit sitzt. Der Amboss dröhnt tiefer, und weit im Landesinneren spüren alte Mächte das Erzittern der Schmiede. An der Dornengrenze aber regt sich Widerstand: Die Wächter des Hains haben die Werke aus Stein und Feuer für einen Frevel erklärt. Grimbold zieht weiter – der nächste Hammerfall muss fallen."
+        },
+        {
+          "scenarioId": "border_of_thorns",
+          "carryOver": false,
+          "intro": "An der Dornengrenze erwarten die Wächter des Hains die eiserne Flut. Sie nennen die Schmiede eine Schmach für jede Wurzel und die Kanonen einen Fluch für jedes Blatt. Grimbold kennt kein Zögern: Die dritte Rune liegt im Herzen der Dornenlande, behütet von denen, die Stahl hassen. Zerschlage die Wallungen aus Dorn und Wurzel, ehre den Mut der Wächter und nimm, was dem Schicksal gehört.",
+          "outro": "Die Dornen schweigen. Aus dem Herzen der Grenzwälder hob Grimbold die Rune des Werdens – und verstand zum ersten Mal, warum der Amboss einst zerbrach: Die Welt wollte sich selbst umschmieden. Drei Runen ruhen nun im Eisen, zwei fehlen. Und beide, so raunt es der Wind, liegen dort, wo die Krone Eldorias zersprang."
+        },
+        {
+          "scenarioId": "crown_of_shards",
+          "carryOver": false,
+          "intro": "Am Schicksalsberg liegen die Scherben der zerbrochenen Krone verstreut – und mit ihnen die letzten beiden Runen. Alle Mächte der zersplitterten Welt streben dorthin: Sonnenbund, Aschenpakt und die bleichen Heere des Nebelfalls. Grimbold schmiedet das letzte Gefäß, denn wer die Scherben in Runenstahl bindet, formt das Schicksal selbst. Schmiede die Krone neu – oder gehe unter im Feuer des Endes.",
+          "outro": "Die Krone ist geschmiedet – nicht aus Gold, sondern aus Runenstahl. Grimbold Ambossfaust setzt sie niemandem aufs Haupt; er senkt sie auf den Urzeitenamboss, damit ein Reich entsteht, das von einem Bund getragen wird statt von einem Haupt. Die Esse kühlt, die Runen singen. Und zum ersten Mal seit dem Bruch steht in Eldoria ein Werk, das niemand mehr brechen kann."
+        }
+      ]
+    }
+  ],
+  "texts": {
+    "lore_second_age": "Als die erste Krone Eldorias zersprang, begann das zweite Zeitalter: Jedes Volk schmiedete aus den Scherben eigene Reiche. Die Flut schwieg, der Amboss erkaltete – doch Vergessenes kehrt wieder.",
+    "week_of_storms": "In der Woche der Stürme toben die Winde über alle Küsten. Fischer holen die Netze ein, Priester singen leise, und Recken erzählen von Wettern, die Helden trugen.",
+    "lore_tideborn": "Die Tideborn sind das Volk der ersten Flut: aus Perlen und Salzwasser geboren, folgen sie den Stimmen, die die Tiefe seit Urzeiten singt.",
+    "lore_skyforge": "Hoch über den Wolken glüht die Himmelsschmiede. Hier formen Runenmeister Stahl, Feuer und Äther zu Wesen, die nie müde werden und niemals vergessen.",
+    "week_of_leviathan": "Woche des Leviathan: Die Tiefe wächst in dieser Woche schneller als jede Angst. Küstenstädte schmücken ihre Tore mit Perlenschnüren.",
+    "month_of_runes": "Monat der Runen: Die Zeichen an Steinen, Waffen und Werkzeugen glühen auf. Runenwerke gedeihen in dieser Zeit über alle Maße.",
+    "lore_abyssal_gate": "Unter dem Grund der Welt liegt das Tor zum Abgrund, von drei Siegeln gehalten. Eines ist gebrochen, und was darunter schläft, kennt nur Hunger.",
+    "lore_first_anvil": "Auf dem Urzeitenamboss wurde die Welt geformt, so sagen die Schriften. Er wartet noch immer auf die fünf Runen, die sie vollenden.",
+    "lore_pearl_nest": "Perlennest, die Muschelstadt der Gezeiten: Ihre Türme wachsen mit jeder Flut, ihre Schatzkammern füllen sich mit jeder Ebbe.",
+    "week_of_tides": "Woche der Gezeiten: Die Wellen tragen Gold und Muscheln an die Strände. Wer klug sammelt, dem gehört die Küste.",
+    "lore_leviathan": "Der Leviathan ist älter als jede Landkarte. Er schläft, solange die Welt weise ist – und er wacht, wenn sie es nicht mehr ist.",
+    "lore_iron_tide": "Die eiserne Flut nennen die Völker den Marsch der Schmiede: Kanonen, Golems und Runenwichte, die weder Angst noch Gnade kennen."
+  }
+}
