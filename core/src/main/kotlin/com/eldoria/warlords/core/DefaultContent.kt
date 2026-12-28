@@ -238,7 +238,7 @@ val DEFAULT_CONTENT_JSON = """
   "scenarios": [
     { "id": "first_sparks", "name": "Erste Funken",
       "description": "Lichtwacht gegen Glutfeste: Wer die Minen der Vorlande hält, hält die Woche.",
-      "mapW": 21, "mapH": 15, "seed": 0,
+      "mapW": 24, "mapH": 18, "seed": 0,
       "players": [
         { "color": "BLUE", "name": "Spieler", "factionId": "sonnenbund", "isHuman": true,
           "heroDefId": "alaric_dawnblade", "townName": "Lichtwacht",
@@ -253,7 +253,7 @@ val DEFAULT_CONTENT_JSON = """
       "dayLimit": null },
     { "id": "ashen_march", "name": "Aschenmarsch",
       "description": "Drei Banner im Sturm: Du, die Glutlegion und der Verratene Orden. Nur einer hält die Vorlande.",
-      "mapW": 25, "mapH": 17, "seed": 0,
+      "mapW": 29, "mapH": 21, "seed": 0,
       "players": [
         { "color": "BLUE", "name": "Spieler", "factionId": "sonnenbund", "isHuman": true,
           "heroDefId": "seraphina_lightveil", "townName": "Lichtwacht",

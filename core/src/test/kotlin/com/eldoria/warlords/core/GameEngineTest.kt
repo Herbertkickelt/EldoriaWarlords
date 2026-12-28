@@ -14,8 +14,8 @@ class GameEngineTest {
     @Test
     fun `newGame erzeugt gueltige Welt`() {
         val s = GameEngine.newGame(content, "first_sparks", forcedSeed = 42)
-        assertEquals(21, s.mapW)
-        assertEquals(15, s.mapH)
+        assertEquals(24, s.mapW)
+        assertEquals(18, s.mapH)
         assertEquals(2, s.players.size)
         assertEquals(2, s.towns.size)
         assertTrue(s.heroes.isNotEmpty())
@@ -334,8 +334,8 @@ class Scenario2Test {
     @Test
     fun `Aschenmarsch generierbar mit 3 Spielern`() {
         val s = GameEngine.newGame(content, "ashen_march", forcedSeed = 21)
-        assertEquals(25, s.mapW)
-        assertEquals(17, s.mapH)
+        assertEquals(29, s.mapW)
+        assertEquals(21, s.mapH)
         assertEquals(3, s.players.size)
         assertEquals(3, s.towns.size)
         assertTrue(s.heroes.size >= 3)
@@ -393,8 +393,8 @@ class ScenarioGenTest {
             val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = i + 1)
             assertEquals(3, s.players.size)
             assertTrue(s.players[0].isHuman)
-            assertEquals(21, s.mapW)
-            assertEquals(15, s.mapH)
+            assertEquals(31, s.mapW)
+            assertEquals(23, s.mapH)
             assertEquals(3, s.towns.size)
             assertTrue(s.heroes.size >= 3)
             // Helden-Definitionen existieren
@@ -420,8 +420,8 @@ class ScenarioGenTest {
         assertEquals(4, scenario.players.size)
         assertEquals(2, scenario.players.count { it.isHuman })
         val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = 42)
-        assertEquals(25, s.mapW)
-        assertEquals(17, s.mapH)
+        assertEquals(41, s.mapW)
+        assertEquals(29, s.mapH)
         assertEquals(4, s.towns.size)
         // harte Wächter
         assertTrue(scenario.proc.guardPowerBase > 120)
@@ -876,6 +876,10 @@ class AoCTest {
         var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 12)
         // Fort mit schwacher Wache + zwei Minen im Radius
         s = s.copy(
+            terrain = s.terrain.mapIndexed { idx, t ->
+                val x = idx % s.mapW; val y = idx / s.mapW
+                if (x in 8..11 && y == 8) "grass" else t
+            },
             objects = s.objects.filter { it.type !in setOf("FORT", "TEAR") } + listOf(
                 MapObject("fort_t", "FORT", x = 10, y = 8, guards = listOf(Stack("n_wolf", 1))),
                 MapObject("m_t1", "MINE", x = 9, y = 8, owner = 1, resource = "GOLD", amount = 1000),
@@ -932,6 +936,10 @@ class TearTest {
     private fun tearState(strongHero: Boolean): GameState {
         var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 14)
         s = s.copy(
+            terrain = s.terrain.mapIndexed { idx, t ->
+                val x = idx % s.mapW; val y = idx / s.mapW
+                if (x in 8..11 && y == 8) "grass" else t
+            },
             objects = s.objects.filter { it.type != "TEAR" } + listOf(
                 MapObject("tear_t", "TEAR", x = 10, y = 8, resource = "GOLD", amount = 5000,
                     guards = listOf(Stack("n_wolf", 1)))
@@ -1013,5 +1021,74 @@ class BossBattleTest {
         // whatever Ergebnis: Log der taktischen Phase ist im AutoResolve nicht gefuellt,
         // aber die Boss-Spezial im AutoResolve wirkt direkt. Verifikation: Kampf beendet.
         assertTrue(s2.battle!!.finished)
+    }
+}
+
+class MapConnectivityTest {
+
+    private val content = GameContent.default()
+
+    /** BFS über passierbare Kacheln (Berg/Wasser blockieren). */
+    private fun reachable(terrain: List<String>, w: Int, h: Int, sx: Int, sy: Int): Set<Int> {
+        val seen = mutableSetOf(sy * w + sx)
+        val queue = ArrayDeque<Pair<Int, Int>>()
+        queue.add(sx to sy)
+        while (queue.isNotEmpty()) {
+            val (x, y) = queue.removeFirst()
+            HexMath.neighbors(x, y).forEach { (nx, ny) ->
+                if (nx !in 0 until w || ny !in 0 until h) return@forEach
+                val idx = ny * w + nx
+                if (idx in seen) return@forEach
+                val t = terrain[idx]
+                if (t == "mountain" || t == "water") return@forEach
+                seen.add(idx)
+                queue.add(nx to ny)
+            }
+        }
+        return seen
+    }
+
+    @Test
+    fun `Alle Schluessselobjekte liegen im erreichbaren Gebiet und Wege verbinden`() {
+        listOf("first_sparks", "ashen_march", "throne_duel").forEach { scenarioId ->
+            repeat(3) { i ->
+                val s = GameEngine.newGame(content, scenarioId, forcedSeed = 100 + i)
+                val reach = reachable(s.terrain, s.mapW, s.mapH, s.towns[0].x, s.towns[0].y)
+                // jede Stadt im erreichbaren Gebiet
+                s.towns.forEach { town ->
+                    assertTrue(town.y * s.mapW + town.x in reach, "$scenarioId: Stadt ${town.name} isoliert")
+                }
+                // alle Schlüsselobjekte erreichbar platziert
+                s.objects.filter { it.type in setOf("MINE", "BANK", "FORT", "TEAR") }.forEach { obj ->
+                    assertTrue(obj.y * s.mapW + obj.x in reach, "$scenarioId: ${obj.type} ${obj.id} auf unerreichbarer Kachel")
+                }
+                // Straßen: Es existieren Weg-Kacheln und jede Stadt liegt an einer
+                assertTrue(s.roads.any { it }, "$scenarioId: keine Straßen")
+                s.towns.forEach { town ->
+                    assertTrue(s.roadAt(town.x, town.y), "$scenarioId: Stadt ${town.name} liegt nicht an einer Straße")
+                }
+                // Impassables existieren (Natur als Hindernis)
+                val impassable = s.terrain.count { it == "mountain" || it == "water" }
+                assertTrue(impassable > s.mapW, "$scenarioId: zu wenig Naturhindernisse ($impassable)")
+            }
+        }
+    }
+
+    @Test
+    fun `Zufallskarten sind gross und vernetzt`() {
+        listOf("small" to (25 to 19), "medium" to (31 to 23), "large" to (41 to 29)).forEach { (size, wh) ->
+            val scenario = ScenarioGen.generate(
+                content,
+                ScenarioGen.Options(playerFaction = "sonnenbund", aiOpponents = 1, mapSize = size),
+                Random(size.hashCode())
+            )
+            assertEquals(wh.first, scenario.mapW)
+            assertEquals(wh.second, scenario.mapH)
+            val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = 1)
+            val reach = reachable(s.terrain, s.mapW, s.mapH, s.towns[0].x, s.towns[0].y)
+            s.objects.filter { it.type in setOf("MINE", "BANK", "FORT", "TEAR") }.forEach { obj ->
+                assertTrue(obj.y * s.mapW + obj.x in reach, "$size: ${obj.type} isoliert")
+            }
+        }
     }
 }

@@ -382,15 +382,63 @@ private fun DrawScope.drawWorld(
                 else -> { top = Color(0xFF5a8a48); side = Color(0xFF5a8a48) }
             }
             hexPrism(cx, cyTop, HEX_SIZE, elev, top, side)
-            if (state.roadAt(x, y)) {
-                drawPath(hexPath(cx, cyTop, HEX_SIZE * 0.42f), Color(0xFF9c7c4a))
-            }
             terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
         }
     }
 
     fun topOf(x: Int, y: Int): Float =
         tileTops[state.idx(x, y)] ?: (HexMath.hexCenterPixel(x, y, HEX_SIZE).second * MAP_TILT)
+
+
+    // Küsten: Schaum an Wasser->Land, Sand-Saum an Land->Wasser
+    for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
+        val idx = state.idx(x, y)
+        if (state.explored.getOrNull(state.activePlayer)?.contains(idx) != true) continue
+        val t = state.terrainAt(x, y)
+        val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
+        val cyTop = topOf(x, y)
+        HexMath.neighbors(x, y).forEach { (nx, ny) ->
+            if (!state.inBounds(nx, ny)) return@forEach
+            val nt = state.terrainAt(nx, ny)
+            if (nt == t) return@forEach
+            if (t != "water" && nt != "water") return@forEach
+            val (ncx, _) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
+            val ncy = topOf(nx, ny)
+            val mx = (cx + ncx) / 2f
+            val my = (cyTop + ncy) / 2f
+            val dx = ncx - cx
+            val dy = ncy - cyTop
+            val len = kotlin.math.sqrt(dx * dx + dy * dy)
+            if (len == 0f) return@forEach
+            val px = -dy / len
+            val py = dx / len
+            val half = HEX_SIZE * 0.46f
+            if (t == "water") {
+                drawLine(Color(0x99e8f4f8), Offset(mx + px * half, my + py * half), Offset(mx - px * half, my - py * half), strokeWidth = 3f)
+            } else {
+                drawLine(Color(0xFFcdb88a), Offset(mx + px * half * 0.75f, my + py * half * 0.75f), Offset(mx - px * half * 0.75f, my - py * half * 0.75f), strokeWidth = 4f)
+            }
+        }
+    }
+
+    // Wege als durchgehende Pfade (nur erforscht)
+    for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
+        val idx = state.idx(x, y)
+        if (!state.roadAt(x, y)) continue
+        if (state.explored.getOrNull(state.activePlayer)?.contains(idx) != true) continue
+        val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
+        val cyTop = topOf(x, y)
+        HexMath.neighbors(x, y).forEach { (nx, ny) ->
+            if (!state.inBounds(nx, ny)) return@forEach
+            val nIdx = state.idx(nx, ny)
+            if (!state.roadAt(nx, ny) || nIdx < idx) return@forEach
+            val (ncx, _) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
+            val ncy = topOf(nx, ny)
+            drawLine(Color(0xFF7a5c34), Offset(cx, cyTop), Offset(ncx, ncy), strokeWidth = HEX_SIZE * 0.26f)
+            drawLine(Color(0xFFc9a86e), Offset(cx, cyTop), Offset(ncx, ncy), strokeWidth = HEX_SIZE * 0.13f)
+        }
+    }
+
 
     // Erreichbarkeit des ausgewählten Helden (auf den Deckflächen)
     reachable.forEach { (idx, _) ->

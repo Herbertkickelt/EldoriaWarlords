@@ -276,17 +276,30 @@ fun DrawScope.terrainHex(cx: Float, cy: Float, size: Float, terrainId: String, r
 
     val rnd = java.util.Random(seed.toLong() * 7919L)
     when (terrainId) {
-        "grass" -> repeat(2) {
-            val dx = (rnd.nextFloat() - 0.5f) * size * 1.1f
-            val dy = (rnd.nextFloat() - 0.5f) * size * 0.9f
-            line(cx + dx, cy + dy, cx + dx, cy + dy - size * 0.14f, Color(0x552d5423), width = 2f)
-            line(cx + dx + 3, cy + dy, cx + dx + 3, cy + dy - size * 0.1f, Color(0x552d5423), width = 2f)
+        "grass" -> {
+            repeat(2) {
+                val dx = (rnd.nextFloat() - 0.5f) * size * 1.1f
+                val dy = (rnd.nextFloat() - 0.5f) * size * 0.9f
+                line(cx + dx, cy + dy, cx + dx, cy + dy - size * 0.14f, Color(0x552d5423), width = 2f)
+                line(cx + dx + 3, cy + dy, cx + dx + 3, cy + dy - size * 0.1f, Color(0x552d5423), width = 2f)
+            }
+            // Blumen
+            if (rnd.nextInt(3) == 0) {
+                drawCircle(Color(0xFFe05a6a), 2.2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size * 0.7f, cy + (rnd.nextFloat() - 0.5f) * size * 0.6f))
+                drawCircle(Color(0xFFf4d06a), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size * 0.7f, cy + (rnd.nextFloat() - 0.5f) * size * 0.6f))
+            }
         }
         "forest" -> {
-            tree(cx - size * 0.3f, cy + size * 0.25f, size * 0.42f)
-            tree(cx + size * 0.25f, cy - size * 0.1f, size * 0.38f)
+            tree(cx - size * 0.34f, cy + size * 0.3f, size * 0.4f)
+            tree(cx + size * 0.3f, cy + size * 0.05f, size * 0.44f)
+            tree(cx - size * 0.05f, cy - size * 0.3f, size * 0.36f)
         }
-        "hills" -> hill(cx, cy + size * 0.1f, size)
+        "hills" -> {
+            hill(cx - size * 0.15f, cy + size * 0.15f, size * 0.85f)
+            // Felsen
+            drawCircle(Color(0xFF7a7a72), size * 0.09f, Offset(cx + size * 0.3f, cy + size * 0.3f))
+            drawCircle(Color(0xFF8a8a82), size * 0.06f, Offset(cx + size * 0.4f, cy + size * 0.22f))
+        }
         "mountain" -> mountain(cx, cy, size)
         "water" -> {
             line(cx - size * 0.4f, cy - size * 0.15f, cx + size * 0.2f, cy - size * 0.15f, Color(0x66c2e0f2), 2.5f)
@@ -299,8 +312,11 @@ fun DrawScope.terrainHex(cx: Float, cy: Float, size: Float, terrainId: String, r
         "sand" -> repeat(3) {
             drawCircle(Color(0x55a89058), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
         }
-        "snow" -> repeat(2) {
-            drawCircle(Color(0xAAffffff), 2f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
+        "snow" -> {
+            drawCircle(Color(0xFF9aa8b2), size * 0.08f, Offset(cx + size * 0.28f, cy + size * 0.25f))
+            repeat(3) {
+                drawCircle(Color(0xFFFFFFFF), 1.8f, Offset(cx + (rnd.nextFloat() - 0.5f) * size, cy + (rnd.nextFloat() - 0.5f) * size * 0.8f))
+            }
         }
     }
 

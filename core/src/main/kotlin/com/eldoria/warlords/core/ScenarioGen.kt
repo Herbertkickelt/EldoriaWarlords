@@ -21,9 +21,9 @@ object ScenarioGen {
 
     fun generate(content: GameContent, opts: Options, rng: Random): ScenarioDef {
         val (w, h) = when (opts.mapSize) {
-            "small" -> 17 to 13
-            "large" -> 25 to 17
-            else -> 21 to 15
+            "small" -> 25 to 19
+            "large" -> 41 to 29
+            else -> 31 to 23
         }
 
         val humans = 1 + (if (opts.secondPlayerFaction != null) 1 else 0)

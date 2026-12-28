@@ -101,11 +101,14 @@ object GameEngine {
             }
         }
 
-        // --- Straßen ---
+        // Natur-Korridore: alle Städte verbinden (Berge/Wasser koennen trennen)
+        ensureConnected(terrain, w, h, towns, rng)
+
+        // --- Erreichbarkeit: Berge & Wasser blockieren, Objekte nur auf erreichbaren Kacheln ---
+        val reachableSet = reachableTiles(terrain, w, h, towns.map { it.x to it.y })
+
+        // --- Straßen (Pfade werden nach der Objekt-Platzierung gecarvt) ---
         val roads = BooleanArray(w * h)
-        for (i in 0 until towns.size - 1) {
-            buildRoad(terrain, roads, w, h, towns[i].x, towns[i].y, towns[i + 1].x, towns[i + 1].y)
-        }
 
         // --- Objekte (gespiegelt für Fairness) ---
         var objCounter = 0
@@ -114,10 +117,11 @@ object GameEngine {
 
         fun placeMirrored(type: String, resource: String?, amount: Int, artifactId: String?, guards: List<Stack>, rng: Random) {
             var tries = 0
-            while (tries < 60) {
+            while (tries < 80) {
                 tries++
                 val x = rng.nextInt(1, w / 2)
                 val y = rng.nextInt(1, h - 1)
+                if (y * w + x !in reachableSet || y * w + (w - 1 - x) !in reachableSet) continue
                 val mx = w - 1 - x
                 if (!isFreeSpot(state0 = null, terrain, w, h, towns, objects, x, y)) continue
                 if (!isFreeSpot(null, terrain, w, h, towns, objects, mx, y)) continue
@@ -207,6 +211,7 @@ object GameEngine {
                     val x = rng.nextInt(1, w - 1)
                     val y = rng.nextInt(1, h - 1)
                     if (!isFreeSpot(null, terrain, w, h, towns, objects, x, y)) continue
+                    if (y * w + x !in reachableSet) continue
                     if (towns.any { HexMath.distance(it.x, it.y, x, y) < 7 }) continue
                     objects.add(
                         MapObject(
@@ -217,6 +222,17 @@ object GameEngine {
                     )
                     break
                 }
+            }
+        }
+
+        // --- Straßen carven: alle Städte + Schlüsselobjekte an town0 anbinden ---
+        if (towns.isNotEmpty()) {
+            val hub = towns[0]
+            for (i in 1 until towns.size) {
+                carveRoad(terrain, roads, w, h, hub.x to hub.y, towns[i].x to towns[i].y)
+            }
+            objects.filter { it.type in setOf("MINE", "BANK", "FORT", "TEAR") }.forEach { obj ->
+                carveRoad(terrain, roads, w, h, hub.x to hub.y, obj.x to obj.y)
             }
         }
 
@@ -270,35 +286,129 @@ object GameEngine {
     }
 
     private fun generateTerrain(w: Int, h: Int, rng: Random): Array<String> {
-        val weights = listOf(
-            "grass" to 50, "forest" to 14, "hills" to 10, "sand" to 6,
-            "swamp" to 6, "snow" to 6, "mountain" to 5, "water" to 3
-        )
-        val total = weights.sumOf { it.second }
-        val terrains = Array(w * h) { "" }
-        for (i in terrains.indices) {
-            var r = rng.nextInt(total)
-            for ((t, weight) in weights) {
-                r -= weight
-                if (r < 0) { terrains[i] = t; break }
-            }
-        }
-        // Glätten: Mehrheitsentscheid der Nachbarn
+        val t = Array(w * h) { "grass" }
+
+        // Bergketten: unpassierbare Rufer von Rand zu Rand, mit Lücken
         repeat(2) {
-            val copy = terrains.copyOf()
-            for (y in 0 until h) for (x in 0 until w) {
-                val counts = HashMap<String, Int>()
-                counts[copy[y * w + x]] = (counts[copy[y * w + x]] ?: 0) + 2
-                HexMath.neighbors(x, y).forEach { (nx, ny) ->
-                    if (nx in 0 until w && ny in 0 until h) {
-                        val t = copy[ny * w + nx]
-                        counts[t] = (counts[t] ?: 0) + 1
-                    }
+            var x = rng.nextInt(w / 4, 3 * w / 4)
+            var y = if (rng.nextBoolean()) 0 else h - 1
+            val dirY = if (y == 0) 1 else -1
+            while (y in 0 until h) {
+                t[y * w + x] = "mountain"
+                if (rng.nextInt(3) == 0) {
+                    val xx = (x + (if (rng.nextBoolean()) 1 else -1)).coerceIn(0, w - 1)
+                    t[y * w + xx] = "mountain"
                 }
-                terrains[y * w + x] = counts.maxByOrNull { it.value }!!.key
+                if (rng.nextInt(5) != 0) y += dirY   // Lücken lassen
+                x = (x + rng.nextInt(3) - 1).coerceIn(0, w - 1)
             }
         }
-        return terrains
+
+        // Seen: unpassierbare Wasser-Blobs
+        repeat(3) {
+            val cx = rng.nextInt(3, w - 3)
+            val cy = rng.nextInt(3, h - 3)
+            val r = 2 + rng.nextInt(3)
+            for (yy in (cy - r)..(cy + r)) for (xx in (cx - r)..(cx + r)) {
+                if (xx in 0 until w && yy in 0 until h && HexMath.distance(xx, yy, cx, cy) <= r) {
+                    if (t[yy * w + xx] == "grass") t[yy * w + xx] = "water"
+                }
+            }
+        }
+
+        // Wald-Cluster (passierbar, teuer)
+        repeat(6) {
+            val cx = rng.nextInt(2, w - 2)
+            val cy = rng.nextInt(2, h - 2)
+            val r = 2 + rng.nextInt(4)
+            for (yy in (cy - r)..(cy + r)) for (xx in (cx - r)..(cx + r)) {
+                if (xx in 0 until w && yy in 0 until h && HexMath.distance(xx, yy, cx, cy) <= r) {
+                    if (t[yy * w + xx] == "grass") t[yy * w + xx] = "forest"
+                }
+            }
+        }
+
+        // Klimazonen: eine Schneeecke + eine Wüstenecke
+        listOf(0 to 0, w - 1 to 0, 0 to h - 1, w - 1 to h - 1).shuffled(rng).take(2)
+            .forEachIndexed { i, (cx, cy) ->
+                val type = if (i == 0) "snow" else "sand"
+                val max = (w + h) / 3
+                for (yy in 0 until h) for (xx in 0 until w) {
+                    if (t[yy * w + xx] != "grass") continue
+                    val d = HexMath.distance(xx, yy, cx, cy)
+                    if (d < max && rng.nextInt(max) < (max - d)) t[yy * w + xx] = type
+                }
+            }
+        return t
+    }
+
+    /** Erreichbare Kacheln (BFS über passierbares Gelände) von den Stadt-Positionen. */
+    private fun reachableTiles(
+        terrain: Array<String>, w: Int, h: Int, towns: List<Pair<Int, Int>>
+    ): Set<Int> {
+        val passable = { x: Int, y: Int ->
+            x in 0 until w && y in 0 until h && terrain[y * w + x] != "mountain" && terrain[y * w + x] != "water"
+        }
+        val seen = mutableSetOf<Int>()
+        val queue = ArrayDeque<Pair<Int, Int>>()
+        towns.forEach { (x, y) ->
+            if (passable(x, y)) { queue.add(x to y); seen.add(y * w + x) }
+        }
+        while (queue.isNotEmpty()) {
+            val (x, y) = queue.removeFirst()
+            HexMath.neighbors(x, y).forEach { (nx, ny) ->
+                val idx = ny * w + nx
+                if (idx !in seen && passable(nx, ny)) {
+                    seen.add(idx)
+                    queue.add(nx to ny)
+                }
+            }
+        }
+        return seen
+    }
+
+    /** Carvt eine Straße von 'from' nach 'to' über passierbares Gelände (A*-Dijkstra). */
+    private fun carveRoad(
+        terrain: Array<String>, roads: BooleanArray, w: Int, h: Int,
+        from: Pair<Int, Int>, to: Pair<Int, Int>
+    ) {
+        val passable = { x: Int, y: Int ->
+            x in 0 until w && y in 0 until h && terrain[y * w + x] != "mountain" && terrain[y * w + x] != "water"
+        }
+        val cost = { x: Int, y: Int ->
+            when (terrain[y * w + x]) {
+                "grass" -> 1
+                "forest", "hills" -> 2
+                else -> 3
+            }
+        }
+        val dist = HashMap<Int, Int>().apply { put(from.second * w + from.first, 0) }
+        val came = HashMap<Int, Pair<Int, Int>>()
+        val open = mutableListOf(from)
+        while (open.isNotEmpty()) {
+            val cur = open.minByOrNull { dist[it.second * w + it.first] ?: Int.MAX_VALUE }!!
+            if (cur == to) break
+            open.remove(cur)
+            val curD = dist[cur.second * w + cur.first] ?: continue
+            HexMath.neighbors(cur.first, cur.second).forEach { (nx, ny) ->
+                if (!passable(nx, ny)) return@forEach
+                val idx = ny * w + nx
+                val nd = curD + cost(nx, ny)
+                if (nd < (dist[idx] ?: Int.MAX_VALUE)) {
+                    dist[idx] = nd
+                    came[idx] = cur
+                    if (open.none { it.first == nx && it.second == ny }) open.add(nx to ny)
+                }
+            }
+        }
+        // Pfad markieren
+        var cur = to
+        var guard = 0
+        while (guard++ < w * h) {
+            roads[cur.second * w + cur.first] = true
+            val prev = came[cur.second * w + cur.first] ?: break
+            cur = prev
+        }
     }
 
     private fun townPositions(w: Int, h: Int, players: Int): List<Pair<Int, Int>> = when {
@@ -315,28 +425,88 @@ object GameEngine {
         }
     }
 
-    private fun buildRoad(
-        terrain: Array<String>, roads: BooleanArray, w: Int, h: Int,
-        x1: Int, y1: Int, x2: Int, y2: Int
-    ) {
-        var x = x1
-        var y = y1
-        fun mark() {
-            if (x in 0 until w && y in 0 until h) {
-                if (terrain[y * w + x] == "mountain" || terrain[y * w + x] == "water") {
-                    terrain[y * w + x] = "grass"
+    /** Passierbare Regionen labeln (Berg/Wasser trennen). */
+    private class Regions(val id: IntArray) {
+        fun regionOf(idx: Int): Int = id.getOrElse(idx) { -1 }
+    }
+
+    private fun passableRegions(terrain: Array<String>, w: Int, h: Int): Regions {
+        val id = IntArray(w * h) { -1 }
+        var next = 0
+        for (start in 0 until w * h) {
+            if (id[start] != -1) continue
+            val t = terrain[start]
+            if (t == "mountain" || t == "water") continue
+            // Flood-Fill
+            val queue = ArrayDeque<Int>()
+            queue.add(start); id[start] = next
+            while (queue.isNotEmpty()) {
+                val cur = queue.removeFirst()
+                val cx = cur % w; val cy = cur / w
+                HexMath.neighbors(cx, cy).forEach { (nx, ny) ->
+                    if (nx !in 0 until w || ny !in 0 until h) return@forEach
+                    val ni = ny * w + nx
+                    if (id[ni] != -1) return@forEach
+                    val nt = terrain[ni]
+                    if (nt == "mountain" || nt == "water") return@forEach
+                    id[ni] = next
+                    queue.add(ni)
                 }
-                roads[y * w + x] = true
+            }
+            next++
+        }
+        return Regions(id)
+    }
+
+    /**
+     * Verbindet ALLE passierbaren Regionen mit der Haupt-Region (Stadt des
+     * ersten Spielers): gecarvte Gras-Korridore durch Berge/Seen – damit ist
+     * die gesamte Karte bespielbar und Objekte überall platzierbar.
+     */
+    private fun ensureConnected(terrain: Array<String>, w: Int, h: Int, towns: List<Town>, rng: Random) {
+        val hubIdx = if (towns.isNotEmpty()) towns[0].y * w + towns[0].x else return
+        var guard = 0
+        while (guard++ < 12) {
+            val regions = passableRegions(terrain, w, h)
+            val main = regions.regionOf(hubIdx)
+            if (main == -1) return
+            val others = HashMap<Int, Int>()   // regionId -> erste Kachel
+            for (i in terrain.indices) {
+                val r = regions.regionOf(i)
+                if (r != -1 && r != main) others.putIfAbsent(r, i)
+            }
+            if (others.isEmpty()) return
+            others.values.take(8).forEach { idx ->
+                var bestMain = hubIdx
+                var bestD = Int.MAX_VALUE
+                for (i in terrain.indices) {
+                    if (regions.regionOf(i) == main) {
+                        val d = HexMath.distance(i % w, i / w, idx % w, idx / w)
+                        if (d < bestD) { bestD = d; bestMain = i }
+                    }
+                }
+                carveCorridor(terrain, w, h, bestMain % w to bestMain / w, idx % w to idx / w, rng)
             }
         }
-        // horizontal, dann vertikal
-        while (x != x2) {
-            mark(); x += if (x2 > x) 1 else -1
+    }
+
+    /** Gerader Gras-Korridor (2 breit) zwischen zwei Punkten – räumt Berge/Seen weg. */
+    private fun carveCorridor(terrain: Array<String>, w: Int, h: Int, a: Pair<Int, Int>, b: Pair<Int, Int>, rng: Random) {
+        var x = a.first; var y = a.second
+        fun clear(xx: Int, yy: Int) {
+            if (xx in 0 until w && yy in 0 until h) {
+                val t = terrain[yy * w + xx]
+                if (t == "mountain" || t == "water") terrain[yy * w + xx] = "grass"
+            }
         }
-        while (y != y2) {
-            mark(); y += if (y2 > y) 1 else -1
+        clear(x, y)
+        var safety = 0
+        while ((x != b.first || y != b.second) && safety++ < w + h) {
+            if (x != b.first && (y == b.second || rng.nextBoolean())) x += if (b.first > x) 1 else -1
+            else y += if (b.second > y) 1 else -1
+            clear(x, y)
+            clear((x + 1).coerceAtMost(w - 1), y)
         }
-        mark()
     }
 
     private fun isFreeSpot(
