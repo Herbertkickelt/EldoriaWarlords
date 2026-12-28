@@ -283,6 +283,60 @@ private fun MultiplayerScreen(vm: GameViewModel, onBack: () -> Unit, onRandom: (
                 )
             }
         }
+        // ---------- LAN-Prototyp ----------
+        item { SectionLabel("🌐 Online (LAN) — Prototyp") }
+        item {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF241c13))
+                    .border(1.dp, Color(0xFF6b5426), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Beide Geräte im selben WLAN. Spieler 1 erstellt die Partie (blaue Fraktion), Spieler 2 tritt bei (rote Fraktion).",
+                    color = Color(0xFFa89877), fontSize = 11.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { vm.startLanHost() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f)),
+                        modifier = Modifier.weight(1f)
+                    ) { Text("🎮 Host", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    Button(
+                        onClick = { vm.startLanDiscovery() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4a3b22)),
+                        modifier = Modifier.weight(1f)
+                    ) { Text("🔍 Suchen", fontSize = 13.sp) }
+                }
+                if (vm.netStatus.isNotBlank()) {
+                    Text(vm.netStatus, color = Color(0xFF8fb58f), fontSize = 11.sp)
+                }
+                vm.discoveredGames.forEach { game ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF2A323D))
+                            .border(1.dp, Color(0xFF8fb58f), RoundedCornerShape(10.dp))
+                            .clickable { vm.joinLanGame(game) }
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(game.name, color = Color(0xFFe8b64c), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(game.address.hostAddress ?: "?", color = Color(0xFFa89877), fontSize = 10.sp)
+                        }
+                        Text("▶ Beitreten", color = Color(0xFF8fb58f), fontSize = 12.sp)
+                    }
+                }
+                Text(
+                    "Prototyp: Helden-Bewegung & Tageswechsel werden synchronisiert. Kämpfe laufen auf dem Host-Gerät.",
+                    color = Color(0xFF6b6355), fontSize = 10.sp
+                )
+            }
+        }
+
         item { SectionLabel("Hotseat-Szenarien") }
         if (hotseatScenarios.isEmpty()) {
             item { Text("— keine vorhanden —", color = TextDim, fontSize = 11.sp) }
