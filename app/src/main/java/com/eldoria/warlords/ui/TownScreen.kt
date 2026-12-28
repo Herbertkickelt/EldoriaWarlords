@@ -1,6 +1,7 @@
 package com.eldoria.warlords.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,11 @@ fun TownScreen(vm: GameViewModel, townId: String) {
     val town = state.town(townId) ?: return
     val player = state.player(town.owner)
     val stationed = vm.stationedHeroIn(town.id)
+    val townHeroes = vm.heroesInTown(town.id)
+    val selFrom = vm.tradeFromId?.takeIf { id -> townHeroes.any { it.id == id } }
+        ?: townHeroes.firstOrNull()?.id ?: ""
+    val selTo = vm.tradeToId?.takeIf { id -> townHeroes.any { it.id == id && id != selFrom } }
+        ?: townHeroes.firstOrNull { it.id != selFrom }?.id ?: ""
     var caravanTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
 
     Column(Modifier.fillMaxSize().background(BgDeep)) {
@@ -269,14 +275,25 @@ fun TownScreen(vm: GameViewModel, townId: String) {
             }
             if (stationed != null) {
                 itemsIndexed(stationed.army.stacks) { index, stack ->
-                    ArmyRow(
-                        vm = vm, creatureId = stack.creatureId, count = stack.count,
-                        label = "→ Garnison",
-                        onClick = { vm.transferStack(stationed.id, null, index, null, town.id) }
-                    )
+                    val up = vm.stackUpgradeInfo(town.id, stationed.id, index)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            ArmyRow(
+                                vm = vm, creatureId = stack.creatureId, count = stack.count,
+                                label = "→ Garnison",
+                                onClick = { vm.transferStack(stationed.id, null, index, null, town.id) }
+                            )
+                        }
+                        if (up != null) {
+                            MiniButton("UP " + costString(up.second), true) {
+                                vm.upgradeStack(town.id, stationed.id, index)
+                            }
+                        }
+                    }
                 }
             }
             itemsIndexed(town.garrison.stacks) { index, stack ->
+                val up = vm.stackUpgradeInfo(town.id, null, index)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
                         ArmyRow(
@@ -285,6 +302,11 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                             enabled = stationed != null,
                             onClick = { vm.transferStack(null, town.id, index, stationed?.id, null) }
                         )
+                    }
+                    if (up != null) {
+                        MiniButton("UP " + costString(up.second), true) {
+                            vm.upgradeStack(town.id, null, index)
+                        }
                     }
                     MiniButton("Karawane", stationed == null, icon = GI.CARAVAN) { caravanTarget = index to town.id }
                 }
@@ -316,6 +338,88 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                             OrnateButton("Abbrechen", onClick = { caravanTarget = null }, accent = TextDim, modifier = Modifier.fillMaxWidth())
                         }
                     )
+                }
+            }
+            // ---------- Helden-Handel ----------
+            if (townHeroes.size >= 2) {
+                item { SectionTitle("🤝 Helden-Handel") }
+                item {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF2A323D))
+                            .border(1.dp, Gold, RoundedCornerShape(12.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Von:", color = Color(0xFFa89877), fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            townHeroes.forEach { h ->
+                                ChoiceChip(
+                                    text = h.name.split(" ")[0],
+                                    selected = selFrom == h.id,
+                                    onClick = {
+                                        vm.tradeFromId = h.id
+                                        if (vm.tradeToId == h.id) vm.tradeToId = null
+                                    }
+                                )
+                            }
+                        }
+                        Text("Nach:", color = Color(0xFFa89877), fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            townHeroes.filter { it.id != selFrom }.forEach { h ->
+                                ChoiceChip(
+                                    text = h.name.split(" ")[0],
+                                    selected = selTo == h.id,
+                                    onClick = { vm.tradeToId = h.id }
+                                )
+                            }
+                        }
+                        val fromHero = townHeroes.firstOrNull { it.id == selFrom }
+                        val toHero = townHeroes.firstOrNull { it.id == selTo && it.id != selFrom }
+                        if (fromHero == null || toHero == null) {
+                            Text("Ziel-Held wahlen.", color = Color(0xFFa89877), fontSize = 11.sp)
+                        }
+                        if (fromHero != null && toHero != null) {
+                            fromHero.army.stacks.forEachIndexed { idx, st ->
+                                val c = vm.content.creature(st.creatureId)
+                                if (c != null) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFF1F2630))
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CreatureStatRow(c)
+                                        Spacer(Modifier.weight(1f))
+                                        Text("x" + st.count, color = Color(0xFFe8dcc0), fontSize = 12.sp, modifier = Modifier.padding(end = 6.dp))
+                                        MiniButton("1", true) { vm.transferCreatureHeroToHero(town.id, fromHero.id, toHero.id, idx, 1) }
+                                        MiniButton("1/2", st.count >= 2) { vm.transferCreatureHeroToHero(town.id, fromHero.id, toHero.id, idx, st.count / 2) }
+                                        MiniButton("Alle", true) { vm.transferCreatureHeroToHero(town.id, fromHero.id, toHero.id, idx, st.count) }
+                                    }
+                                }
+                            }
+                            if (fromHero.artifacts.isNotEmpty()) {
+                                Text("Artefakte:", color = Color(0xFFa89877), fontSize = 11.sp)
+                                fromHero.artifacts.forEach { artId ->
+                                    val art = vm.content.artifact(artId)
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "Gem " + (art?.name ?: artId),
+                                            color = Color(0xFFe8dcc0), fontSize = 12.sp, modifier = Modifier.weight(1f)
+                                        )
+                                        MiniButton("-> " + toHero.name.split(" ")[0], true) {
+                                            vm.transferArtifact(town.id, fromHero.id, toHero.id, artId)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }

@@ -504,7 +504,10 @@ private fun DrawScope.humanoid(cx: Float, groundY: Float, s: Float, f: Float, fi
     val torso = path(Offset(cx - s * 0.32f, shY), Offset(cx + s * 0.32f, shY), Offset(cx + s * 0.24f, hipY + s * 0.05f), Offset(cx - s * 0.24f, hipY + s * 0.05f))
     drawPath(torso, lg(lt(pal.primary, 0.25f), pal.primary, dk(pal.primary, 0.35f), cx - s * 0.3f, shY, cx + s * 0.3f, hipY))
     drawPath(torso, OUTLINE, style = Stroke(0.8f))
+    // Rim-Licht (NW-Kante)
+    ln(cx - s * 0.28f, shY + s * 0.06f, cx - s * 0.22f, hipY, Color(0x66FFF6D8), 1.6f)
     ln(cx - s * 0.25f, hipY - s * 0.02f, cx + s * 0.25f, hipY - s * 0.02f, pal.accent, s * 0.06f)   // Gürtel
+    circ(cx - s * 0.02f, hipY - s * 0.02f, s * 0.045f, lt(pal.accent, 0.4f))   // Schnalle
     circ(cx, shY + s * 0.18f, s * 0.06f, pal.accent)   // Brustschmuck
     // Schulterstücke
     circ(cx - s * 0.33f, shY + s * 0.02f, s * 0.13f, Brush.radialGradient(listOf(lt(pal.secondary, 0.3f), dk(pal.secondary, 0.3f)), center = Offset(cx - s * 0.38f, shY - s * 0.05f), radius = s * 0.2f))
@@ -539,6 +542,10 @@ private fun DrawScope.quadruped(cx: Float, groundY: Float, s: Float, f: Float, f
     }
     // Körper
     circ(cx, (bodyTop + bodyBot) / 2f, s * 0.5f, Brush.radialGradient(listOf(lt(pal.primary, 0.3f), pal.primary, dk(pal.primary, 0.45f)), center = Offset(cx - s * 0.2f, bodyTop), radius = s * 0.9f))
+    // Fell-Striche
+    for (i in 0..2) {
+        ln(cx + (i - 1) * s * 0.18f, bodyTop + s * 0.02f, cx + (i - 1) * s * 0.18f + f * s * 0.08f, bodyTop - s * 0.12f, Color(0x33000000), 1.2f)
+    }
     // Hals + Kopf
     val hx = cx + f * s * 0.55f
     val hy = bodyTop - s * 0.1f

@@ -1113,6 +1113,157 @@ object GameEngine {
         return s
     }
 
+    /** Alle Helden in einer Stadt (lebendig, Besitzer = Stadtbesitzer). */
+    fun heroesInTown(state: GameState, townId: String): List<HeroInstance> {
+        val town = state.town(townId) ?: return emptyList()
+        return state.heroes.filter { it.alive && it.owner == town.owner && it.inTownId == townId }
+    }
+
+    /**
+     * Kreaturen-Stack zwischen zwei Helden in derselben Stadt übertragen.
+     * count = Anzahl Einheiten (1..stack.count).
+     */
+    fun transferCreatureHeroToHero(
+        state: GameState, content: GameContent,
+        townId: String, fromHeroId: String, toHeroId: String,
+        stackIndex: Int, count: Int
+    ): GameState {
+        val town = state.town(townId) ?: return state
+        val from = state.hero(fromHeroId) ?: return state
+        val to = state.hero(toHeroId) ?: return state
+        if (from.id == to.id) return state
+        if (from.owner != town.owner || to.owner != town.owner) return state
+        if (!from.alive || !to.alive) return state
+        if (from.inTownId != townId || to.inTownId != townId) return state
+        val stack = from.army.stacks.getOrNull(stackIndex) ?: return state
+        if (stack.count <= 0) return state
+        val n = count.coerceIn(1, stack.count)
+        if (to.army.stacks.size >= Army.MAX_STACKS && to.army.stacks.none { it.creatureId == stack.creatureId }) return state
+
+        val rest = stack.count - n
+        return state.copy(
+            heroes = state.heroes.map { h ->
+                when (h.id) {
+                    fromHeroId -> h.copy(army = h.army.replaceAt(stackIndex, Stack(stack.creatureId, rest)))
+                    toHeroId -> h.copy(army = h.army.add(stack.copy(count = n)))
+                    else -> h
+                }
+            }
+        )
+    }
+
+    /** Artefakt zwischen zwei Helden in derselben Stadt übertragen. */
+    fun transferArtifact(
+        state: GameState, content: GameContent,
+        townId: String, fromHeroId: String, toHeroId: String, artifactId: String
+    ): GameState {
+        val town = state.town(townId) ?: return state
+        val from = state.hero(fromHeroId) ?: return state
+        val to = state.hero(toHeroId) ?: return state
+        if (from.id == to.id) return state
+        if (from.owner != town.owner || to.owner != town.owner) return state
+        if (!from.alive || !to.alive) return state
+        if (from.inTownId != townId || to.inTownId != townId) return state
+        if (artifactId !in from.artifacts) return state
+        if (to.artifacts.size >= 8) return state
+        return state.copy(
+            heroes = state.heroes.map { h ->
+                when (h.id) {
+                    fromHeroId -> h.copy(artifacts = h.artifacts - artifactId)
+                    toHeroId -> h.copy(artifacts = h.artifacts + artifactId)
+                    else -> h
+                }
+            }
+        )
+    }
+
+    /**
+     * Stack aufwerten (TotE-Stil): Basis-Kreatur wird gegen Differenzkosten
+     * zur Upgraded-Kreatur, wenn die Stadt das Upgrade-Gebäude besitzt.
+     * heroId == null → Garnison-Stack.
+     */
+    fun upgradeStack(
+        state: GameState, content: GameContent,
+        townId: String, heroId: String?, stackIndex: Int
+    ): GameState {
+        var s = state
+        val town = s.town(townId) ?: return s
+        if (town.owner != s.activePlayer) return s
+        val stack = if (heroId != null) {
+            val hero = s.hero(heroId) ?: return s
+            if (hero.inTownId != townId || hero.owner != town.owner) return s
+            hero.army.stacks.getOrNull(stackIndex)
+        } else {
+            town.garrison.stacks.getOrNull(stackIndex)
+        } ?: return s
+        if (stack.count <= 0) return s
+
+        val base = content.creature(stack.creatureId) ?: return s
+        val upId = base.upgradesTo ?: return s
+        val up = content.creature(upId) ?: return s
+        if (town.buildings.none { bId ->
+                val b = content.building(bId)
+                b != null && b.effects.containsKey("upgrade") && b.creatureId == upId
+            }
+        ) return s
+
+        // Differenzkosten je Einheit (nie negativ)
+        var diff = emptyMap<Resource, Int>()
+        up.cost.forEach { (res, v) ->
+            val d = v - (base.cost[res] ?: 0)
+            if (d > 0) diff = diff.gain(mapOf(res to d * stack.count))
+        }
+        if (!s.player(town.owner).resources.affords(diff)) return s
+
+        s = s.copy(
+            players = s.players.map {
+                if (it.id == town.owner) it.copy(resources = it.resources.pay(diff)) else it
+            }
+        )
+        val newStack = Stack(upId, stack.count)
+        s = if (heroId != null) {
+            s.copy(heroes = s.heroes.map {
+                if (it.id == heroId) it.copy(army = it.army.replaceAt(stackIndex, newStack)) else it
+            })
+        } else {
+            s.copy(towns = s.towns.map {
+                if (it.id == townId) it.copy(garrison = it.garrison.replaceAt(stackIndex, newStack)) else it
+            })
+        }
+        return appendLog(s, "⬆ ${base.name} ×${stack.count} zu ${up.name} aufgewertet (${town.name}).")
+    }
+
+    /** Aufwertungs-Info für einen Stack: Upgraded-Kreatur + Differenzkosten (oder null). */
+    fun stackUpgradeInfo(
+        state: GameState, content: GameContent,
+        townId: String, heroId: String?, stackIndex: Int
+    ): Pair<CreatureDef, Map<Resource, Int>>? {
+        val town = state.town(townId) ?: return null
+        if (town.owner != state.activePlayer) return null
+        val stack = if (heroId != null) {
+            val hero = state.hero(heroId) ?: return null
+            if (hero.inTownId != townId) return null
+            hero.army.stacks.getOrNull(stackIndex)
+        } else {
+            town.garrison.stacks.getOrNull(stackIndex)
+        } ?: return null
+        if (stack.count <= 0) return null
+        val base = content.creature(stack.creatureId) ?: return null
+        val upId = base.upgradesTo ?: return null
+        val up = content.creature(upId) ?: return null
+        if (town.buildings.none { bId ->
+                val b = content.building(bId)
+                b != null && b.effects.containsKey("upgrade") && b.creatureId == upId
+            }
+        ) return null
+        var diff = emptyMap<Resource, Int>()
+        up.cost.forEach { (res, v) ->
+            val d = v - (base.cost[res] ?: 0)
+            if (d > 0) diff = diff.gain(mapOf(res to d))
+        }
+        return up to diff
+    }
+
     /** Stack zwischen Held und Stadt-Garnison verschieben. */
     fun transferStack(
         state: GameState, content: GameContent,

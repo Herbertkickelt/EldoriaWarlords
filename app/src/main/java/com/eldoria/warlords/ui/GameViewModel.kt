@@ -421,6 +421,37 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    /** Handel: Gewaehlte Helden in der Stadt (UI-State). */
+    var tradeFromId by mutableStateOf<String?>(null)
+    var tradeToId by mutableStateOf<String?>(null)
+
+    fun heroesInTown(townId: String): List<com.eldoria.warlords.core.HeroInstance> {
+        val st = state ?: return emptyList()
+        return GameEngine.heroesInTown(st, townId)
+    }
+
+    fun transferCreatureHeroToHero(townId: String, fromId: String, toId: String, stackIndex: Int, count: Int) {
+        val st = state ?: return
+        state = GameEngine.transferCreatureHeroToHero(st, content, townId, fromId, toId, stackIndex, count)
+        persist()
+    }
+
+    fun transferArtifact(townId: String, fromId: String, toId: String, artifactId: String) {
+        val st = state ?: return
+        state = GameEngine.transferArtifact(st, content, townId, fromId, toId, artifactId)
+        persist()
+    }
+
+    /** Upgraded-Kreatur + Differenzkosten (pro Einheit) für einen Stack, oder null. */
+    fun stackUpgradeInfo(townId: String, heroId: String?, stackIndex: Int): Pair<com.eldoria.warlords.core.CreatureDef, Map<Resource, Int>>? =
+        GameEngine.stackUpgradeInfo(state ?: return null, content, townId, heroId, stackIndex)
+
+    fun upgradeStack(townId: String, heroId: String?, stackIndex: Int) {
+        val st = state ?: return
+        state = GameEngine.upgradeStack(st, content, townId, heroId, stackIndex)
+        persist()
+    }
+
     fun chooseLevelUp(heroId: String, skillId: String) {
         val s = state ?: return
         state = GameEngine.chooseLevelUp(s, content, heroId, skillId)
