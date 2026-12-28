@@ -18,6 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,60 +37,70 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
     val heroDef = vm.content.heroDef(hero.defId)
     val xpNext = HeroSystem.xpToNext(hero)
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF1b140e))) {
+    Column(Modifier.fillMaxSize().background(BgDeep)) {
 
         // Kopf
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(Color(0xE6241c13))
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .metalBar()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            HeroPortrait(hero.factionId, heroDef?.classId, heroDef?.portraitSeed ?: 0, Modifier.size(44.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "🛡️ ${hero.name}",
-                    color = Color(0xFFe8b64c),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    hero.name,
+                    color = GoldLight, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif, letterSpacing = 0.5.sp
                 )
                 Text(
-                    heroDef?.title ?: "",
-                    color = Color(0xFFcbbfa5), fontSize = 12.sp
+                    (heroDef?.title ?: "") + if (heroDef != null) " · " + (vm.content.heroClasses[heroDef.classId]?.name ?: "") else "",
+                    color = TextDim, fontSize = 11.5.sp
                 )
             }
-            Button(
-                onClick = { vm.overlay = GameViewModel.Overlay.None },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4a3b22))
-            ) { Text("✕") }
+            OrnateIconButton(GI.CLOSE, onClick = { vm.overlay = GameViewModel.Overlay.None }, size = 30.dp, iconSize = 15.dp)
         }
 
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
 
             // ---------- Attribute ----------
             item {
                 Panel {
-                    Text(
-                        "Level ${hero.level} · ${heroDef?.let { vm.content.heroClasses[it.classId]?.name } ?: "Held"}",
-                        color = Color(0xFFe8dcc0), fontSize = 14.sp, fontWeight = FontWeight.Bold
-                    )
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("⚔ ${stats.attack}", color = Color(0xFFe89a4c), fontSize = 13.sp)
-                        Text("🛡 ${stats.defense}", color = Color(0xFF6a9ad9), fontSize = 13.sp)
-                        Text("✨ ${stats.power}", color = Color(0xFFb46ad9), fontSize = 13.sp)
-                        Text("📘 ${stats.knowledge}", color = Color(0xFF6ad9b4), fontSize = 13.sp)
-                        Text("🎺 ${stats.morale}", color = Color(0xFFd9c84a), fontSize = 13.sp)
-                        Text("🍀 ${stats.luck}", color = Color(0xFF8fd964), fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Level ${hero.level}",
+                            color = GoldLight, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+                        )
+                        Text(
+                            heroDef?.let { vm.content.heroClasses[it.classId]?.name } ?: "Held",
+                            color = TextDim, fontSize = 12.sp
+                        )
                     }
-                    if (xpNext > 0) {
-                        StatBar("XP", (HeroSystem.xpForLevel(hero.level + 1) - xpNext).toInt(), 100, Color(0xFF9ac96a))
+                    Row(
+                        Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        StatBadge(GI.ATTACK, "${stats.attack}", label = "ANG", accent = Color(0xFFD98A4C), tint = Color(0xFFD98A4C))
+                        StatBadge(GI.DEFENSE, "${stats.defense}", label = "VER", accent = Color(0xFF6A9AD9), tint = Color(0xFF6A9AD9))
+                        StatBadge(GI.POWER, "${stats.power}", label = "MAC", accent = Color(0xFFB46AD9), tint = Color(0xFFB46AD9))
+                        StatBadge(GI.KNOWLEDGE, "${stats.knowledge}", label = "WIS", accent = Color(0xFF6AD9B4), tint = Color(0xFF6AD9B4))
+                        StatBadge(GI.MORALE, "${stats.morale}", label = "MOR", accent = Gold, tint = Gold)
+                        StatBadge(GI.LUCK, "${stats.luck}", label = "GLÜ", accent = Positive, tint = Positive)
                     }
-                    StatBar("MP", hero.movementLeft, stats.movement, Color(0xFF8fb58f))
-                    StatBar("Mana", hero.mana, stats.knowledge * 10, Color(0xFF7aa9d9))
+                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (xpNext > 0) {
+                            StatBar("XP", (HeroSystem.xpForLevel(hero.level + 1) - xpNext).toInt(), 100, Gold)
+                        }
+                        StatBar("MP", hero.movementLeft, stats.movement, MoveGreen)
+                        StatBar("Mana", hero.mana, stats.knowledge * 10, ManaBlue)
+                    }
                     if (heroDef != null && heroDef.biography.isNotBlank()) {
                         Text(
                             heroDef.biography,
-                            color = Color(0xFFa89877), fontSize = 11.sp,
+                            color = TextDim, fontSize = 11.sp, lineHeight = 15.sp,
+                            fontFamily = FontFamily.Serif,
                             modifier = Modifier.padding(top = 6.dp)
                         )
                     }
@@ -93,61 +108,69 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
             }
 
             // ---------- Armee ----------
-            item { SectionHeader("⚔️ Armee (${hero.army.stacks.size}/6)") }
+            item { SectionHeader("Armee (${hero.army.stacks.size}/6)", GI.SWORDS) }
             items(hero.army.stacks, key = { it.creatureId }) { stack ->
                 val c = vm.content.creature(stack.creatureId)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF241c13))
-                        .padding(8.dp)
+                        .padding(vertical = 3.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 8.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
-                    CreatureIcon(stack.creatureId, vm.content, 34.dp)
+                    CreaturePortrait(stack.creatureId, vm.content, 38.dp)
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text(
                             "${c?.name ?: stack.creatureId} ×${stack.count}",
-                            color = Color(0xFFe8dcc0), fontSize = 13.sp, fontWeight = FontWeight.Bold
+                            color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                         )
                         if (c != null) {
-                            Text(
-                                "⚔${c.attack} 🛡${c.defense} 🗡${c.damageMin}-${c.damageMax} ❤${c.hp} " +
-                                    "INI${c.initiative} ${if (c.shots > 0) "🏹${c.shots}" else ""}",
-                                color = Color(0xFFa89877), fontSize = 11.sp
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                StatBadge(GI.ATTACK, "${c.attack}", accent = Color(0xFFD98A4C), tint = Color(0xFFD98A4C))
+                                StatBadge(GI.DEFENSE, "${c.defense}", accent = Color(0xFF6A9AD9), tint = Color(0xFF6A9AD9))
+                                StatBadge(GI.DICE, "${c.damageMin}-${c.damageMax}", accent = GoldDark)
+                                StatBadge(GI.HP, "${c.hp}", accent = Blood, tint = Color(0xFFE06A5A))
+                                StatBadge(GI.WAIT, "${c.initiative}", accent = TextDim, tint = TextDim)
+                            }
                         }
                     }
                     val totalDmg = ((c?.damageMin ?: 1) + (c?.damageMax ?: 1)) / 2 * stack.count
-                    Text("~$totalDmg 🗡", color = Color(0xFFcbbfa5), fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("~$totalDmg", color = TextDim, fontSize = 11.sp)
+                        GameIcon(GI.DICE, 11.dp, tint = TextDim)
+                    }
                 }
             }
 
             // ---------- Fähigkeiten ----------
-            item { SectionHeader("🎓 Fähigkeiten") }
+            item { SectionHeader("Fähigkeiten", GI.TALENT) }
             items(hero.skills.entries.toList(), key = { it.key }) { (skillId, level) ->
                 val skill = vm.content.skill(skillId)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF241c13))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(vertical = 3.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 8.dp, ornaments = false)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
+                    GameIcon(GI.TALENT, 15.dp, tint = Gold)
                     Text(
                         "${skill?.name ?: skillId}",
-                        color = Color(0xFFe8dcc0), fontSize = 12.sp, modifier = Modifier.weight(1f)
+                        color = TextMain, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 6.dp)
                     )
-                    Text("Stufe $level/${skill?.maxLevel ?: 3}", color = Color(0xFFe8b64c), fontSize = 12.sp)
+                    Text("Stufe $level/${skill?.maxLevel ?: 3}", color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             // ---------- Artefakte ----------
-            item { SectionHeader("💎 Artefakte") }
+            item { SectionHeader("Artefakte", GI.ARTIFACT) }
             if (hero.artifacts.isEmpty()) {
                 item {
-                    Text("— keine —", color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(8.dp))
+                    Text("— keine —", color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(8.dp))
                 }
             }
             items(hero.artifacts, key = { it }) { artId ->
@@ -155,16 +178,17 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF241c13))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(vertical = 3.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 8.dp, ornaments = false)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text(
-                        art?.name ?: artId,
-                        color = Color(0xFFe8dcc0), fontSize = 12.sp, modifier = Modifier.weight(1f)
-                    )
-                    Text(art?.description ?: "", color = Color(0xFFa89877), fontSize = 10.sp)
+                    GameIcon(GI.ARTIFACT, 16.dp, tint = GoldLight)
+                    Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                        Text(art?.name ?: artId, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(art?.description ?: "", color = TextDim, fontSize = 10.sp, lineHeight = 13.sp)
+                    }
                 }
             }
 
@@ -173,7 +197,7 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
                 hero.artifacts.any { set.pieces.contains(it) }
             }
             if (activeSets.isNotEmpty()) {
-                item { SectionHeader("⚜️ Artefakt-Sets") }
+                item { SectionHeader("Artefakt-Sets", GI.CHEST) }
                 items(activeSets, key = { "set_" + it.id }) { set ->
                     val owned = hero.artifacts.filter { set.pieces.contains(it) }.distinct().size
                     val activeBonuses = set.bonuses.entries
@@ -181,23 +205,27 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF241c13))
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .padding(vertical = 3.dp)
+                            .clip(EldoriaShapes.medium)
+                            .background(BgPanelTop)
+                            .ornate(corner = 8.dp, ornaments = false)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
                                 "${set.name} ($owned/${set.pieces.size})",
-                                color = Color(0xFFe8b64c), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                                color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                             )
                             activeBonuses.forEach { (threshold, effects) ->
-                                Text(
-                                    "✓ ab $threshold Teilen: " + effects.entries.joinToString(" ") { (code, v) ->
-                                        (if (v > 0) "+" else "") + v + " " + code
-                                    },
-                                    color = Color(0xFF8fd964), fontSize = 11.sp
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    GameIcon(GI.CHECK, 11.dp, tint = Positive)
+                                    Text(
+                                        "ab $threshold Teilen: " + effects.entries.joinToString(" ") { (code, v) ->
+                                            (if (v > 0) "+" else "") + v + " " + code
+                                        },
+                                        color = Positive, fontSize = 11.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -205,12 +233,12 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
             }
 
             // ---------- Zauber ----------
-            item { SectionHeader("✨ Zauber") }
+            item { SectionHeader("Zauber", GI.SPELL) }
             if (hero.spells.isEmpty()) {
                 item {
                     Text(
                         "— keine (Magiergilde in Städten lehrt Zauber) —",
-                        color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(8.dp)
+                        color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(8.dp)
                     )
                 }
             }
@@ -219,16 +247,18 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF241c13))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(vertical = 3.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 8.dp, ornaments = false)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
+                    GameIcon(GI.SPELL, 15.dp, tint = ManaBlue)
                     Text(
                         "${spell?.name ?: spellId}",
-                        color = Color(0xFF9ad9e8), fontSize = 12.sp, modifier = Modifier.weight(1f)
+                        color = Color(0xFF9AD9E8), fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 6.dp)
                     )
-                    Text("${spell?.manaCost ?: 0} MP", color = Color(0xFF7aa9d9), fontSize = 12.sp)
+                    Text("${spell?.manaCost ?: 0} MP", color = ManaBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -241,19 +271,26 @@ private fun Panel(content: @Composable () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF241c13))
-            .padding(10.dp)
+            .clip(EldoriaShapes.medium)
+            .background(BgPanelTop)
+            .ornate(corner = 10.dp)
+            .padding(12.dp)
     ) { content() }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        title,
-        color = Color(0xFFe8b64c),
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-    )
+private fun SectionHeader(title: String, icon: GI? = null) {
+    Row(
+        Modifier.padding(top = 14.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (icon != null) GameIcon(icon, 14.dp, tint = Gold)
+        Text(
+            title.uppercase(),
+            color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Serif, letterSpacing = 1.5.sp
+        )
+        GoldDivider(Modifier.weight(1f))
+    }
 }

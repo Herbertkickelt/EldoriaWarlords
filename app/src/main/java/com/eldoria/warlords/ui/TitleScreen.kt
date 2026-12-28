@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,7 +67,7 @@ fun TitleScreen(vm: GameViewModel) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2e2417), Color(0xFF1b140e), Color(0xFF0d0b08))
+                    listOf(BgDeep, BgDeep)
                 )
             )
     ) {
@@ -96,75 +98,90 @@ private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Uni
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(28.dp))
-        Text("⚔️", fontSize = 52.sp)
+        Spacer(Modifier.height(24.dp))
+        GameIcon(GI.SWORDS, 46.dp, tint = Gold)
         Text(
             "ELDORIA",
-            fontSize = 44.sp, fontWeight = FontWeight.Black,
+            fontSize = 42.sp, fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Serif, letterSpacing = 3.sp,
             style = androidx.compose.ui.text.TextStyle(
-                brush = Brush.verticalGradient(
-                    listOf(Color(0xFFF6D97B), Color(0xFFB0761f), Color(0xFF8a5a12))
-                )
+                brush = Brush.verticalGradient(listOf(GoldLight, Gold, GoldDark))
             )
         )
         Text(
-            "WARLORDS", color = Color(0xFFc9a34a), fontSize = 22.sp,
-            fontWeight = FontWeight.Bold, letterSpacing = 8.sp
+            "WARLORDS", color = TextDim, fontSize = 19.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 9.sp,
+            fontFamily = FontFamily.Serif
         )
         Text(
             L("tagline"),
-            color = Color(0xFFa89877), fontSize = 11.sp, textAlign = TextAlign.Center,
+            color = TextDim, fontSize = 11.sp, textAlign = TextAlign.Center,
+            fontFamily = FontFamily.Serif,
             modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
         )
         Text(
             "" + vm.content.factions.size + (if (vm.settings.language == "en") " factions · " else " Fraktionen · ") +
                 vm.content.scenarios.size + (if (vm.settings.language == "en") " scenarios · " else " Szenarien · ") +
                 vm.content.pack.campaigns.size + (if (vm.settings.language == "en") " campaigns" else " Kampagnen"),
-            color = Color(0xFF8a7a5f), fontSize = 10.sp
+            color = TextMuted, fontSize = 10.sp
         )
 
         Spacer(Modifier.weight(1f))
 
-        MenuButton(L("singleplayer"), L("singleplayer_sub"), onSingle, big = true)
-        MenuButton(L("dynasty"), L("dynasty_sub"), onDynasty, big = true)
-        MenuButton(L("multiplayer"), L("multiplayer_sub"), onMulti, big = true)
-        MenuButton(L("options"), L("options_sub"), onOptions, big = true)
+        MenuButton(L("singleplayer"), L("singleplayer_sub"), onSingle, icon = GI.CAMPAIGN, big = true)
+        MenuButton(L("dynasty"), L("dynasty_sub"), onDynasty, icon = GI.CROWN, big = true)
+        MenuButton(L("multiplayer"), L("multiplayer_sub"), onMulti, icon = GI.FLAG, big = true)
+        MenuButton(L("options"), L("options_sub"), onOptions, icon = GI.OPTIONS, big = true)
 
         if (vm.hasSave()) {
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(
+            OrnateButton(
+                "Letzte Partie fortsetzen",
                 onClick = { vm.loadGame() },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF8fb58f))
-            ) { Text("↺  Letzte Partie fortsetzen", fontSize = 14.sp) }
+                icon = GI.REFRESH,
+                accent = Positive
+            )
         }
 
         Spacer(Modifier.height(6.dp))
         Text(
             "v0.5 · Kotlin-Engine · Content: ${vm.content.pack.name.ifEmpty { vm.content.pack.packId }}" +
-                if (vm.hasCustomPack()) " 📦" else "",
-            color = Color(0xFF6b6355), fontSize = 10.sp,
+                if (vm.hasCustomPack()) " +" else "",
+            color = TextMuted, fontSize = 10.sp,
             modifier = Modifier.padding(bottom = 10.dp)
         )
     }
 }
 
 @Composable
-private fun MenuButton(title: String, subtitle: String, onClick: () -> Unit, big: Boolean = false) {
-    Column(
+private fun MenuButton(title: String, subtitle: String, onClick: () -> Unit, icon: GI? = null, big: Boolean = false) {
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    Row(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(EldoriaShapes.large)
             .background(
-                Brush.horizontalGradient(listOf(Color(0xFF3a2f1e), Color(0xFF2a2013)))
+                Brush.horizontalGradient(
+                    listOf(if (pressed) BgPanelLight else BgPanelTop, if (pressed) BgPanelLight else BgPanelBottom)
+                )
             )
-            .border(1.dp, Color(0xFF6b5426), RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = if (big) 14.dp else 10.dp)
+            .ornate(corner = 12.dp)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = if (big) 12.dp else 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(title, color = Color(0xFFe8b64c), fontSize = if (big) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = Color(0xFFa89877), fontSize = 11.sp)
+        if (icon != null) GameIcon(icon, if (big) 26.dp else 20.dp)
+        Column {
+            Text(
+                title, color = GoldLight, fontSize = if (big) 17.sp else 14.sp,
+                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, letterSpacing = 0.5.sp
+            )
+            Text(subtitle, color = TextDim, fontSize = 11.sp)
+        }
     }
 }
 
@@ -174,38 +191,41 @@ private fun MenuButton(title: String, subtitle: String, onClick: () -> Unit, big
 
 @Composable
 private fun SinglePlayerScreen(vm: GameViewModel, onBack: () -> Unit, onRandom: () -> Unit) {
-    SubScreen(title = "⚔️ Einzelspieler", onBack = onBack) {
+    SubScreen(title = "Einzelspieler", onBack = onBack) {
         item { SectionLabel("📖 Kampagnen") }
         items(vm.content.pack.campaigns, key = { "c" + it.id }) { camp ->
             CampaignCard(vm, camp.id, compact = false)
         }
-        item { SectionLabel("🗺 Szenarien") }
+        item { SectionLabel("Szenarien") }
         items(
             vm.content.pack.scenarios.filter { it.players.count { p -> p.isHuman } <= 1 },
             key = { it.id }
         ) { scenario ->
             ScenarioCard(vm, scenario) { vm.newGame(scenario.id) }
         }
-        item { SectionLabel("🎲 Eigenes Spiel") }
+        item { SectionLabel("Eigenes Spiel") }
         item {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF241c13))
-                    .border(1.dp, Color(0xFF6b5426), RoundedCornerShape(12.dp))
+                    .clip(EldoriaShapes.medium)
+                    .background(BgPanelTop)
+                    .ornate(corner = 8.dp, accent = Gold)
                     .clickable(onClick = onRandom)
                     .padding(14.dp)
             ) {
-                Text("🎲 Zufallskarte", color = Color(0xFFe8b64c), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameIcon(GI.DICE, 18.dp, tint = GoldLight)
+                    Text("Zufallskarte", color = GoldLight, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                }
                 Text(
                     "Fraktion, Gegner und Kartengröße frei wählen – jedes Mal ein neues Eldoria.",
-                    color = Color(0xFFcbbfa5), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
+                    color = TextMain, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 2.dp)
                 )
                 Text(
                     "Variationen: ${vm.content.factions.size} Fraktionen × 3 Kartengrößen × bis zu 3 KI-Gegner",
-                    color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)
+                    color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
@@ -219,66 +239,76 @@ private fun SinglePlayerScreen(vm: GameViewModel, onBack: () -> Unit, onRandom: 
 @Composable
 private fun MultiplayerScreen(vm: GameViewModel, onBack: () -> Unit, onRandom: () -> Unit) {
     val hotseatScenarios = vm.content.pack.scenarios.filter { it.players.count { p -> p.isHuman } >= 2 }
-    SubScreen(title = "👥 Mehrspieler (Hotseat)", onBack = onBack) {
+    SubScreen(title = "Mehrspieler · Hotseat", onBack = onBack) {
         item {
             Text(
                 "Zwei Spieler am selben Gerät: Das Spiel wechselt beim Zugwechsel automatisch den Blick auf die eigene Karte, Ressourcen und Helden.",
-                color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp)
+                color = TextDim, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.padding(bottom = 8.dp)
             )
         }
         // ---------- MP-Optionen ----------
         item {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF241c13))
+                    .clip(EldoriaShapes.medium)
+                    .background(BgPanelTop)
+                    .ornate(corner = 8.dp)
                     .padding(12.dp)
             ) {
-                Text("👥 Hotseat", color = Color(0xFFe8b64c), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameIcon(GI.FLAG, 16.dp, tint = Gold)
+                    Text("Hotseat", color = GoldLight, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                }
                 Text(
                     "Zwei Spieler am selben Gerät: Beim Zugwechsel übernimmt das Spiel automatisch die Sicht des anderen (Karte, Ressourcen, Helden).",
-                    color = Color(0xFFcbbfa5), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)
+                    color = TextMain, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
         item {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1a1610))
-                    .border(1.dp, Color(0xFF3a2f22), RoundedCornerShape(12.dp))
+                    .clip(EldoriaShapes.medium)
+                    .background(BgPanelTop)
+                    .ornate(corner = 8.dp, ornaments = false, accent = Bronze)
                     .padding(12.dp)
             ) {
-                Text("🌐 Online-Multiplayer", color = Color(0xFFa89877), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameIcon(GI.LOCK, 16.dp, tint = TextDim)
+                    Text("Online-Multiplayer", color = TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                }
                 Text(
                     "In Entwicklung: P2P über WLAN/Hotspot (UDP), Dynastie-Rangliste. Hotseat ist heute voll spielbar.",
-                    color = Color(0xFF8a7a5f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)
+                    color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
-        item { SectionLabel("🗺 Hotseat-Szenarien") }
+        item { SectionLabel("Hotseat-Szenarien") }
         if (hotseatScenarios.isEmpty()) {
-            item { Text("— keine vorhanden —", color = Color(0xFFa89877), fontSize = 11.sp) }
+            item { Text("— keine vorhanden —", color = TextDim, fontSize = 11.sp) }
         }
         items(hotseatScenarios, key = { it.id }) { scenario ->
             ScenarioCard(vm, scenario) { vm.newGame(scenario.id) }
         }
-        item { SectionLabel("🎲 Eigenes Spiel") }
+        item { SectionLabel("Eigenes Spiel") }
         item {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF241c13))
-                    .border(1.dp, Color(0xFF6b5426), RoundedCornerShape(12.dp))
+                    .clip(EldoriaShapes.medium)
+                    .background(BgPanelTop)
+                    .ornate(corner = 8.dp, accent = Gold)
                     .clickable(onClick = onRandom)
                     .padding(14.dp)
             ) {
-                Text("🎲 Zufallskarte (Hotseat)", color = Color(0xFFe8b64c), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameIcon(GI.DICE, 18.dp, tint = GoldLight)
+                    Text("Zufallskarte · Hotseat", color = GoldLight, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                }
                 Text(
                     "Beide Spieler wählen ihre Fraktion – dazu bis zu 2 KI-Gegner.",
-                    color = Color(0xFFcbbfa5), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
+                    color = TextMain, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 2.dp)
                 )
             }
         }
@@ -313,14 +343,14 @@ private fun RandomSetupScreen(vm: GameViewModel, hotseat: Boolean, onBack: () ->
                 vm.getApplication<Application>().contentResolver.openOutputStream(uri)?.use {
                     it.write(vm.buildExportJson(opts).toByteArray())
                 }
-                exportMsg = "✓ Karte exportiert"
+                exportMsg = "Karte exportiert"
             }.getOrElse { exportMsg = "Export fehlgeschlagen: " + it.message }
         }
     }
 
     val maxAi = if (hotseat) 2 else 3
 
-    SubScreen(title = if (hotseat) "🎲 Zufallskarte – Hotseat" else "🎲 Zufallskarte", onBack = onBack) {
+    SubScreen(title = if (hotseat) "Zufallskarte · Hotseat" else "Zufallskarte", onBack = onBack) {
         item { SectionLabel(if (hotseat) "Fraktion Spieler 1" else "Deine Fraktion") }
         item { FactionChooser(factions, selected = p1) { p1 = it } }
         if (hotseat) {
@@ -357,7 +387,8 @@ private fun RandomSetupScreen(vm: GameViewModel, hotseat: Boolean, onBack: () ->
         }
         item {
             Spacer(Modifier.height(10.dp))
-            Button(
+            OrnateButton(
+                "Partie starten",
                 onClick = {
                     vm.startRandomGame(
                         ScenarioGen.Options(
@@ -369,15 +400,14 @@ private fun RandomSetupScreen(vm: GameViewModel, hotseat: Boolean, onBack: () ->
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f)),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            ) {
-                Text(" ▶ Partie starten ", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                icon = GI.PLAY
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp).clickable { exportLauncher.launch("eldoria-map.json") }) {
+                GameIcon(GI.EXPORT, 13.dp, tint = TextDim)
+                Text("Karte als JSON exportieren (teilen/bearbeiten)", fontSize = 11.sp, color = TextDim)
             }
-            TextButton(onClick = { exportLauncher.launch("eldoria-map.json") }) {
-                Text("📤 Karte als JSON exportieren (teilen/bearbeiten)", fontSize = 11.sp, color = Color(0xFFcbbfa5))
-            }
-            exportMsg?.let { Text(it, color = Color(0xFF8fb58f), fontSize = 11.sp) }
+            exportMsg?.let { Text(it, color = Positive, fontSize = 11.sp) }
         }
     }
 }
@@ -395,28 +425,17 @@ private fun FactionChooser(
             val isSel = entry.key == selected
             Column(
                 Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSel) Color(0xFF4a3b22) else Color(0xFF241c13))
-                    .border(
-                        2.dp,
-                        if (isSel) Color(0xFFe8b64c) else Color(0xFF3a2f22),
-                        RoundedCornerShape(10.dp)
-                    )
+                    .clip(EldoriaShapes.medium)
+                    .background(if (isSel) BgPanelLight else BgPanelTop)
+                    .ornate(corner = 8.dp, accent = if (isSel) GoldLight else Bronze)
                     .clickable { onSelect(entry.key) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    Modifier
-                        .height(10.dp)
-                        .clip(CircleShape)
-                        .background(pal.primary)
-                        .border(1.dp, pal.secondary, CircleShape)
-                        .fillMaxWidth(0.4f)
-                )
+                PlayerEmblem(pal.primary, 26.dp, icon = GI.SHIELD)
                 Text(
                     entry.value.name, fontSize = 12.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSel) Color(0xFFe8b64c) else Color(0xFFcbbfa5),
+                    color = if (isSel) GoldLight else TextMain,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
@@ -428,16 +447,16 @@ private fun FactionChooser(
 private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, tall: Boolean = false) {
     Column(
         Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color(0xFF4a3b22) else Color(0xFF241c13))
-            .border(1.dp, if (selected) Color(0xFFe8b64c) else Color(0xFF3a2f22), RoundedCornerShape(10.dp))
+            .clip(EldoriaShapes.medium)
+            .background(if (selected) BgPanelLight else BgPanelTop)
+            .ornate(corner = 8.dp, accent = if (selected) GoldLight else Bronze)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = if (tall) 8.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text, fontSize = 12.sp, textAlign = TextAlign.Center,
-            color = if (selected) Color(0xFFe8b64c) else Color(0xFFcbbfa5),
+            color = if (selected) GoldLight else TextMain,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
     }
@@ -460,7 +479,7 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
     val scenarioLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let { importMsg = vm.importScenario(it) ?: "✓ Szenario geladen – Partie läuft!" }
+        uri?.let { importMsg = vm.importScenario(it) ?: "Szenario geladen – Partie läuft!" }
     }
 
     val L = { key: String -> com.eldoria.warlords.core.L.t(vm.settings.language, key) }
@@ -487,8 +506,10 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
         item {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF241c13)).padding(12.dp),
+                    .clip(EldoriaShapes.medium)
+                    .background(BgPanelTop)
+                    .ornate(corner = 8.dp, ornaments = false)
+                    .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ToggleRow(L("fancy"), vm.settings.fancyTerrain, L("on"), L("off")) {
@@ -511,7 +532,7 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
                         "Tip: Disable nature details on large maps (41×29) for slow devices."
                     else
                         "Tipp: Natur-Details auf großen Karten (41×29) für langsame Geräte abschalten.",
-                    color = Color(0xFF8a7a5f), fontSize = 10.sp
+                    color = TextMuted, fontSize = 10.sp
                 )
             }
         }
@@ -562,37 +583,39 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
         item {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF241c13)).padding(12.dp)
+                    .clip(EldoriaShapes.medium)
+                    .background(BgPanelTop)
+                    .ornate(corner = 8.dp, ornaments = false)
+                    .padding(12.dp)
             ) {
-                Text("Eldoria Warlords v0.5", color = Color(0xFFe8b64c), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("Eldoria Warlords v0.5", color = GoldLight, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Text(
                     "Engine: reines Kotlin (hexbasiert, rundenweise, deterministisch) · UI: Jetpack Compose · " +
                         "Grafik: Vektor-2.5D · Content: ${vm.content.factions.size} Fraktionen, " +
                         "${vm.content.pack.creatures.size} Kreaturen, ${vm.content.pack.heroes.size} Helden, " +
                         "${vm.content.scenarios.size} Szenarien, ${vm.content.pack.campaigns.size} Kampagnen",
-                    color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)
+                    color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)
                 )
                 Text(
                     "GitHub: Herbertkickelt/EldoriaWarlords – CI baut bei jedem Push die APK.",
-                    color = Color(0xFF8a7a5f), fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
+                    color = TextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        EldoriaDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Spielstand löschen?") },
-            text = { Text("Die laufende Partie wird unwiderruflich entfernt.", color = Color(0xFFe8dcc0)) },
-            confirmButton = {
-                TextButton(onClick = { vm.deleteSave(); confirmDelete = false }) {
-                    Text("Löschen", color = Color(0xFFc56a4a))
-                }
+            title = "Spielstand löschen?",
+            icon = GI.TRASH,
+            titleColor = Blood,
+            content = {
+                Text("Die laufende Partie wird unwiderruflich entfernt.", color = TextMain, fontSize = 13.sp)
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") }
+            buttons = {
+                OrnateButton("Abbrechen", onClick = { confirmDelete = false }, accent = TextDim, modifier = Modifier.weight(1f))
+                OrnateButton("Löschen", onClick = { vm.deleteSave(); confirmDelete = false }, accent = Blood, modifier = Modifier.weight(1f))
             }
         )
     }
@@ -605,17 +628,18 @@ private fun OptionCard(
 ) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF241c13)).padding(12.dp)
+            .clip(EldoriaShapes.medium)
+            .background(BgPanelTop)
+            .ornate(corner = 8.dp)
+            .padding(12.dp)
     ) {
-        Text(title, color = Color(0xFFe8dcc0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = Color(0xFFa89877), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
-        Button(
-            onClick = onAction,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (danger) Color(0xFF6b2a1f) else Color(0xFF4a3b22)
-            )
-        ) { Text(action, fontSize = 12.sp) }
+        Text(title, color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+        Text(subtitle, color = TextDim, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+        OrnateButton(
+            action, onClick = onAction,
+            icon = if (danger) GI.TRASH else GI.PLUS,
+            accent = if (danger) Blood else Gold
+        )
     }
 }
 
@@ -631,37 +655,43 @@ private fun CampaignCard(vm: GameViewModel, campaignId: String, compact: Boolean
     val mission = camp.missions.getOrNull(missionIdx)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF241c13)).padding(12.dp)
+            .clip(EldoriaShapes.medium)
+            .background(BgPanelTop)
+            .ornate(corner = 8.dp)
+            .padding(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(camp.name, color = Color(0xFFe8b64c), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GameIcon(GI.BOOK, 16.dp, tint = Gold)
+            Text(camp.name, color = GoldLight, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             if (progress?.finished == true) {
-                Text("  ✅", fontSize = 12.sp)
+                GameIcon(GI.CHECK, 14.dp, tint = Positive)
             }
         }
         if (mission != null) {
             Text(
                 "Mission ${missionIdx + 1}/${camp.missions.size}: " +
                     (vm.content.scenarios[mission.scenarioId]?.name ?: mission.scenarioId),
-                color = Color(0xFFcbbfa5), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
+                color = TextMain, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
             )
             if (!compact && mission.intro.isNotBlank()) {
-                Text(mission.intro, color = Color(0xFFa89877), fontSize = 10.sp,
+                Text(mission.intro, color = TextDim, fontSize = 10.sp, lineHeight = 13.sp,
                     maxLines = 3, modifier = Modifier.padding(top = 4.dp))
             }
-            Button(
+            OrnateButton(
+                "Mission ${missionIdx + 1} starten",
                 onClick = { vm.startCampaignMission(camp.id, missionIdx) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f)),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            ) { Text(" ▶ Mission ${missionIdx + 1} starten ", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                icon = GI.PLAY
+            )
         } else {
-            Text("Alle Missionen gespielt.", color = Color(0xFFa89877), fontSize = 11.sp)
+            Text("Alle Missionen gespielt.", color = TextDim, fontSize = 11.sp)
         }
         if ((progress?.mission ?: 0) > 0) {
-            TextButton(onClick = { vm.startCampaignMission(camp.id, 0) }) {
-                Text("↺ Von vorn beginnen", fontSize = 11.sp, color = Color(0xFFcbbfa5))
-            }
+            Text(
+                "↺ Von vorn beginnen",
+                fontSize = 11.sp, color = TextDim,
+                modifier = Modifier.padding(top = 6.dp).clickable { vm.startCampaignMission(camp.id, 0) }
+            )
         }
     }
 }
@@ -674,47 +704,59 @@ private fun ScenarioCard(
 ) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF241c13)).padding(12.dp)
+            .clip(EldoriaShapes.medium)
+            .background(BgPanelTop)
+            .ornate(corner = 8.dp)
+            .padding(12.dp)
     ) {
-        Text(scenario.name, color = Color(0xFFe8b64c), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(scenario.description, color = Color(0xFFcbbfa5), fontSize = 11.sp,
+        Text(scenario.name, color = GoldLight, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+        Text(scenario.description, color = TextMain, fontSize = 11.sp, lineHeight = 14.sp,
             maxLines = 3, modifier = Modifier.padding(vertical = 4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             val humans = scenario.players.count { it.isHuman }
-            Text(
-                "🗺 ${scenario.mapW}×${scenario.mapH} · 👥 ${scenario.players.size} Spieler" +
-                    if (humans >= 2) " · 👥👥 Hotseat" else "",
-                color = Color(0xFFa89877), fontSize = 11.sp
-            )
+            GameIcon(GI.MAP, 12.dp, tint = TextDim)
+            Text("${scenario.mapW}×${scenario.mapH}", color = TextDim, fontSize = 11.sp)
+            GameIcon(GI.FLAG, 12.dp, tint = TextDim)
+            Text("${scenario.players.size} Spieler", color = TextDim, fontSize = 11.sp)
+            if (humans >= 2) Text("· Hotseat", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
-        Button(
-            onClick = onStart,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f)),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) { Text(" ▶ Partie starten ", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        OrnateButton(
+            "Partie starten", onClick = onStart,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp), icon = GI.PLAY
+        )
     }
 }
 
 @Composable
 internal fun SectionLabel(title: String) {
-    Text(
-        title, color = Color(0xFFc9a34a), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-    )
+    Row(
+        Modifier.padding(top = 14.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            title.uppercase(), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Serif, letterSpacing = 1.5.sp
+        )
+        GoldDivider(Modifier.weight(1f))
+    }
 }
 
 @Composable
 private fun SubScreen(title: String, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().background(BgDeep)) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().metalBar().padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(onClick = onBack) { Text("‹ Zurück", fontSize = 13.sp, color = Color(0xFFcbbfa5)) }
-            Text(title, color = Color(0xFFe8b64c), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            OrnateIconButton(GI.BACK, onClick = onBack)
+            Text(
+                title, color = GoldLight, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif, letterSpacing = 0.5.sp
+            )
         }
-        LazyColumn(Modifier.fillMaxSize(), content = content)
+        LazyColumn(Modifier.fillMaxSize(), content = content, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp))
     }
 }
 
@@ -725,17 +767,17 @@ private fun ToggleRow(label: String, checked: Boolean, onText: String, offText: 
         Modifier.fillMaxWidth().clickable(onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color(0xFFe8dcc0), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = TextMain, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Box(
             Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (checked) Color(0xFF4a6b3a) else Color(0xFF3a2f22))
-                .border(1.dp, if (checked) Color(0xFF8fb58f) else Color(0xFF6b6355), RoundedCornerShape(12.dp))
+                .clip(EldoriaShapes.small)
+                .background(if (checked) Positive.copy(alpha = 0.22f) else BgPanelTop)
+                .border(1.dp, if (checked) Positive else Bronze, EldoriaShapes.small)
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         ) {
             Text(
                 if (checked) onText else offText,
-                color = if (checked) Color(0xFFd8f0d8) else Color(0xFFa89877),
+                color = if (checked) Color(0xFFD8F0D8) else TextDim,
                 fontSize = 11.sp, fontWeight = FontWeight.Bold
             )
         }

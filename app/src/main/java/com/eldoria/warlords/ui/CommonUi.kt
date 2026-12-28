@@ -1,72 +1,32 @@
 package com.eldoria.warlords.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.GameState
+import com.eldoria.warlords.core.HeroInstance
 import com.eldoria.warlords.core.Resource
 
 // ------------------------------------------------------------
-//  Farben & Emojis
+//  Öffentliche Konstanten
 // ------------------------------------------------------------
-
-val PLAYER_COLORS = mapOf(
-    "BLUE" to Color(0xFF4a90d9),
-    "RED" to Color(0xFFd94a4a),
-    "GREEN" to Color(0xFF4ad964),
-    "YELLOW" to Color(0xFFd9c84a)
-)
-
-fun playerColor(state: GameState, player: Int): Color =
-    PLAYER_COLORS[state.player(player).color] ?: Color.White
-
-fun resourceEmoji(res: Resource): String = when (res) {
-    Resource.GOLD -> "🪙"; Resource.WOOD -> "🪵"; Resource.ORE -> "🪨"
-    Resource.CRYSTAL -> "🔮"; Resource.GEMS -> "💎"; Resource.AETHER -> "✨"
-}
-
-fun creatureEmoji(creatureId: String): String = when (creatureId) {
-    "sun_militia" -> "🛡️"; "sun_archer" -> "🏹"; "sun_griffin_rider" -> "🦅"
-    "sun_paladin" -> "⚔️"; "sun_archangel" -> "👼"
-    "ash_imp" -> "👿"; "ash_sulfurblade" -> "🔥"; "ash_hound" -> "🐺"
-    "ash_succubus" -> "😈"; "ash_pitlord" -> "👹"
-    "n_wolf" -> "🐺"; "n_ogre" -> "🪓"; "n_stonegiant" -> "🗿"
-    else -> "⚔️"
-}
-
-fun objectEmoji(type: String): String = when (type) {
-    "MINE" -> "⛏️"; "PILE" -> "💰"; "CHEST" -> "🧰"; "ARTIFACT" -> "💎"; "GUARD" -> "☠️"
-    else -> "❓"
-}
-
-val TERRAIN_COLORS = mapOf(
-    "grass" to Color(0xFF4a7c3f),
-    "sand" to Color(0xFFc2b280),
-    "forest" to Color(0xFF2d5a27),
-    "hills" to Color(0xFF6b6350),
-    "mountain" to Color(0xFF555555),
-    "water" to Color(0xFF2a5d8f),
-    "swamp" to Color(0xFF3d5240),
-    "snow" to Color(0xFFcfd8dc)
-)
 
 val RESOURCE_ORDER = listOf(
     Resource.GOLD, Resource.WOOD, Resource.ORE,
@@ -74,7 +34,7 @@ val RESOURCE_ORDER = listOf(
 )
 
 // ------------------------------------------------------------
-//  Ressourcenleiste
+//  Ressourcenleiste: Metallleiste mit Goldicons
 // ------------------------------------------------------------
 
 @Composable
@@ -83,25 +43,22 @@ fun ResourceBar(state: GameState, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xE61b140e))
-            .padding(horizontal = 6.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .metalBar()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         RESOURCE_ORDER.forEach { res ->
             Row(
-                modifier = modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x33241c13))
-                    .border(1.dp, Color(0x2Ee8b64c), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(resourceEmoji(res), fontSize = 12.sp)
+                GameIcon(resourceIcon(res), 14.dp)
                 Text(
-                    " ${p.resources[res] ?: 0}",
-                    color = Color(0xFFe8dcc0),
+                    "${p.resources[res] ?: 0}",
+                    color = TextMain,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -109,7 +66,7 @@ fun ResourceBar(state: GameState, modifier: Modifier = Modifier) {
 }
 
 // ------------------------------------------------------------
-//  Balken
+//  Balken: gold-gefasster Wertebalken
 // ------------------------------------------------------------
 
 @Composable
@@ -117,42 +74,45 @@ fun StatBar(label: String, value: Int, max: Int, color: Color, modifier: Modifie
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            color = Color(0xFFcbbfa5),
-            fontSize = 12.sp,
-            modifier = Modifier.padding(end = 6.dp)
+            color = TextDim,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(end = 8.dp)
         )
-        LinearProgressIndicator(
-            progress = { if (max > 0) value.toFloat() / max else 0f },
+        Bar(
+            value = value,
+            max = max,
             color = color,
-            trackColor = Color(0xFF3a2f22),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            height = 9.dp
         )
         Text(
             text = "$value/$max",
-            color = Color(0xFFcbbfa5),
-            fontSize = 11.sp,
-            modifier = Modifier.padding(start = 6.dp)
+            color = TextDim,
+            fontSize = 10.sp,
+            modifier = Modifier.padding(start = 8.dp)
         )
     }
 }
 
 // ------------------------------------------------------------
-//  Log-Overlay
+//  Log-Overlay: Schreibtafel im Panel-Stil
 // ------------------------------------------------------------
 
 @Composable
 fun LogOverlay(state: GameState, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(Color(0xCC1b140e), RoundedCornerShape(8.dp))
-            .padding(8.dp)
+            .background(Brush.verticalGradient(listOf(BgPanelTop.copy(alpha = 0.92f), BgPanelBottom.copy(alpha = 0.92f))), RoundedCornerShape(8.dp))
+            .ornate()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        state.log.takeLast(6).forEach { line ->
+        val last = state.log.takeLast(6)
+        last.forEachIndexed { i, line ->
             Text(
                 text = line,
-                color = Color(0xFFd8cba8),
+                color = if (i == last.lastIndex) TextMain else TextDim,
                 fontSize = 11.sp,
-                lineHeight = 14.sp
+                lineHeight = 15.sp
             )
         }
     }
@@ -163,36 +123,41 @@ fun LogOverlay(state: GameState, modifier: Modifier = Modifier) {
 // ------------------------------------------------------------
 
 @Composable
-fun LevelUpDialog(
-    vm: GameViewModel,
-    hero: com.eldoria.warlords.core.HeroInstance
-) {
-    AlertDialog(
+fun LevelUpDialog(vm: GameViewModel, hero: HeroInstance) {
+    EldoriaDialog(
         onDismissRequest = {},
-        title = { Text("⬆ Level ${hero.level}!") },
-        text = {
-            Column {
-                Text(
-                    "${hero.name} steigt auf. Wähle eine Fähigkeit:",
-                    color = Color(0xFFe8dcc0)
-                )
+        title = "Level ${'$'}{hero.level}",
+        icon = GI.XP,
+        dismissEnabled = false,
+        content = {
+            Text(
+                "${'$'}{hero.name} steigt auf – wähle eine Fähigkeit:",
+                color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Serif
+            )
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 hero.levelUpChoices.forEach { skillId ->
                     val skill = vm.content.skill(skillId)
-                    TextButton(onClick = { vm.chooseLevelUp(hero.id, skillId) }) {
-                        Column {
+                    Column {
+                        ChoiceChip(
+                            text = skill?.name ?: skillId,
+                            selected = false,
+                            onClick = { vm.chooseLevelUp(hero.id, skillId) },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = GI.STAR
+                        )
+                        if (!skill?.description.isNullOrBlank()) {
                             Text(
-                                skill?.name ?: skillId,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFe8b64c)
+                                skill?.description ?: "",
+                                color = TextDim, fontSize = 11.sp, lineHeight = 14.sp,
+                                modifier = Modifier.padding(start = 10.dp, top = 3.dp, end = 6.dp)
                             )
-                            Text(skill?.description ?: "", fontSize = 12.sp, color = Color(0xFFcbbfa5))
                         }
                     }
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = {}
+        buttons = {}
     )
 }
 
@@ -207,45 +172,34 @@ fun WinnerDialog(vm: GameViewModel) {
     val humanWon = s.players[winner].isHuman
     val outcome = vm.campaignOutcome
 
-    AlertDialog(
+    EldoriaDialog(
         onDismissRequest = {},
-        title = {
+        title = when {
+            humanWon && outcome?.finished == true -> "Kampagne vollendet"
+            humanWon -> "Sieg"
+            else -> "Niederlage"
+        },
+        icon = if (humanWon) GI.CROWN else GI.SKULL,
+        dismissEnabled = false,
+        content = {
             Text(
-                when {
-                    humanWon && outcome?.finished == true -> "🏆 Kampagne vollendet!"
-                    humanWon -> "🏆 Sieg!"
-                    else -> "💀 Niederlage"
-                }
+                if (humanWon) "${'$'}{s.players[winner].name} triumphiert!" else "${'$'}{s.players[winner].name} triumphiert. Eldoria fällt …",
+                color = TextMain, fontSize = 13.sp, lineHeight = 17.sp, fontFamily = FontFamily.Serif
             )
-        },
-        text = {
-            Column {
+            if (humanWon && outcome != null && outcome.outro.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    if (humanWon) "${s.players[winner].name} triumphiert!" else "${s.players[winner].name} triumphiert. Eldoria fällt …",
-                    color = Color(0xFFe8dcc0)
+                    outcome.outro,
+                    color = GoldLight, fontSize = 12.sp, lineHeight = 16.sp
                 )
-                if (humanWon && outcome != null && outcome.outro.isNotBlank()) {
-                    Text(
-                        outcome.outro,
-                        color = Color(0xFFc9a34a),
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
             }
         },
-        confirmButton = {
+        buttons = {
             if (humanWon && outcome != null && !outcome.finished) {
-                TextButton(onClick = { vm.nextCampaignMission() }) {
-                    Text("▶ Mission ${outcome.nextMission + 1} starten")
-                }
+                OrnateButton("Mission ${'$'}{outcome.nextMission + 1} starten", onClick = { vm.nextCampaignMission() }, modifier = Modifier.weight(1f), icon = GI.PLAY)
+                OrnateButton("Später", onClick = { vm.quitToTitle() }, accent = TextDim, modifier = Modifier.weight(0.6f))
             } else {
-                TextButton(onClick = { vm.quitToTitle() }) { Text("Zum Titelbild") }
-            }
-        },
-        dismissButton = {
-            if (humanWon && outcome != null && !outcome.finished) {
-                TextButton(onClick = { vm.quitToTitle() }) { Text("Später") }
+                OrnateButton("Zum Titelbild", onClick = { vm.quitToTitle() }, modifier = Modifier.fillMaxWidth(), icon = GI.BACK)
             }
         }
     )
@@ -258,29 +212,16 @@ fun WinnerDialog(vm: GameViewModel) {
 @Composable
 fun BattleResultDialog(vm: GameViewModel) {
     val msg = vm.battleResultMsg ?: return
-    AlertDialog(
+    EldoriaDialog(
         onDismissRequest = { vm.dismissBattleResult() },
-        title = { Text("⚔ Ergebnis") },
-        text = { Text(msg, color = Color(0xFFe8dcc0)) },
-        confirmButton = {
-            TextButton(onClick = { vm.dismissBattleResult() }) { Text("Weiter") }
+        title = "Ergebnis",
+        icon = GI.SWORDS,
+        dismissEnabled = false,
+        content = {
+            Text(msg, color = TextMain, fontSize = 13.sp, lineHeight = 17.sp)
+        },
+        buttons = {
+            OrnateButton("Weiter", onClick = { vm.dismissBattleResult() }, modifier = Modifier.fillMaxWidth())
         }
-    )
-}
-
-@Composable
-fun EldoriaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            background = Color(0xFF1b140e),
-            surface = Color(0xFF241c13),
-            primary = Color(0xFFe8b64c),
-            onPrimary = Color(0xFF241c13),
-            secondary = Color(0xFF8f6b2e),
-            onSecondary = Color(0xFFe8dcc0),
-            onBackground = Color(0xFFe8dcc0),
-            onSurface = Color(0xFFe8dcc0)
-        ),
-        content = content
     )
 }

@@ -436,7 +436,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = state ?: return
         val b = s.battle ?: return
         if (b.finished && battleResultMsg == null) {
-            val summary = if (b.winner == 0) "🏆 Sieg! " else "💀 Niederlage. "
+            val summary = if (b.winner == 0) "Sieg! " else "Niederlage. "
             if (b.winner == 0) Sfx.win() else Sfx.loss()
             battleResultMsg = summary + (b.log.lastOrNull() ?: "")
         }

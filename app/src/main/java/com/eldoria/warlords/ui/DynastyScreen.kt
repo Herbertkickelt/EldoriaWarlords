@@ -1,6 +1,7 @@
 package com.eldoria.warlords.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.DynastySystem
@@ -34,14 +36,14 @@ fun DynastyScreen(vm: GameViewModel, onBack: () -> Unit) {
     val d = vm.dynasty
     val alignment = DynastySystem.alignmentOf(d)
     val alignmentLabel = when (alignment) {
-        "TEARS" -> "✨ Tränen (Magie)"
-        "BLOOD" -> "⚔️ Blut (Krieg)"
-        else -> "⚖️ Unentschlossen"
+        "TEARS" -> "Tränen (Magie)"
+        "BLOOD" -> "Blut (Krieg)"
+        else -> "Unentschlossen"
     }
     val alignmentColor = when (alignment) {
-        "TEARS" -> Color(0xFF7ad9e8)
-        "BLOOD" -> Color(0xFFd94a4a)
-        else -> Color(0xFFa89877)
+        "TEARS" -> Tears
+        "BLOOD" -> Blood
+        else -> TextDim
     }
     val points = DynastySystem.talentPointsAvailable(d)
     val nextTitleXp = when {
@@ -53,103 +55,123 @@ fun DynastyScreen(vm: GameViewModel, onBack: () -> Unit) {
         else -> 500L
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF1b140e)).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().background(BgDeep)) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().metalBar().padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(onClick = onBack) { Text("‹ Zurück", fontSize = 13.sp, color = Color(0xFFcbbfa5)) }
-            Text("⚜️ Dynastie", color = Color(0xFFe8b64c), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            OrnateIconButton(GI.BACK, onClick = onBack)
+            Text(
+                "Dynastie", color = GoldLight, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif, letterSpacing = 0.5.sp
+            )
         }
 
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
 
             // ---------- Titel & XP ----------
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF3a2f1e), Color(0xFF241c13))))
-                        .border(1.dp, Color(0xFF6b5426), RoundedCornerShape(12.dp))
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 10.dp)
                         .padding(14.dp)
                 ) {
-                    Text(d.name, color = Color(0xFFe8dcc0), fontSize = 13.sp)
-                    Text(
-                        "👑 ${DynastySystem.titleFor(d)}",
-                        color = Color(0xFFe8b64c), fontSize = 20.sp, fontWeight = FontWeight.Bold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GameIcon(GI.CROWN, 22.dp, tint = Gold)
+                        Text(
+                            DynastySystem.titleFor(d),
+                            color = GoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Serif, letterSpacing = 0.5.sp
+                        )
+                    }
+                    Text(d.name, color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                     if (nextTitleXp > 0) {
-                        Spacer(Modifier.height(6.dp))
-                        LinearProgressIndicator(
-                            progress = { (d.xp.toFloat() / nextTitleXp).coerceIn(0f, 1f) },
-                            color = Color(0xFFe8b64c),
-                            trackColor = Color(0xFF3a2f22),
-                            modifier = Modifier.fillMaxWidth()
+                        Spacer(Modifier.height(8.dp))
+                        Bar(
+                            value = d.xp.toInt().coerceAtMost(nextTitleXp.toInt()),
+                            max = nextTitleXp.toInt(),
+                            color = Gold,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 8.dp
                         )
                         Text(
-                            "$d.xp / $nextTitleXp XP bis zum nächsten Titel",
-                            color = Color(0xFFa89877), fontSize = 11.sp,
+                            "${d.xp} / $nextTitleXp XP bis zum nächsten Titel",
+                            color = TextDim, fontSize = 11.sp,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     } else {
-                        Text("Höchster Titel erreicht!", color = Color(0xFF8fb58f), fontSize = 11.sp)
+                        Text("Höchster Titel erreicht!", color = Positive, fontSize = 11.sp)
                     }
                 }
             }
 
             // ---------- Statistik ----------
-            item { SectionLabel("📊 Chronik") }
+            item { SectionLabel("Chronik") }
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF241c13)).padding(12.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 8.dp, ornaments = false)
+                        .padding(12.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Stat("Siege", d.wins, Color(0xFF8fb58f))
-                        Stat("Niederlagen", d.losses, Color(0xFFc56a4a))
-                        Stat("Schlachten", d.battlesWon, Color(0xFFe8b64c))
+                        Stat("Siege", d.wins, Positive)
+                        Stat("Niederlagen", d.losses, Negative)
+                        Stat("Schlachten", d.battlesWon, Gold)
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Stat("Städte erobert", d.townsCaptured, Color(0xFFc9a34a))
-                        Stat("Helden-Level", d.heroesLeveled, Color(0xFF9ad9e8))
-                        Stat("Gesamt-XP", d.xp.toInt(), Color(0xFFe8dcc0))
+                        Stat("Städte erobert", d.townsCaptured, GoldLight)
+                        Stat("Helden-Level", d.heroesLeveled, Color(0xFF9AD9E8))
+                        Stat("Gesamt-XP", d.xp.toInt(), TextMain)
                     }
                 }
             }
 
             // ---------- Ausrichtung ----------
-            item { SectionLabel("⚖️ Ausrichtung") }
+            item { SectionLabel("Ausrichtung") }
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF241c13)).padding(12.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(BgPanelTop)
+                        .ornate(corner = 8.dp, ornaments = false)
+                        .padding(12.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("✨ Tränen: ${d.tearsPoints}", color = Color(0xFF7ad9e8), fontSize = 13.sp)
-                        Text("⚔️ Blut: ${d.bloodPoints}", color = Color(0xFFd94a4a), fontSize = 13.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            GameIcon(GI.TEARS, 15.dp, tint = Tears)
+                            Text("Tränen: ${d.tearsPoints}", color = Tears, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            GameIcon(GI.BLOOD, 15.dp, tint = Blood)
+                            Text("Blut: ${d.bloodPoints}", color = Blood, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                     Text(
                         "Aktuell: $alignmentLabel — Zauber im Kampf sammeln Tränen, "
                             + "Schlachtsiege und Stadteroberungen sammeln Blut.",
-                        color = Color(0xFFa89877), fontSize = 11.sp,
+                        color = TextDim, fontSize = 11.sp, lineHeight = 14.sp,
                         modifier = Modifier.padding(top = 6.dp)
                     )
                     if (points > 0) {
-                        Text(
-                            "🎓 $points Talentpunkt(e) verfügbar!",
-                            color = Color(0xFF8fb58f), fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 6.dp)
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+                            GameIcon(GI.TALENT, 14.dp, tint = Positive)
+                            Text(
+                                "$points Talentpunkt(e) verfügbar!",
+                                color = Positive, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
 
             // ---------- Talente ----------
-            item { SectionLabel("🎓 Talente (nur der aktiven Ausrichtung)") }
+            item { SectionLabel("Talente · nur der aktiven Ausrichtung") }
             items(DynastySystem.TALENTS, key = { it.id }) { t ->
                 val lvl = d.talents[t.id] ?: 0
                 val unlocked = t.alignment == alignment && alignment != "NONE"
@@ -157,55 +179,55 @@ fun DynastyScreen(vm: GameViewModel, onBack: () -> Unit) {
                 val active = lvl > 0
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (active) Color(0xFF2e2417) else Color(0xFF241c13))
-                        .border(
-                            1.dp,
-                            when {
-                                can -> Color(0xFF8fb58f)
-                                active -> Color(0xFF6b5426)
-                                else -> Color(0xFF3a2f22)
-                            },
-                            RoundedCornerShape(10.dp)
+                        .clip(EldoriaShapes.medium)
+                        .background(if (active) BgPanelLight else BgPanelTop)
+                        .ornate(
+                            corner = 8.dp, ornaments = false,
+                            accent = when {
+                                can -> Positive
+                                active -> Gold
+                                else -> Bronze
+                            }
                         )
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
+                    GameIcon(
+                        if (t.alignment == "TEARS") GI.TEARS else GI.BLOOD,
+                        18.dp, tint = if (t.alignment == "TEARS") Tears else Blood
+                    )
+                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                (when (t.alignment) {
-                                    "TEARS" -> "✨ "
-                                    else -> "⚔️ "
-                                }) + t.name,
-                                color = if (active) Color(0xFFe8b64c) else Color(0xFFcbbfa5),
-                                fontSize = 13.sp, fontWeight = FontWeight.Bold
+                                t.name,
+                                color = if (active) GoldLight else TextMain,
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                             )
                             Text(
                                 "  " + "●".repeat(lvl) + "○".repeat(3 - lvl),
-                                color = Color(0xFFe8b64c), fontSize = 11.sp
+                                color = Gold, fontSize = 11.sp
                             )
                         }
-                        Text(t.description, color = Color(0xFFa89877), fontSize = 11.sp)
+                        Text(t.description, color = TextDim, fontSize = 11.sp, lineHeight = 14.sp)
                         if (!unlocked) {
-                            Text(
-                                "🔒 Benötigt Ausrichtung: " +
-                                    if (t.alignment == "TEARS") "Tränen" else "Blut",
-                                color = Color(0xFF6b6355), fontSize = 10.sp
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                GameIcon(GI.LOCK, 11.dp, tint = TextMuted)
+                                Text(
+                                    "Benötigt Ausrichtung: " +
+                                        if (t.alignment == "TEARS") "Tränen" else "Blut",
+                                    color = TextMuted, fontSize = 10.sp
+                                )
+                            }
                         }
                     }
-                    Button(
-                        onClick = { vm.levelDynastyTalent(t.id) },
-                        enabled = can,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4a6b3a))
-                    ) { Text("+", fontSize = 16.sp) }
+                    OrnateIconButton(GI.PLUS, onClick = { vm.levelDynastyTalent(t.id) }, enabled = can, size = 30.dp, iconSize = 15.dp, tint = Positive)
                 }
             }
 
             item {
-                TextButton(onClick = { vm.resetDynasty() }) {
-                    Text("🗑 Dynastie zurücksetzen", fontSize = 11.sp, color = Color(0xFFc56a4a))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp).clickable { vm.resetDynasty() }) {
+                    GameIcon(GI.TRASH, 13.dp, tint = Negative)
+                    Text("Dynastie zurücksetzen", fontSize = 11.sp, color = Negative)
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }
@@ -217,6 +239,6 @@ fun DynastyScreen(vm: GameViewModel, onBack: () -> Unit) {
 private fun Stat(label: String, value: Int, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value.toString(), color = color, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = Color(0xFFa89877), fontSize = 10.sp)
+        Text(label, color = TextDim, fontSize = 10.sp)
     }
 }

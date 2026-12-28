@@ -1,12 +1,12 @@
 package com.eldoria.warlords.ui
 
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,10 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -46,23 +43,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.GameEngine
 import com.eldoria.warlords.core.Hex
 import com.eldoria.warlords.core.HexMath
-import com.eldoria.warlords.core.HeroSystem
 import kotlin.math.min
+import com.eldoria.warlords.core.HeroSystem
 
 private const val HEX_SIZE = 34f
-
-private data class TextSizes(val emoji: TextUnit, val objectIcon: TextUnit, val small: TextUnit, val hero: TextUnit)
-
-private data class Camera(var offsetX: Float = 0f, var offsetY: Float = 0f, var scale: Float = 1f)
 
 @Composable
 fun MapScreen(vm: GameViewModel) {
@@ -77,45 +70,36 @@ fun MapScreen(vm: GameViewModel) {
         val en = vm.settings.language == "en"
         listOf(
             if (en) "Tap a highlighted hex: your hero moves, collects gold and fights guards." else "Tippe ein markiertes Feld: Dein Held bewegt sich, sammelt Gold und kämpft Wächter an.",
-            if (en) "Tap a 🏰 town chip below: build one building per day and recruit creatures." else "Tippe unten auf einen 🏰 Stadt-Chip: 1 Gebäude pro Tag bauen und Kreaturen rekrutieren.",
+            if (en) "Tap a town chip below: build one building per day and recruit creatures." else "Tippe unten auf einen Stadt-Chip: 1 Gebäude pro Tag bauen und Kreaturen rekrutieren.",
             if (en) "'End day' lets all AI players take their turn. Week 2 brings creature growth!" else "'Tag beenden' lässt alle KI-Spieler ziehen. Woche 2 bringt Kreaturen-Wachstum!",
             if (en) "Capture mines for income, forts conquer nearby mines, and the Tear of Asha wins instantly. Good luck!" else "Minen bringen Einkommen, Festungen erobern Minen im Umkreis, die Träne der Ascha gewinnt sofort. Viel Erfolg!"
         )
     }
     var tutorialStep by remember { mutableStateOf(0) }
     if (!vm.settings.tutorialDone && tutorialStep < tutorialSteps.size && state.battle == null && state.winner == null) {
-        androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-        Column(
-            Modifier
-                .padding(24.dp)
-        ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xF0241c13))
-                    .border(2.dp, Color(0xFFe8b64c), RoundedCornerShape(16.dp))
-                    .padding(16.dp)
-            ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            OrnatePanel(Modifier.padding(24.dp)) {
                 Text(
-                    (if (vm.settings.language == "en") "Tutorial " else "Tutorial ") + (tutorialStep + 1) + "/" + tutorialSteps.size,
-                    color = Color(0xFFe8b64c), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                    "Tutorial ${tutorialStep + 1}/${tutorialSteps.size}",
+                    color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif, letterSpacing = 1.sp
                 )
                 Text(
                     tutorialSteps[tutorialStep],
-                    color = Color(0xFFe8dcc0), fontSize = 14.sp,
+                    color = TextMain, fontSize = 14.sp, lineHeight = 19.sp,
                     modifier = Modifier.padding(vertical = 10.dp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.TextButton(onClick = {
-                        vm.updateSettings { it.copy(tutorialDone = true) }
-                    }) {
-                        Text(if (vm.settings.language == "en") "Skip" else "Überspringen", fontSize = 12.sp, color = Color(0xFFa89877))
-                    }
-                    androidx.compose.material3.Button(
+                    OrnateButton(
+                        if (vm.settings.language == "en") "Skip" else "Überspringen",
+                        onClick = { vm.updateSettings { it.copy(tutorialDone = true) } },
+                        accent = TextDim
+                    )
+                    OrnateButton(
+                        if (tutorialStep + 1 >= tutorialSteps.size)
+                            (if (vm.settings.language == "en") "Let's go!" else "Los geht's!")
+                        else
+                            (if (vm.settings.language == "en") "Next" else "Weiter"),
                         onClick = {
                             if (tutorialStep + 1 >= tutorialSteps.size) {
                                 vm.updateSettings { it.copy(tutorialDone = true) }
@@ -123,17 +107,9 @@ fun MapScreen(vm: GameViewModel) {
                                 tutorialStep++
                             }
                         },
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            if (tutorialStep + 1 >= tutorialSteps.size)
-                                (if (vm.settings.language == "en") "Let's go!" else "Los geht's!")
-                            else
-                                (if (vm.settings.language == "en") "Next" else "Weiter"),
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold
-                        )
-                    }
+                        modifier = Modifier.weight(1f),
+                        icon = GI.ARROW_RIGHT
+                    )
                 }
             }
         }
@@ -143,7 +119,7 @@ fun MapScreen(vm: GameViewModel) {
     val humanCount = state.players.count { p -> p.isHuman && p.id !in state.eliminated }
     var handoffSeen by remember(state.seed) { mutableStateOf(state.activePlayer) }
     var showHandoff by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(state.activePlayer) {
+    LaunchedEffect(state.activePlayer) {
         if (humanCount > 1 && handoffSeen != state.activePlayer) {
             handoffSeen = state.activePlayer
             showHandoff = true
@@ -151,87 +127,75 @@ fun MapScreen(vm: GameViewModel) {
     }
     // pulsierender Auswahl-Ring
     val selPulse = if (vm.settings.animations) {
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "selPulse")
-            .animateFloat(
-                initialValue = 0.92f,
-                targetValue = 1.1f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = androidx.compose.animation.core.tween(700),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
-                ),
-                label = "sel"
-            )
+        rememberInfiniteTransition(label = "selPulse").animateFloat(
+            initialValue = 0.92f, targetValue = 1.1f,
+            animationSpec = infiniteRepeatable(animation = tween(700), repeatMode = RepeatMode.Reverse),
+            label = "sel"
+        )
     } else {
-        androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(1f) }
+        remember { mutableStateOf(1f) }
     }
+    // Wasser-Glitzern
+    val shimmer = if (vm.settings.animations && vm.settings.fancyTerrain) {
+        rememberInfiniteTransition(label = "shimmer").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(animation = tween(3800), repeatMode = RepeatMode.Reverse),
+            label = "sh"
+        )
+    } else remember { mutableStateOf(0.5f) }
     if (showHandoff) {
-        androidx.compose.material3.AlertDialog(
+        EldoriaDialog(
             onDismissRequest = { showHandoff = false },
-            title = { Text("🔄 Spielerwechsel") },
-            text = {
+            title = "Spielerwechsel",
+            icon = GI.HERO,
+            content = {
                 Text(
                     "${state.player(state.activePlayer).name} (${vm.content.faction(state.player(state.activePlayer).factionId)?.name}) ist jetzt am Zug.",
-                    color = Color(0xFFe8dcc0)
+                    color = TextMain, fontSize = 13.sp, lineHeight = 17.sp
                 )
             },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showHandoff = false }) {
-                    Text("Los!")
-                }
+            buttons = {
+                OrnateButton("Los!", onClick = { showHandoff = false }, modifier = Modifier.fillMaxWidth())
             }
         )
     }
 
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val textSizes = remember(density) {
-        with(density) {
-            TextSizes(
-                emoji = (HEX_SIZE * 0.9f).toSp(),
-                objectIcon = (HEX_SIZE * 1.0f).toSp(),
-                small = (HEX_SIZE * 0.5f).toSp(),
-                hero = (HEX_SIZE * 0.65f).toSp()
-            )
-        }
-    }
+    val badgeSp = remember(density) { with(density) { (HEX_SIZE * 0.5f).toSp() } }
     val playerColor = playerColor(state, state.activePlayer)
 
     val reachable = remember(state, vm.selectedHeroId) {
         vm.selectedHeroId?.let { GameEngine.reachableTiles(state, vm.content, it) } ?: emptyMap()
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF100d09))) {
+    Column(Modifier.fillMaxSize().background(BgDeep)) {
 
-        // ---------- Kopfzeile ----------
+        // ---------- Kopfzeile: Metallbar mit Wappen ----------
         ResourceBar(state)
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(Color(0xDD241c13))
-                .padding(horizontal = 10.dp, vertical = 3.dp),
+                .metalBar()
+                .padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .width(10.dp)
-                        .height(10.dp)
-                        .clip(CircleShape)
-                        .background(playerColor)
-                )
+                PlayerEmblem(playerColor, 16.dp)
                 Text(
                     "  ${state.player(state.activePlayer).name}",
-                    color = Color(0xFFe8dcc0), fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif
                 )
             }
             Text(
                 "Tag ${state.day} · Woche ${(state.day - 1) / 7 + 1}",
-                color = Color(0xFFcbbfa5), fontSize = 13.sp
+                color = TextDim, fontSize = 12.sp
             )
             Text(
                 if (state.player(state.activePlayer).isHuman) "Dein Zug" else "…",
-                color = Color(0xFFe8b64c), fontSize = 12.sp
+                color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold
             )
         }
 
@@ -292,7 +256,7 @@ fun MapScreen(vm: GameViewModel) {
                     translate(camera.offsetX, camera.offsetY)
                     scale(camera.scale, camera.scale, pivot = Offset.Zero)
                 }) {
-                    drawWorld(state, vm, textMeasurer, textSizes, reachable, selPulse.value)
+                    drawWorld(state, vm, textMeasurer, badgeSp, reachable, selPulse.value, shimmer.value * 2f)
                 }
             }
 
@@ -307,32 +271,29 @@ fun MapScreen(vm: GameViewModel) {
             }
         }
 
-        }
-
-    // ---------- Fußzeile: Städte, Helden, Aktionen ----------
-        Column(Modifier.fillMaxWidth().background(Color(0xE6241c13))) {
+        // ---------- Fußzeile: Städte, Helden, Aktionen ----------
+        Column(Modifier.fillMaxWidth().metalBar(top = false).background(BgDeep2)) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 // Städte
                 vm.ownTowns().forEach { town ->
                     Row(
                         Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF3a2f22))
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(BgPanelTop)
                             .clickable { vm.overlay = GameViewModel.Overlay.Town(town.id) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("🏰", fontSize = 16.sp)
-                        Text(
-                            " ${town.name}",
-                            color = Color(0xFFe8dcc0), fontSize = 12.sp
-                        )
+                        GameIcon(GI.TOWN, 15.dp, tint = Gold)
+                        Text(town.name, color = TextMain, fontSize = 12.sp, fontFamily = FontFamily.Serif)
                     }
                 }
                 // Helden
@@ -341,61 +302,58 @@ fun MapScreen(vm: GameViewModel) {
                     val stats = remember(hero, state.day) { HeroSystem.heroStats(hero, vm.content) }
                     Row(
                         Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) Color(0xFF6b5426) else Color(0xFF3a2f22))
-                            .border(
-                                1.dp,
-                                if (selected) Color(0xFFe8b64c) else Color.Transparent,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) BgPanelLight else BgPanelTop)
                             .clickable {
                                 vm.selectHero(hero.id)
                                 vm.overlay = GameViewModel.Overlay.Hero(hero.id)
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text("🐎", fontSize = 14.sp)
+                        PlayerEmblem(playerColor(state, hero.owner), 20.dp, icon = GI.HERO)
                         Column {
                             Text(
                                 hero.name,
-                                color = if (selected) Color(0xFFe8b64c) else Color(0xFFe8dcc0),
-                                fontSize = 11.sp
+                                color = if (selected) GoldLight else TextMain, fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
-                            Text(
-                                "⬆${hero.level}  ${hero.army.stacks.sumOf { it.count }}",
-                                color = Color(0xFFcbbfa5), fontSize = 10.sp
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                GameIcon(GI.MOVEMENT, 9.dp, tint = MoveGreen)
+                                Text("${hero.movementLeft}/${stats.movement}", color = TextDim, fontSize = 10.sp)
+                                GameIcon(GI.XP, 9.dp, tint = Gold)
+                                Text("${hero.level}", color = TextDim, fontSize = 10.sp)
+                            }
                         }
-                        Text(
-                            "  ${hero.movementLeft}/${stats.movement}",
-                            color = Color(0xFF8fb58f), fontSize = 10.sp
-                        )
                     }
                 }
             }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Button(
+                OrnateButton(
+                    if (showLog) "Log ▲" else "Log ▼",
                     onClick = { showLog = !showLog },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4a3b22))
-                ) { Text(if (showLog) "📜 Log ▲" else "📜 Log ▼", fontSize = 12.sp) }
-
+                    icon = GI.LOG,
+                    accent = TextDim
+                )
                 val heroSelected = vm.ownHeroes().firstOrNull { it.id == vm.selectedHeroId }
-                Button(
+                OrnateButton(
+                    "Held",
                     onClick = { heroSelected?.let { vm.overlay = GameViewModel.Overlay.Hero(it.id) } },
                     enabled = heroSelected != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4a3b22))
-                ) { Text("🛡️ Held", fontSize = 12.sp) }
-
-                Button(
+                    icon = GI.HERO
+                )
+                OrnateButton(
+                    "Tag beenden",
                     onClick = { vm.endDay() },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7a5c1f))
-                ) { Text("⏭ Tag beenden", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    modifier = Modifier.weight(1f),
+                    icon = GI.END_TURN
+                )
             }
         }
     }
@@ -407,6 +365,8 @@ fun MapScreen(vm: GameViewModel) {
         }
     }
 }
+
+private data class Camera(var offsetX: Float = 0f, var offsetY: Float = 0f, var scale: Float = 1f)
 
 private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val w = HEX_SIZE * 1.7320508f
@@ -424,49 +384,49 @@ private fun DrawScope.drawWorld(
     state: com.eldoria.warlords.core.GameState,
     vm: GameViewModel,
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
-    textSizes: TextSizes,
+    badgeSp: androidx.compose.ui.unit.TextUnit,
     reachable: Map<Int, Int>,
-    selPulse: Float = 1f
+    selPulse: Float = 1f,
+    shimmerPhase: Float = 0.5f
 ) {
     // Terrain + Nebel (3D-Prismen, Maler-Algorithmus von hinten nach vorn)
     val tileTops = HashMap<Int, Float>()   // idx -> Deckflächen-y (für Objekte)
+    val exploredSet = state.explored.getOrNull(state.activePlayer)
     for (y in 0 until state.mapH) {
         for (x in 0 until state.mapW) {
             val idx = state.idx(x, y)
             val (cx, py) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-            val explored = state.explored.getOrNull(state.activePlayer)?.contains(idx) == true
+            val explored = exploredSet?.contains(idx) == true
             if (!explored) {
                 fogPrism(cx, py * MAP_TILT, HEX_SIZE, 0f)
+                // weicher Nebelrand Richtung erforschtes Gebiet
+                HexMath.neighbors(x, y).forEach { (nx, ny) ->
+                    if (state.inBounds(nx, ny) && exploredSet?.contains(state.idx(nx, ny)) == true) {
+                        val (fx, fy) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
+                        fogEdge(fx, fy * MAP_TILT, HEX_SIZE, state.idx(nx, ny))
+                    }
+                }
                 continue
             }
             val terrainId = state.terrainAt(x, y)
             val elev = elevationFactor(terrainId) * HEX_SIZE * 0.14f
             val cyTop = py * MAP_TILT - elev
             tileTops[idx] = cyTop
-            val top: Color; val side: Color
-            when (terrainId) {
-                "forest" -> { top = Color(0xFF3a6b2e); side = Color(0xFF3a6b2e) }
-                "hills" -> { top = Color(0xFF7a8a5a); side = Color(0xFF7a8a5a) }
-                "mountain" -> { top = Color(0xFF8a8a8a); side = Color(0xFF8a8a8a) }
-                "water" -> { top = Color(0xFF3a7ab8); side = Color(0xFF274f7e) }
-                "swamp" -> { top = Color(0xFF4a5a48); side = Color(0xFF4a5a48) }
-                "sand" -> { top = Color(0xFFd2bd8a); side = Color(0xFFd2bd8a) }
-                "snow" -> { top = Color(0xFFe8eef2); side = Color(0xFFc2ccd4) }
-                else -> { top = Color(0xFF5a8a48); side = Color(0xFF5a8a48) }
+            hexPrism(cx, cyTop, HEX_SIZE, elev, TerrainColors.top(terrainId), TerrainColors.side(terrainId))
+            if (vm.settings.fancyTerrain) {
+                terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
+                if (terrainId == "water") waterShimmer(cx, cyTop, HEX_SIZE, shimmerPhase, idx)
             }
-            hexPrism(cx, cyTop, HEX_SIZE, elev, top, side)
-            if (vm.settings.fancyTerrain) terrainDetails(cx, cyTop, HEX_SIZE, terrainId, idx)
         }
     }
 
     fun topOf(x: Int, y: Int): Float =
         tileTops[state.idx(x, y)] ?: (HexMath.hexCenterPixel(x, y, HEX_SIZE).second * MAP_TILT)
 
-
     // Küsten: Schaum an Wasser->Land, Sand-Saum an Land->Wasser
     for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
         val idx = state.idx(x, y)
-        if (state.explored.getOrNull(state.activePlayer)?.contains(idx) != true) continue
+        if (exploredSet?.contains(idx) != true) continue
         val t = state.terrainAt(x, y)
         val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
         val cyTop = topOf(x, y)
@@ -486,19 +446,16 @@ private fun DrawScope.drawWorld(
             val px = -dy / len
             val py = dx / len
             val half = HEX_SIZE * 0.46f
-            if (t == "water") {
-                drawLine(Color(0x99e8f4f8), Offset(mx + px * half, my + py * half), Offset(mx - px * half, my - py * half), strokeWidth = 3f)
-            } else {
-                drawLine(Color(0xFFcdb88a), Offset(mx + px * half * 0.75f, my + py * half * 0.75f), Offset(mx - px * half * 0.75f, my - py * half * 0.75f), strokeWidth = 4f)
-            }
+            if (t == "water") coastFoam(mx + px * half, my + py * half, mx - px * half, my - py * half, 3f)
+            else coastSand(mx + px * half * 0.75f, my + py * half * 0.75f, mx - px * half * 0.75f, my - py * half * 0.75f, 4f)
         }
     }
 
-    // Wege als durchgehende Pfade (nur erforscht)
+    // Wege als Kopfsteinpflaster (nur erforscht)
     for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
         val idx = state.idx(x, y)
         if (!state.roadAt(x, y)) continue
-        if (state.explored.getOrNull(state.activePlayer)?.contains(idx) != true) continue
+        if (exploredSet?.contains(idx) != true) continue
         val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
         val cyTop = topOf(x, y)
         HexMath.neighbors(x, y).forEach { (nx, ny) ->
@@ -507,20 +464,19 @@ private fun DrawScope.drawWorld(
             if (!state.roadAt(nx, ny) || nIdx < idx) return@forEach
             val (ncx, _) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
             val ncy = topOf(nx, ny)
-            drawLine(Color(0xFF7a5c34), Offset(cx, cyTop), Offset(ncx, ncy), strokeWidth = HEX_SIZE * 0.26f)
-            drawLine(Color(0xFFc9a86e), Offset(cx, cyTop), Offset(ncx, ncy), strokeWidth = HEX_SIZE * 0.13f)
+            road(cx, cyTop, ncx, ncy, HEX_SIZE * 0.26f)
         }
     }
 
-
-    // Erreichbarkeit des ausgewählten Helden (auf den Deckflächen)
+    // Erreichbarkeit des ausgewählten Helden (goldene Felder)
     val showReach = vm.settings.showReachable
     reachable.forEach { (idx, _) ->
         if (!showReach) return@forEach
         val x = idx % state.mapW
         val y = idx / state.mapW
         val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-        drawPath(hexPath(cx, topOf(x, y), HEX_SIZE), Color(0x44ffffff))
+        drawPath(hexPath(cx, topOf(x, y), HEX_SIZE - 1f), Gold.copy(alpha = 0.16f))
+        drawPath(hexPath(cx, topOf(x, y), HEX_SIZE - 2.5f), Gold.copy(alpha = 0.55f), style = Stroke(1.4f))
     }
 
     // Objekte (jedes mit eigener Grafik)
@@ -530,33 +486,30 @@ private fun DrawScope.drawWorld(
         val cy = topOf(obj.x, obj.y)
         val res = obj.resource?.let { runCatching { com.eldoria.warlords.core.Resource.valueOf(it) }.getOrNull() }
         when (obj.type) {
-            "MINE" -> mine(cx, cy, HEX_SIZE, res, obj.owner?.let { playerColor(state, it) })
-            "PILE" -> pile(cx, cy, HEX_SIZE, res ?: com.eldoria.warlords.core.Resource.GOLD)
+            "MINE" -> mine(cx, cy, HEX_SIZE, obj.owner?.let { playerColor(state, it) })
+            "PILE" -> resourcePile(cx, cy, HEX_SIZE, res ?: com.eldoria.warlords.core.Resource.GOLD)
             "CHEST" -> chest(cx, cy, HEX_SIZE)
-            "ARTIFACT" -> {
-                val art = obj.artifactId?.let { vm.content.artifact(it) }
-                artifactIcon(cx, cy, HEX_SIZE, art?.slot, art?.rarity)
-            }
+            "ARTIFACT" -> artifact(cx, cy, HEX_SIZE, obj.x * 31 + obj.y, shimmerPhase * 2f)
             "GUARD" -> {
                 val creatureId = obj.guards.firstOrNull()?.creatureId
-                guard(cx, cy, HEX_SIZE, creatureId, vm.content)
+                guardFigure(cx, cy, HEX_SIZE, creatureId, vm.content)
                 val count = obj.guards.sumOf { it.count }
                 drawText(
                     textMeasurer, "$count",
                     topLeft = Offset(cx + HEX_SIZE * 0.15f, cy - HEX_SIZE * 0.75f),
-                    style = TextStyle(fontSize = textSizes.small, color = Color(0xFFe8b64c), fontWeight = FontWeight.Bold)
+                    style = TextStyle(fontSize = badgeSp, color = GoldLight, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 )
             }
-            "BANK" -> bank(cx, cy, HEX_SIZE)
-            "SHRINE" -> shrine(cx, cy, HEX_SIZE)
-            "WHEEL" -> windmill(cx, cy, HEX_SIZE)
+            "BANK" -> bankBuilding(cx, cy, HEX_SIZE)
+            "SHRINE" -> shrine(cx, cy, HEX_SIZE, Tears)
+            "WHEEL" -> windmill(cx, cy, HEX_SIZE, shimmerPhase)
             "FORT" -> {
                 // AoC-Halo: Radius andeuten
-                drawCircle(Color(0x22ffffff), HEX_SIZE * 2.6f, Offset(cx, cy))
-                drawCircle(Color(0x33e8b64c), HEX_SIZE * 2.6f, Offset(cx, cy), style = Stroke(width = 2f))
-                fortress(cx, cy, HEX_SIZE, obj.owner?.let { playerColor(state, it) })
+                drawCircle(Gold.copy(alpha = 0.07f), HEX_SIZE * 2.6f, Offset(cx, cy))
+                drawCircle(Gold.copy(alpha = 0.28f), HEX_SIZE * 2.6f, Offset(cx, cy), style = Stroke(width = 1.5f))
+                village(cx, cy, HEX_SIZE, obj.owner?.let { playerColor(state, it) })
             }
-            "TEAR" -> tearOfAsha(cx, cy, HEX_SIZE)
+            "TEAR" -> tear(cx, cy, HEX_SIZE, true)
         }
     }
 
@@ -564,30 +517,16 @@ private fun DrawScope.drawWorld(
     state.towns.sortedBy { it.y }.forEach { town ->
         if (!GameEngine.isExplored(state, state.activePlayer, town.x, town.y)) return@forEach
         val (cx, _) = HexMath.hexCenterPixel(town.x, town.y, HEX_SIZE)
+        slopeShadow(cx, topOf(town.x, town.y), HEX_SIZE, 0f)
         town(cx, topOf(town.x, town.y), HEX_SIZE, town.factionId, playerColor(state, town.owner))
     }
 
-    // Helden – Reiter mit Banner
+    // Helden – Reiter mit Banner in Spielerfarbe
     state.heroes.filter { it.alive && it.inTownId == null }.forEach { hero ->
         if (!GameEngine.isExplored(state, state.activePlayer, hero.x, hero.y)) return@forEach
         val (cx, _) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
         val cy = topOf(hero.x, hero.y)
         val selected = vm.selectedHeroId == hero.id
-        heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected)
-        if (selected) {
-            drawCircle(
-                Color(0x66e8b64c), HEX_SIZE * 0.62f * selPulse,
-                center = Offset(cx, cy + HEX_SIZE * 0.1f)
-            )
-        }
-        drawText(
-            textMeasurer, hero.name.take(1),
-            topLeft = Offset(cx - HEX_SIZE * 0.1f, cy - HEX_SIZE * 0.05f),
-            style = TextStyle(
-                fontSize = textSizes.hero,
-                color = Color(0xFF1b140e),
-                fontWeight = FontWeight.Bold
-            )
-        )
+        heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected, selPulse)
     }
 }
