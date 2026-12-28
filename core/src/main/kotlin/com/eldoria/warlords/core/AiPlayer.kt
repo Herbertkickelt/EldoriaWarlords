@@ -43,6 +43,8 @@ object AiPlayer {
         val priority = buildList {
             add("gen_market")
             content.dwellingsFor(faction).sortedBy { it.id }.forEach { add(it.id) }
+            content.buildingsFor(faction).filter { it.effects.containsKey("upgrade") }
+                .forEach { add(it.id) }
             add("gen_tavern")
             add("gen_fort")
             add("gen_mage_guild")

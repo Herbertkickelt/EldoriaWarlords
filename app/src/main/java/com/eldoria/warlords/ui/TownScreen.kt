@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +16,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +42,7 @@ fun TownScreen(vm: GameViewModel, townId: String) {
     val town = state.town(townId) ?: return
     val player = state.player(town.owner)
     val stationed = vm.stationedHeroIn(town.id)
+    var caravanTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF1b140e))) {
 
@@ -136,9 +144,12 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                                 "  ${if (c.shots > 0) "🏹${c.shots} " else ""}",
                             color = Color(0xFFa89877), fontSize = 11.sp
                         )
+                        val upgraded = GameEngine.recruitUpgradeFor(state, vm.content, town.id, c.id)
                         Text(
-                            "vorhanden: $available · kostet $cost1",
-                            color = Color(0xFFcbbfa5), fontSize = 11.sp
+                            "vorhanden: $available · kostet $cost1" +
+                                (upgraded?.let { " · ⬆ als ${it.name}" } ?: ""),
+                            color = if (upgraded != null) Color(0xFF8fd964) else Color(0xFFcbbfa5),
+                            fontSize = 11.sp
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -227,6 +238,19 @@ fun TownScreen(vm: GameViewModel, townId: String) {
 
             // ---------- Garnison / Armee des Helden ----------
             item { SectionTitle("🏇 Armee & Garnison") }
+            // Karawanen-Status
+            val activeCaravans = state.caravans.filter { it.fromTownId == town.id || it.toTownId == town.id }
+            if (activeCaravans.isNotEmpty()) {
+                items(activeCaravans, key = { "cv_" + it.id }) { cv ->
+                    Text(
+                        "🚚 Karawane " + (state.towns.firstOrNull { it.id == cv.fromTownId }?.name ?: "?") +
+                            " → " + (state.towns.firstOrNull { it.id == cv.toTownId }?.name ?: "?") + ": " +
+                            "${cv.daysLeft} Tag(e) · ${cv.stacks.sumOf { it.count }} Einheiten",
+                        color = Color(0xFFc9a34a), fontSize = 11.sp,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                }
+            }
             item {
                 Text(
                     if (stationed != null) "Held vor Ort: ${stationed.name} – tippe Stacks zum Verschieben"
@@ -244,12 +268,40 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                 }
             }
             itemsIndexed(town.garrison.stacks) { index, stack ->
-                ArmyRow(
-                    vm = vm, creatureId = stack.creatureId, count = stack.count,
-                    label = if (stationed != null) "→ Held" else "",
-                    enabled = stationed != null,
-                    onClick = { vm.transferStack(null, town.id, index, stationed?.id, null) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        ArmyRow(
+                            vm = vm, creatureId = stack.creatureId, count = stack.count,
+                            label = if (stationed != null) "→ Held" else "",
+                            enabled = stationed != null,
+                            onClick = { vm.transferStack(null, town.id, index, stationed?.id, null) }
+                        )
+                    }
+                    RecruitButton("🚚", stationed == null) { caravanTarget = index to town.id }
+                }
+            }
+            item {
+                caravanTarget?.let { (idx, fromId) ->
+                    val otherTowns = vm.ownTowns().filter { it.id != fromId }
+                    AlertDialog(
+                    onDismissRequest = { caravanTarget = null },
+                    title = { Text("🚚 Karawane senden") },
+                    text = {
+                        Column {
+                            if (otherTowns.isEmpty()) Text("Keine anderen eigenen Städte.", color = Color(0xFFcbbfa5))
+                            otherTowns.forEach { t ->
+                                TextButton(onClick = {
+                                    vm.sendCaravan(fromId, t.id, idx)
+                                    caravanTarget = null
+                                }) { Text(t.name, color = Color(0xFFe8b64c)) }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { caravanTarget = null }) { Text("Abbrechen") }
+                    }
                 )
+                }
             }
             item { Spacer(Modifier.height(20.dp)) }
         }

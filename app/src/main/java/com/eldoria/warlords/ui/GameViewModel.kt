@@ -297,6 +297,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    fun sendCaravan(fromTownId: String, toTownId: String, stackIndex: Int) {
+        val s = state ?: return
+        state = GameEngine.sendCaravan(s, content, fromTownId, toTownId, stackIndex)
+        persist()
+    }
+
     fun chooseLevelUp(heroId: String, skillId: String) {
         val s = state ?: return
         state = GameEngine.chooseLevelUp(s, content, heroId, skillId)

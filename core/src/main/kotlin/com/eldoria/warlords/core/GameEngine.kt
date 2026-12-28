@@ -663,6 +663,9 @@ object GameEngine {
         // Städte: Bau-Flag zurücksetzen
         s = s.copy(towns = s.towns.map { it.copy(builtToday = false) })
 
+        // Karawanen weiterbewegen
+        s = advanceCaravans(s)
+
         // Wochenwachstum
         if (s.day > 1 && (s.day - 1) % 7 == 0) {
             s = weeklyGrowth(s, content)
@@ -750,6 +753,24 @@ object GameEngine {
         return s
     }
 
+    /**
+     * Alternate Upgrade (TotE): Wenn die Stadt ein Upgrade-Gebäude (Effekt
+     * "upgrade", creatureId = verbesserte Kreatur) für diese Linie besitzt,
+     * kommt die Einheit modernisiert heraus.
+     */
+    fun recruitUpgradeFor(state: GameState, content: GameContent, townId: String, creatureId: String): CreatureDef? {
+        val town = state.town(townId) ?: return null
+        town.buildings.forEach { bId ->
+            val b = content.building(bId) ?: return@forEach
+            if (!b.effects.containsKey("upgrade")) return@forEach
+            val upId = b.creatureId ?: return@forEach
+            val up = content.creature(upId) ?: return@forEach
+            val base = content.creatures.values.firstOrNull { it.upgradesTo == up.id } ?: return@forEach
+            if (base.id == creatureId) return up
+        }
+        return null
+    }
+
     fun hireCreatures(state: GameState, content: GameContent, townId: String, creatureId: String, count: Int): GameState {
         var s = state
         val town = s.town(townId) ?: return s
@@ -758,12 +779,13 @@ object GameEngine {
             content.building(bId)?.creatureId == creatureId
         } ?: return s
         val creature = content.creature(creatureId) ?: return s
+        val upgraded = recruitUpgradeFor(s, content, townId, creatureId) ?: creature
         val available = town.available[creatureId] ?: 0
         val n = count.coerceAtMost(available)
         if (n <= 0) return s
 
         var totalCost = emptyMap<Resource, Int>()
-        repeat(n) { totalCost = totalCost.gain(creature.cost) }
+        repeat(n) { totalCost = totalCost.gain(upgraded.cost) }
         if (!s.player(town.owner).resources.affords(totalCost)) return s
 
         s = s.copy(players = s.players.map {
@@ -773,14 +795,62 @@ object GameEngine {
             if (it.id == townId) it.copy(available = it.available + (creatureId to (available - n))) else it
         })
 
-        val stack = Stack(creatureId, n)
+        val stack = Stack(upgraded.id, n)
         val stationed = s.heroes.firstOrNull { it.alive && it.inTownId == townId && it.owner == town.owner }
         s = if (stationed != null) {
             s.copy(heroes = s.heroes.map { if (it.id == stationed.id) it.copy(army = it.army.add(stack)) else it })
         } else {
             s.copy(towns = s.towns.map { if (it.id == townId) it.copy(garrison = it.garrison.add(stack)) else it })
         }
-        s = appendLog(s, "⚔ ${creature.name} ×$n rekrutiert (${town.name}).")
+        val upgradeNote = if (upgraded.id != creatureId) " (⬆ modernisiert)" else ""
+        s = appendLog(s, "⚔ ${upgraded.name} ×$n rekrutiert$upgradeNote (${town.name}).")
+        return s
+    }
+
+    /** Karawane mit einem Garnisons-Stack zu einer anderen eigenen Stadt senden. */
+    fun sendCaravan(state: GameState, content: GameContent, fromTownId: String, toTownId: String, stackIndex: Int): GameState {
+        var s = state
+        val from = s.town(fromTownId) ?: return s
+        val to = s.town(toTownId) ?: return s
+        if (from.owner != s.activePlayer || to.owner != s.activePlayer || from.id == to.id) return s
+        val stack = from.garrison.stacks.getOrNull(stackIndex) ?: return s
+        if (stack.count <= 0) return s
+        val dist = HexMath.distance(from.x, from.y, to.x, to.y)
+        val days = max(1, (dist + 3) / 4)
+        s = s.copy(
+            towns = s.towns.map {
+                if (it.id == fromTownId) it.copy(garrison = it.garrison.replaceAt(stackIndex, Stack(stack.creatureId, 0))) else it
+            },
+            caravans = s.caravans + Caravan(
+                id = "cv${s.caravanCounter}", owner = s.activePlayer,
+                fromTownId = fromTownId, toTownId = toTownId,
+                stacks = listOf(stack), daysLeft = days
+            ),
+            caravanCounter = s.caravanCounter + 1
+        )
+        s = appendLog(s, "🚚 Karawane von ${from.name} nach ${to.name} gestartet ($days Tage).")
+        return s
+    }
+
+    /** Karawanen einen Tag weiterbewegen; angegekommene Truppen in die Garnison füllen. */
+    private fun advanceCaravans(state: GameState): GameState {
+        if (state.caravans.isEmpty()) return state
+        var s = state
+        val arrived = mutableListOf<Caravan>()
+        val traveling = mutableListOf<Caravan>()
+        s.caravans.forEach { c ->
+            if (c.daysLeft <= 1) arrived.add(c) else traveling.add(c.copy(daysLeft = c.daysLeft - 1))
+        }
+        s = s.copy(caravans = traveling)
+        arrived.forEach { c ->
+            val targetName = s.town(c.toTownId)?.name ?: c.toTownId
+            s = s.copy(
+                towns = s.towns.map {
+                    if (it.id == c.toTownId) it.copy(garrison = it.garrison.addAll(Army(c.stacks))) else it
+                }
+            )
+            s = appendLog(s, "🚚 Karawane angekommen in $targetName (${c.stacks.sumOf { it.count }} Einheiten).")
+        }
         return s
     }
 

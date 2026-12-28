@@ -394,6 +394,20 @@ data class BattleState(
 )
 
 // ============================================================
+//  Karawanen (Truppentransport zwischen eigenen Städten)
+// ============================================================
+
+@Serializable
+data class Caravan(
+    val id: String,
+    val owner: Int,
+    val fromTownId: String,
+    val toTownId: String,
+    val stacks: List<Stack> = emptyList(),
+    val daysLeft: Int = 1
+)
+
+// ============================================================
 //  Globaler Zustand
 // ============================================================
 
@@ -420,6 +434,8 @@ data class GameState(
     val eliminated: List<Int> = emptyList(),
     val heroCounter: Int = 0,
     val objCounter: Int = 0,
+    val caravans: List<Caravan> = emptyList(),
+    val caravanCounter: Int = 0,
     // Kampagne (optional): laufende Kampagne + Missionsindex
     val campaignId: String? = null,
     val campaignMission: Int = -1

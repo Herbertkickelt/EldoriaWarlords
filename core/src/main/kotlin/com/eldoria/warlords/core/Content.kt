@@ -1,5 +1,6 @@
 package com.eldoria.warlords.core
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
@@ -7,6 +8,14 @@ import kotlinx.serialization.json.Json
  * Gebäude, Szenarien, Kampagnen) kommt als JSON – austauschbar ohne Recompile.
  * Erzeugt z.B. eine zweite KI anhand von CONTENT_PROMPT.md.
  */
+@Serializable
+data class ArtifactSetDef(
+    val id: String,
+    val name: String = "",
+    val pieces: List<String> = emptyList(),
+    val bonuses: Map<String, Map<String, Int>> = emptyMap()  // "2"/"3" (Teile) -> Effekt -> Wert
+)
+
 @kotlinx.serialization.Serializable
 data class ContentPack(
     val packId: String,
@@ -19,6 +28,7 @@ data class ContentPack(
     val skills: List<SkillDef> = emptyList(),
     val spells: List<SpellDef> = emptyList(),
     val artifacts: List<ArtifactDef> = emptyList(),
+    val artifactSets: List<ArtifactSetDef> = emptyList(),
     val buildings: List<BuildingDef> = emptyList(),
     val terrains: List<TerrainDef> = emptyList(),
     val scenarios: List<ScenarioDef> = emptyList(),
@@ -35,6 +45,7 @@ class GameContent(val pack: ContentPack) {
     val skills: Map<String, SkillDef> = pack.skills.associateBy { it.id }
     val spells: Map<String, SpellDef> = pack.spells.associateBy { it.id }
     val artifacts: Map<String, ArtifactDef> = pack.artifacts.associateBy { it.id }
+    val artifactSets: Map<String, ArtifactSetDef> = pack.artifactSets.associateBy { it.id }
     val buildings: Map<String, BuildingDef> = pack.buildings.associateBy { it.id }
     val terrains: Map<String, TerrainDef> = pack.terrains.associateBy { it.id }
     val scenarios: Map<String, ScenarioDef> = pack.scenarios.associateBy { it.id }
@@ -96,6 +107,7 @@ object ContentPacks {
         skills = base.skills.mergeBy(overlay.skills) { it.id },
         spells = base.spells.mergeBy(overlay.spells) { it.id },
         artifacts = base.artifacts.mergeBy(overlay.artifacts) { it.id },
+        artifactSets = base.artifactSets.mergeBy(overlay.artifactSets) { it.id },
         buildings = base.buildings.mergeBy(overlay.buildings) { it.id },
         terrains = base.terrains.mergeBy(overlay.terrains) { it.id },
         scenarios = base.scenarios.mergeBy(overlay.scenarios) { it.id },

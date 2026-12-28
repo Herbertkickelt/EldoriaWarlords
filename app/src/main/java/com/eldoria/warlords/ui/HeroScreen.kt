@@ -168,6 +168,42 @@ fun HeroScreen(vm: GameViewModel, heroId: String) {
                 }
             }
 
+            // ---------- Artefakt-Sets ----------
+            val activeSets = vm.content.artifactSets.values.filter { set ->
+                hero.artifacts.any { set.pieces.contains(it) }
+            }
+            if (activeSets.isNotEmpty()) {
+                item { SectionHeader("⚜️ Artefakt-Sets") }
+                items(activeSets, key = { "set_" + it.id }) { set ->
+                    val owned = hero.artifacts.filter { set.pieces.contains(it) }.distinct().size
+                    val activeBonuses = set.bonuses.entries
+                        .filter { (threshold, _) -> owned >= (threshold.toIntOrNull() ?: 99) }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF241c13))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${set.name} ($owned/${set.pieces.size})",
+                                color = Color(0xFFe8b64c), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                            )
+                            activeBonuses.forEach { (threshold, effects) ->
+                                Text(
+                                    "✓ ab $threshold Teilen: " + effects.entries.joinToString(" ") { (code, v) ->
+                                        (if (v > 0) "+" else "") + v + " " + code
+                                    },
+                                    color = Color(0xFF8fd964), fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---------- Zauber ----------
             item { SectionHeader("✨ Zauber") }
             if (hero.spells.isEmpty()) {

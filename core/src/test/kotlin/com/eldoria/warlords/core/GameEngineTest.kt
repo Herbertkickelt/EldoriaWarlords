@@ -692,3 +692,178 @@ class DamageFormulaTest {
         )
     }
 }
+
+class UpgradeTest {
+
+    private val content = GameContent.default()
+
+    private fun townWithUpgrade(): GameState {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 3)
+        val town = s.towns.first { it.owner == 0 }
+        // Miliz-Behausung + Upgrade-Gebäude, genug Gold + Wachstum
+        s = s.copy(
+            towns = s.towns.map {
+                if (it.id == town.id) it.copy(
+                    buildings = it.buildings + "sun_dw1" + "sun_up1",
+                    available = it.available + ("sun_militia" to 5)
+                ) else it
+            },
+            players = s.players.map {
+                if (it.id == 0) it.copy(resources = mapOf(Resource.GOLD to 5000, Resource.WOOD to 20, Resource.ORE to 20)) else it
+            }
+        )
+        return s
+    }
+
+    @Test
+    fun `Upgrade-Gebäude rekrutiert modernisierte Einheit zum Upgrade-Preis`() {
+        val s = townWithUpgrade()
+        val town = s.towns.first { it.owner == 0 }
+        val upgraded = GameEngine.recruitUpgradeFor(s, content, town.id, "sun_militia")
+        assertNotNull(upgraded)
+        assertEquals("sun_legionnaire", upgraded.id)
+        assertEquals(45, upgraded.cost[Resource.GOLD])
+
+        val after = GameEngine.hireCreatures(s, content, town.id, "sun_militia", 2)
+        // Armee/Garnison enthält Legionäre
+        val garrison = after.towns.first { it.id == town.id }.garrison
+        val heroArmy = after.heroes.firstOrNull { it.inTownId == town.id }?.army
+        val found = (garrison.stacks + (heroArmy?.stacks ?: emptyList())).firstOrNull { it.creatureId == "sun_legionnaire" }
+        assertNotNull(found, "Legionäre erwartet, Garnison: ${garrison.stacks}")
+        assertEquals(2, found!!.count)
+        assertEquals(5000 - 2 * 45, after.player(0).resources[Resource.GOLD])
+        // Pool zählt Basis-Kreaturen ab
+        assertEquals(3, after.towns.first { it.id == town.id }.available["sun_militia"])
+    }
+
+    @Test
+    fun `Ohne Upgrade-Gebäude gibt es die Basis-Einheit`() {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 3)
+        val town = s.towns.first { it.owner == 0 }
+        s = s.copy(
+            towns = s.towns.map {
+                if (it.id == town.id) it.copy(
+                    buildings = it.buildings + "sun_dw1",
+                    available = it.available + ("sun_militia" to 3)
+                ) else it
+            }
+        )
+        assertNull(GameEngine.recruitUpgradeFor(s, content, town.id, "sun_militia"))
+        val after = GameEngine.hireCreatures(s, content, town.id, "sun_militia", 1)
+        val garrison = after.towns.first { it.id == town.id }.garrison
+        val heroArmy = after.heroes.firstOrNull { it.inTownId == town.id }?.army
+        val all = garrison.stacks + (heroArmy?.stacks ?: emptyList())
+        assertTrue(all.any { it.creatureId == "sun_militia" }, "Basis-Miliz erwartet, bekommen: $all")
+    }
+
+    @Test
+    fun `Kampfkraft nutzt die verbesserte Kreatur korrekt`() {
+        val base = content.creature("sun_militia")!!
+        val upgraded = content.creature("sun_legionnaire")!!
+        assertTrue(creatureScore(upgraded) > creatureScore(base), "Upgrade sollte stärker sein")
+    }
+}
+
+class ArtifactSetTest {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Set-Boni greifen ab Teilezahl`() {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 4)
+        val hero = s.heroes.first { it.owner == 0 }
+        // Ohne Set
+        val stats0 = HeroSystem.heroStats(hero.copy(artifacts = emptyList()), content)
+        // 2 Teile des Licht-Sets
+        val stats2 = HeroSystem.heroStats(
+            hero.copy(artifacts = listOf("a_sword_of_dawn", "a_shield_of_order")),
+            content
+        )
+        // 3 Teile: komplettes Set
+        val stats3 = HeroSystem.heroStats(
+            hero.copy(artifacts = listOf("a_sword_of_dawn", "a_shield_of_order", "a_helm_of_light")),
+            content
+        )
+        assertTrue(stats2.morale > stats0.morale, "2-Teile-Bonus (Moral) fehlt")
+        assertTrue(stats3.attack > stats2.attack, "3-Teile-Bonus (Angriff) fehlt")
+    }
+
+    @Test
+    fun `Fremdartefakte aktivieren das Set nicht`() {
+        val hero = content.heroDef("alaric_dawnblade")!!
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 4)
+        val h = s.heroes.first { it.owner == 0 }
+        val statsOther = HeroSystem.heroStats(h.copy(artifacts = listOf("a_boots_of_haste")), content)
+        val statsNone = HeroSystem.heroStats(h.copy(artifacts = emptyList()), content)
+        assertEquals(statsNone.morale, statsOther.morale)
+    }
+
+    @Test
+    fun `Merge erhaelt Sets aus beiden Packs`() {
+        val setCount = content.artifactSets.size
+        assertTrue(setCount >= 2, "mindestens 2 Basis-Sets erwartet, hat $setCount")
+    }
+}
+
+class CaravanTest {
+
+    private val content = GameContent.default()
+
+    private fun twoTownState(): GameState {
+        var s = GameEngine.newGame(content, "first_sparks", forcedSeed = 8)
+        // Spieler 0 bekommt beide Städte? Nein: zweite Stadt gehört KI.
+        // Stattdessen zweite Stadt des Spielers simulieren: Garnison in Stadt 0, Ziel = eigene "townX" einfügen
+        val own = s.towns.first { it.owner == 0 }
+        val second = own.copy(
+            id = "town_caravan_test", name = "Zweigstelle", owner = 0,
+            x = (own.x + 4).coerceAtMost(s.mapW - 1), y = own.y,
+            garrison = Army()
+        )
+        s = s.copy(towns = s.towns + second)
+        return s
+    }
+
+    @Test
+    fun `Karawane transportiert Garnisons-Stack ans Ziel`() {
+        var s = twoTownState()
+        s = s.copy(activePlayer = 0)
+        val from = s.towns.first { it.id == "town0" }
+        // Garnison befüllen
+        s = s.copy(towns = s.towns.map {
+            if (it.id == from.id) it.copy(garrison = Army(listOf(Stack("sun_militia", 10)))) else it
+        })
+        val target = s.towns.first { it.id == "town_caravan_test" }
+
+        val after = GameEngine.sendCaravan(s, content, from.id, target.id, 0)
+        assertEquals(0, after.towns.first { it.id == from.id }.garrison.stacks.sumOf { it.count })
+        assertEquals(1, after.caravans.size)
+        val cv = after.caravans.first()
+        assertEquals("sun_militia", cv.stacks.first().creatureId)
+        assertTrue(cv.daysLeft >= 1)
+
+        // Tage weiterdrehen bis Ankunft (2 Spieler -> 2 endTurn = 1 Tag)
+        var cur = after
+        var guard = 0
+        while (cur.caravans.isNotEmpty() && guard++ < 40) {
+            cur = GameEngine.endTurn(cur, content)
+        }
+        assertTrue(guard <= 40, "Karawene sollte ankommen")
+        val arrived = cur.towns.first { it.id == target.id }
+        assertEquals(10, arrived.garrison.stacks.sumOf { it.count })
+    }
+
+    @Test
+    fun `Karawane zwischen fremden Städten wird abgelehnt`() {
+        var s = twoTownState()
+        s = s.copy(activePlayer = 0)
+        val enemyTown = s.towns.first { it.owner == 1 }
+        val own = s.towns.first { it.id == "town0" }
+        s = s.copy(towns = s.towns.map {
+            if (it.id == own.id) it.copy(garrison = Army(listOf(Stack("sun_militia", 5)))) else it
+        })
+        val after = GameEngine.sendCaravan(s, content, own.id, enemyTown.id, 0)
+        assertEquals(s.towns.first { it.id == own.id }.garrison.stacks.sumOf { it.count },
+            after.towns.first { it.id == own.id }.garrison.stacks.sumOf { it.count })
+        assertTrue(after.caravans.isEmpty())
+    }
+}

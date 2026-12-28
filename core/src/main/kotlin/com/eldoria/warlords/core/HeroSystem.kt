@@ -19,6 +19,20 @@ object HeroSystem {
         val goldDay: Int = 0
     )
 
+    private fun applyEffect(s: HeroStats, code: String, v: Int): HeroStats = when (code) {
+        "ATTACK" -> s.copy(attack = s.attack + v)
+        "DEFENSE" -> s.copy(defense = s.defense + v)
+        "POWER" -> s.copy(power = s.power + v)
+        "KNOWLEDGE" -> s.copy(knowledge = s.knowledge + v)
+        "MORALE" -> s.copy(morale = s.morale + v)
+        "LUCK" -> s.copy(luck = s.luck + v)
+        "CREATURE_DMG_PCT" -> s.copy(dmgPct = s.dmgPct + v)
+        "DMG_REDUCE_PCT" -> s.copy(dmgReduce = s.dmgReduce + v)
+        "MOVEMENT" -> s.copy(movement = s.movement + v)
+        "GOLD_DAY" -> s.copy(goldDay = s.goldDay + v)
+        else -> s
+    }
+
     fun heroStats(hero: HeroInstance, content: GameContent): HeroStats {
         var s = HeroStats(
             attack = hero.baseAtk,
@@ -31,38 +45,21 @@ object HeroSystem {
         hero.skills.forEach { (skillId, level) ->
             val def = content.skill(skillId) ?: return@forEach
             def.effectsPerLevel.forEach { (code, perLevel) ->
-                val v = perLevel * level
-                s = when (code) {
-                    "ATTACK" -> s.copy(attack = s.attack + v)
-                    "DEFENSE" -> s.copy(defense = s.defense + v)
-                    "POWER" -> s.copy(power = s.power + v)
-                    "KNOWLEDGE" -> s.copy(knowledge = s.knowledge + v)
-                    "MORALE" -> s.copy(morale = s.morale + v)
-                    "LUCK" -> s.copy(luck = s.luck + v)
-                    "CREATURE_DMG_PCT" -> s.copy(dmgPct = s.dmgPct + v)
-                    "DMG_REDUCE_PCT" -> s.copy(dmgReduce = s.dmgReduce + v)
-                    "MOVEMENT" -> s.copy(movement = s.movement + v)
-                    "GOLD_DAY" -> s.copy(goldDay = s.goldDay + v)
-                    else -> s
-                }
+                s = applyEffect(s, code, perLevel * level)
             }
         }
         // Artefakte
         hero.artifacts.forEach { artId ->
             val art = content.artifact(artId) ?: return@forEach
-            art.effects.forEach { (code, v) ->
-                s = when (code) {
-                    "ATTACK" -> s.copy(attack = s.attack + v)
-                    "DEFENSE" -> s.copy(defense = s.defense + v)
-                    "POWER" -> s.copy(power = s.power + v)
-                    "KNOWLEDGE" -> s.copy(knowledge = s.knowledge + v)
-                    "MORALE" -> s.copy(morale = s.morale + v)
-                    "LUCK" -> s.copy(luck = s.luck + v)
-                    "CREATURE_DMG_PCT" -> s.copy(dmgPct = s.dmgPct + v)
-                    "DMG_REDUCE_PCT" -> s.copy(dmgReduce = s.dmgReduce + v)
-                    "MOVEMENT" -> s.copy(movement = s.movement + v)
-                    "GOLD_DAY" -> s.copy(goldDay = s.goldDay + v)
-                    else -> s
+            art.effects.forEach { (code, v) -> s = applyEffect(s, code, v) }
+        }
+        // Artefakt-Sets (Bonus ab Teilezahl)
+        content.artifactSets.values.forEach { set ->
+            val owned = hero.artifacts.filter { set.pieces.contains(it) }.distinct().size
+            set.bonuses.forEach { (threshold, effects) ->
+                val need = threshold.toIntOrNull() ?: return@forEach
+                if (owned >= need) {
+                    effects.forEach { (code, v) -> s = applyEffect(s, code, v) }
                 }
             }
         }
