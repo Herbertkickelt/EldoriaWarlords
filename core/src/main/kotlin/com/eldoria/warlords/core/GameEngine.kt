@@ -25,6 +25,16 @@ object GameEngine {
         val scenario = content.scenarios[scenarioId]
             ?: content.scenarios.values.firstOrNull()
             ?: error("Kein Szenario im Content-Pack")
+        return newGameFromScenario(content, scenario, forcedSeed, campaignId, campaignMission)
+    }
+
+    fun newGameFromScenario(
+        content: GameContent,
+        scenario: ScenarioDef,
+        forcedSeed: Int? = null,
+        campaignId: String? = null,
+        campaignMission: Int = -1
+    ): GameState {
         val seed = forcedSeed ?: (scenario.seed.takeIf { it != 0 } ?: Random.nextInt(1, 1_000_000))
         val rng = Random(seed)
 

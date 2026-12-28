@@ -377,3 +377,68 @@ class HotseatTest {
         assertTrue(merged.campaigns.size >= 2)
     }
 }
+
+class ScenarioGenTest {
+
+    private val content = GameContent.default()
+
+    @Test
+    fun `Zufallskarte Einzelspieler generierbar und spielbar`() {
+        repeat(5) { i ->
+            val scenario = ScenarioGen.generate(
+                content,
+                ScenarioGen.Options(playerFaction = "sonnenbund", aiOpponents = 2, mapSize = "medium"),
+                Random(i * 31 + 7)
+            )
+            val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = i + 1)
+            assertEquals(3, s.players.size)
+            assertTrue(s.players[0].isHuman)
+            assertEquals(21, s.mapW)
+            assertEquals(15, s.mapH)
+            assertEquals(3, s.towns.size)
+            assertTrue(s.heroes.size >= 3)
+            // Helden-Definitionen existieren
+            scenario.players.forEach { p ->
+                if (p.heroDefId != null) assertNotNull(content.heroDef(p.heroDefId!!))
+            }
+        }
+    }
+
+    @Test
+    fun `Zufallskarte Hotseat mit 2 Menschen und bis zu 2 KI`() {
+        val scenario = ScenarioGen.generate(
+            content,
+            ScenarioGen.Options(
+                playerFaction = "aschenpakt",
+                secondPlayerFaction = "mistfall",
+                aiOpponents = 5,          // wird auf 2 gekappt (4 Farben)
+                mapSize = "large",
+                difficulty = 1
+            ),
+            Random(42)
+        )
+        assertEquals(4, scenario.players.size)
+        assertEquals(2, scenario.players.count { it.isHuman })
+        val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = 42)
+        assertEquals(25, s.mapW)
+        assertEquals(17, s.mapH)
+        assertEquals(4, s.towns.size)
+        // harte Wächter
+        assertTrue(scenario.proc.guardPowerBase > 120)
+    }
+
+    @Test
+    fun `Alle Fraktionen des gemergten Contents als Wahl zulaessig`() {
+        val url = javaClass.classLoader.getResource("content-packs/eldoria-expansion.json")
+            ?: return // ohne Pack: Basistest
+        val merged = GameContent(ContentPacks.merge(GameContent.default().pack, GameContent.fromJson(java.io.File(url.toURI()).readText()).pack))
+        merged.factions.keys.forEach { factionId ->
+            val scenario = ScenarioGen.generate(
+                merged, ScenarioGen.Options(playerFaction = factionId, aiOpponents = 1),
+                Random(factionId.hashCode())
+            )
+            val s = GameEngine.newGameFromScenario(merged, scenario, forcedSeed = factionId.hashCode())
+            assertTrue(s.heroes.isNotEmpty(), "Fraktion $factionId ohne Start-Held")
+        }
+    }
+}

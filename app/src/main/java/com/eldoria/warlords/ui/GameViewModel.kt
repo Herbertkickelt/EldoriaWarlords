@@ -14,7 +14,9 @@ import com.eldoria.warlords.core.GameEngine
 import com.eldoria.warlords.core.GameState
 import com.eldoria.warlords.core.HeroSystem
 import com.eldoria.warlords.core.Resource
+import com.eldoria.warlords.core.ScenarioGen
 import java.io.File
+import kotlin.random.Random
 
 /**
  * Brücke zwischen Engine (reines Kotlin) und Compose-UI.
@@ -127,6 +129,19 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    /** Freie Partie auf einer Zufallskarte starten. */
+    fun startRandomGame(opts: ScenarioGen.Options) {
+        val rng = Random(System.currentTimeMillis())
+        val scenario = ScenarioGen.generate(content, opts, rng)
+        val s = GameEngine.newGameFromScenario(content, scenario)
+        state = s
+        selectedHeroId = s.heroes.firstOrNull { it.owner == s.activePlayer }?.id
+        overlay = Overlay.None
+        battleResultMsg = null
+        campaignOutcome = null
+        persist()
+    }
+
     // ------------------------------------------------------------
     //  Kampagnen
     // ------------------------------------------------------------
@@ -176,6 +191,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hasSave(): Boolean = saveFile.exists()
+
+    fun deleteSave() {
+        saveFile.delete()
+    }
+
+    fun resetCampaignProgress() {
+        val ctx = getApplication<Application>()
+        ctx.filesDir.listFiles { f -> f.name.startsWith("campaign_") }?.forEach { it.delete() }
+    }
 
     fun quitToTitle() {
         state = null
