@@ -69,6 +69,12 @@ fun factionPalette(factionId: String?): Palette = when {
         Palette(Color(0xFF52201C), Color(0xFFE04A2A), Color(0xFFFFB03A), Color(0xFF2A0F0F), Color(0xFFFF7A30))
     factionId.contains("pilz") || factionId.contains("spore") || factionId.contains("myco") || factionId.contains("mushroom") ->
         Palette(Color(0xFF5E3A6E), Color(0xFFC07AE0), Color(0xFF9BE05A), Color(0xFF332040), Color(0xFFE0A0FF))
+    factionId.contains("schatten") || factionId.contains("dungeon") || factionId.contains("nacht") ->
+        Palette(Color(0xFF4A2A5E), Color(0xFFC47AE8), Color(0xFF9BE05A), Color(0xFF2A1638), Color(0xFFE0A0FF))
+    factionId.contains("grau") || factionId.contains("furten") || factionId.contains("stronghold") || factionId.contains("orc") ->
+        Palette(Color(0xFF6B4A2E), Color(0xFFD9893A), Color(0xFFE04A2A), Color(0xFF3A2A17), Color(0xFFFFB060))
+    factionId.contains("arkan") || factionId.contains("turm") || factionId.contains("tower") ->
+        Palette(Color(0xFF2A5A8E), Color(0xFF7AD9F4), Color(0xFFF4E8A0), Color(0xFF16324A), Color(0xFFA8E8FF))
     else -> Palette(Color(0xFF7A7164), Color(0xFFB8A98A), Color(0xFF7A9AD9), Color(0xFF342F26), Color(0xFFD8CFB4))
 }
 
@@ -423,7 +429,22 @@ fun figureFor(creature: CreatureDef?): Figure {
         "n_maelstrom_titan" to Figure(body = Body.GOLEM, head = Head.HORNS, scale = 1.4f),
         "n_ignarok" to Figure(body = Body.DRAGON, head = Head.HORNS, wings = true, scale = 1.4f),
         "n_mycelia" to Figure(body = Body.TREANT, head = Head.NONE, weapon = Weapon.NONE, scale = 1.35f),
-        "n_ancient_warden" to Figure(body = Body.GOLEM, head = Head.HALO, weapon = Weapon.SPEAR, scale = 1.4f)
+        "n_ancient_warden" to Figure(body = Body.GOLEM, head = Head.HALO, weapon = Weapon.SPEAR, scale = 1.4f),
+        "schatten_knecht" to Figure(head = Head.HOOD, weapon = Weapon.CLAWS, scale = 0.95f),
+        "schatten_spinnenbrut" to Figure(body = Body.QUADRUPED, head = Head.NONE, weapon = Weapon.CLAWS, scale = 1.0f),
+        "schatten_nachtklinge" to Figure(head = Head.HOOD, weapon = Weapon.SWORD, scale = 1.08f),
+        "schatten_minotaur" to Figure(body = Body.QUADRUPED, head = Head.HORNS, weapon = Weapon.CLUB, scale = 1.25f),
+        "schatten_hydra" to Figure(body = Body.DRAGON, head = Head.HORNS, weapon = Weapon.NONE, scale = 1.35f),
+        "grau_kobold" to Figure(head = Head.HORNS, weapon = Weapon.SPEAR, scale = 0.9f),
+        "grau_orc" to Figure(head = Head.NONE, weapon = Weapon.SWORD, shield = true),
+        "grau_warg" to Figure(body = Body.QUADRUPED, weapon = Weapon.NONE, scale = 1.15f),
+        "grau_blutorke" to Figure(weapon = Weapon.CLUB, shield = true, scale = 1.22f),
+        "grau_behemoth" to Figure(body = Body.GOLEM, weapon = Weapon.CLAWS, scale = 1.45f),
+        "arkan_schueler" to Figure(head = Head.HOOD, weapon = Weapon.STAFF),
+        "arkan_golem" to Figure(body = Body.GOLEM, weapon = Weapon.NONE, scale = 1.15f),
+        "arkan_genie" to Figure(body = Body.WISP, head = Head.NONE, weapon = Weapon.NONE, wings = true, scale = 1.1f),
+        "arkan_sturmelementar" to Figure(body = Body.WISP, weapon = Weapon.CLAWS, wings = true, scale = 1.25f),
+        "arkan_titan" to Figure(body = Body.GOLEM, head = Head.HALO, weapon = Weapon.SWORD, scale = 1.4f)
     )[id]
 
     if (explicit != null) return explicit.copy(scale = explicit.scale * big)

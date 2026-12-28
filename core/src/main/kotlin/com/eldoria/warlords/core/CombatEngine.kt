@@ -516,6 +516,18 @@ object CombatEngine {
         b = b.copy(stacks = b.stampsMutable().map { if (it.id == targetId) victim else it })
         if (victim.count <= 0) logLines += "💀 ${stackName(victim, content)} vernichtet!"
 
+        // Elementar-Schlaege: 25% Chance auf Bonustreffer (Blitz/Feuer)
+        val strikeTrait = (content.creature(attacker.creatureId)?.traits ?: emptyList()).firstOrNull {
+            it == "lightning_strike" || it == "fire_strike"
+        }
+        if (victim.count > 0 && strikeTrait != null && rng.nextInt(100) < 25) {
+            val extra = (dmg * 0.4).toInt().coerceAtLeast(1)
+            val eVictim = applyDamage(victim, extra, content)
+            b = b.copy(stacks = b.stampsMutable().map { if (it.id == targetId) eVictim else it })
+            logLines += (if (strikeTrait == "lightning_strike") "⚡ Blitzschlag: +" else "🔥 Feuerschlag: +") + extra + " Schaden!"
+            if (eVictim.count <= 0) logLines += "💀 ${stackName(victim, content)} vernichtet!"
+        }
+
         // Vergeltung (nur Nahkampf)
         if (!ranged && victim.count > 0 && !victim.retaliated &&
             content.creature(victim.creatureId)?.traits?.contains("no_retaliation") != true
@@ -573,7 +585,9 @@ object CombatEngine {
         if (victim.defending) def = (def * 1.3f).toInt()
 
         val diff = atk - def
-        val mult = if (diff >= 0) 1 + 0.05 * min(diff, 30) else 1.0 / (1 + 0.05 * min(-diff, 30))
+        // Magie-Schlag ignoriert die Verteidigung (Arkane-Flavor)
+        val mult = if ((content.creature(attacker.creatureId)?.traits ?: emptyList()).contains("magic_strike")) 1.0
+            else if (diff >= 0) 1 + 0.05 * min(diff, 30) else 1.0 / (1 + 0.05 * min(-diff, 30))
 
         val roll1 = rng.nextInt(c.damageMin, c.damageMax + 1)
         val roll2 = rng.nextInt(c.damageMin, c.damageMax + 1)
@@ -742,12 +756,13 @@ object CombatEngine {
             val heroId = if (side == 0) battle.attackerHeroId else battle.defenderHeroId
             val hero = heroId?.let { state.hero(it) }
             val stats = if (hero != null) HeroSystem.heroStats(hero, content) else HeroSystem.HeroStats()
-            // HP-gewichtete Kampfkraft der KAMPF-Stacks + Held-Faktor
+            // Kampfkraft = kalibrierter creatureScore x Anzahl + Held-Faktor x Fraktions-Faktor
+            val firstStack = battle.stacks.firstOrNull { it.count > 0 && it.side == side }
+            val factionId = firstStack?.let { content.creature(it.creatureId)?.factionId }
+            val bFactor = factionId?.let { fid -> content.faction(fid)?.balanceFactor } ?: 1.0
             var str = battle.stacks.filter { it.count > 0 && it.side == side }.sumOf { st ->
-                val c = content.creature(st.creatureId)
-                val dmgAvg = if (c != null) (c.damageMin + c.damageMax) / 2.0 else 1.0
-                (dmgAvg * 8 + (c?.attack ?: 0) * 4 + (c?.defense ?: 0) * 4 + (c?.hp ?: 0) * 0.8) * st.count
-            } * (1 + (stats.attack + stats.defense) / 40.0)
+                (content.creature(st.creatureId)?.let { com.eldoria.warlords.core.creatureScore(it) } ?: 0) * st.count
+            } * (1 + (stats.attack + stats.defense) / 40.0) * bFactor
             str *= 1 + stats.dmgPct / 100.0
             str *= 1 - stats.dmgReduce / 100.0
             // Tier-6-Bosse: Skript-Fähigkeiten als Staerken-Bonus
@@ -760,10 +775,11 @@ object CombatEngine {
 
         val s0 = sideStrength(0)
         val s1 = sideStrength(1)
-        val winner = if (s0 >= s1) 0 else 1
+        // Probabilistischer Sieger: gleiche Staerke -> 50/50, Uebermacht -> schraeg
+        val pWin = Math.pow(s0, 3.0) / (Math.pow(s0, 3.0) + Math.pow(s1, 3.0))
+        val winner = if (rng.nextDouble() < pWin) 0 else 1
         val sWin = max(s0, s1)
         val sLose = min(s0, s1)
-        // Sieger-Verlustquote sinkt mit Uebermacht (5 % .. 90 %)
         val lossFrac = Math.pow(sLose / sWin, 1.5).coerceIn(0.05, 0.9)
 
         val newStacks = battle.stacks.map { st ->

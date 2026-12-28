@@ -8,7 +8,8 @@
       "name": "Nebelfall",
       "moraleBonus": -1,
       "luckBonus": 0,
-      "description": "Untote Schatten aus den Mooren des Splitterfalls. Ihre Legion ermüdet nicht, verwäst nicht – und zermürbt jeden Widerstand."
+      "description": "Untote Schatten aus den Mooren des Splitterfalls. Ihre Legion ermüdet nicht, verwäst nicht – und zermürbt jeden Widerstand.",
+      "balanceFactor": 0.95
     },
     {
       "id": "thornwatch",

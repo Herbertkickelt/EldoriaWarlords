@@ -8,14 +8,16 @@
       "name": "Drachenkult",
       "description": "Am Schwellenberg schüren Glutpriester das Feuer des schlummernden Urdrachen. Wer dem Kult folgt, kämpft mit Wyvern, Magmakolossen und der Aschedrache selbst.",
       "moraleBonus": 1,
-      "luckBonus": 0
+      "luckBonus": 0,
+      "balanceFactor": 0.95
     },
     {
       "id": "pilzwald",
       "name": "Pilzwald",
       "description": "Unter leuchtenden Hüten wächst das Bewusstsein des Waldes: ein Myzel, das träumt, heilt und kämpft. Die Völker des Pilzwaldes folgen dem Sternenlicht in ihren Kappen.",
       "moraleBonus": 0,
-      "luckBonus": 1
+      "luckBonus": 1,
+      "balanceFactor": 0.95
     }
   ],
   "creatures": [

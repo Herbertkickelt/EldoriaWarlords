@@ -52,6 +52,7 @@ data class CreatureDef(
     val shots: Int = 0,
     val growth: Int = 0,
     val upgradesTo: String? = null,
+    val upgradesToAlt: String? = null,   // verzweigte Aufwertung (TotE-Stil)
     val traits: List<String> = emptyList(),
     val description: String = ""
 )
@@ -155,7 +156,8 @@ data class FactionDef(
     val name: String,
     val description: String = "",
     val moraleBonus: Int = 0,
-    val luckBonus: Int = 0
+    val luckBonus: Int = 0,
+    val balanceFactor: Double = 1.0   // Attrition-Balance-Schraube (Autosim)
 )
 
 @Serializable

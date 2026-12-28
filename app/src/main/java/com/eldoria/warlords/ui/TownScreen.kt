@@ -48,6 +48,8 @@ fun TownScreen(vm: GameViewModel, townId: String) {
     val selTo = vm.tradeToId?.takeIf { id -> townHeroes.any { it.id == id && id != selFrom } }
         ?: townHeroes.firstOrNull { it.id != selFrom }?.id ?: ""
     var caravanTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var upChoices by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
+    var choiceList by remember { mutableStateOf<List<Pair<com.eldoria.warlords.core.CreatureDef, Map<com.eldoria.warlords.core.Resource, Int>>>>(emptyList()) }
 
     Column(Modifier.fillMaxSize().background(BgDeep)) {
 
@@ -275,7 +277,7 @@ fun TownScreen(vm: GameViewModel, townId: String) {
             }
             if (stationed != null) {
                 itemsIndexed(stationed.army.stacks) { index, stack ->
-                    val up = vm.stackUpgradeInfo(town.id, stationed.id, index)
+                    val options = vm.stackUpgradeOptions(town.id, stationed.id, index)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
                             ArmyRow(
@@ -284,16 +286,17 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                                 onClick = { vm.transferStack(stationed.id, null, index, null, town.id) }
                             )
                         }
-                        if (up != null) {
-                            MiniButton("UP " + costString(up.second), true) {
-                                vm.upgradeStack(town.id, stationed.id, index)
+                        if (options.isNotEmpty()) {
+                            MiniButton("UP " + costString(options.first().second), true) {
+                                upChoices = Triple(town.id, stationed.id, index)
+                                choiceList = options
                             }
                         }
                     }
                 }
             }
             itemsIndexed(town.garrison.stacks) { index, stack ->
-                val up = vm.stackUpgradeInfo(town.id, null, index)
+                val options = vm.stackUpgradeOptions(town.id, null, index)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
                         ArmyRow(
@@ -303,9 +306,10 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                             onClick = { vm.transferStack(null, town.id, index, stationed?.id, null) }
                         )
                     }
-                    if (up != null) {
-                        MiniButton("UP " + costString(up.second), true) {
-                            vm.upgradeStack(town.id, null, index)
+                    if (options.isNotEmpty()) {
+                        MiniButton("UP " + costString(options.first().second), true) {
+                            upChoices = Triple(town.id, "", index)
+                            choiceList = options
                         }
                     }
                     MiniButton("Karawane", stationed == null, icon = GI.CARAVAN) { caravanTarget = index to town.id }
@@ -420,6 +424,47 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                             }
                         }
                     }
+                }
+            }
+            upChoices?.let { (tId, hId, idx) ->
+                item {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { upChoices = null },
+                        title = { Text("⬆ Aufwertung wählen", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                choiceList.forEach { (upCreature, diff) ->
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF1F2630))
+                                            .clickable {
+                                                vm.upgradeStackChoice(tId, hId.ifEmpty { null }, idx, upCreature.id)
+                                                upChoices = null
+                                            }
+                                            .padding(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(upCreature.name, color = Color(0xFFe8b64c), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                "⚔" + upCreature.attack + " 🛡" + upCreature.defense +
+                                                    " 🗡" + upCreature.damageMin + "-" + upCreature.damageMax +
+                                                    " ❤" + upCreature.hp + (upCreature.description.takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
+                                                color = Color(0xFFa89877), fontSize = 11.sp
+                                            )
+                                        }
+                                        Text(costString(diff), color = Color(0xFFe8dcc0), fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = { upChoices = null }) {
+                                Text("Abbrechen")
+                            }
+                        }
+                    )
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }

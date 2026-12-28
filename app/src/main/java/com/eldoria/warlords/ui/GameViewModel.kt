@@ -12,6 +12,8 @@ import com.eldoria.warlords.core.DynastySystem
 import com.eldoria.warlords.ui.Music
 import com.eldoria.warlords.core.GameSettings
 import com.eldoria.warlords.core.SettingsSystem
+import com.eldoria.warlords.net.LanNet
+import com.eldoria.warlords.net.NetGameInfo
 import com.eldoria.warlords.core.CombatEngine
 import com.eldoria.warlords.core.ContentPacks
 import com.eldoria.warlords.core.GameContent
@@ -59,6 +61,91 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var settings by mutableStateOf(SettingsSystem.fromJson(null))
         private set
 
+    // ---------- LAN-Multiplayer ----------
+    enum class NetRole { NONE, HOST, CLIENT }
+    var netRole by mutableStateOf(NetRole.NONE)
+        private set
+    var netStatus by mutableStateOf("")
+        private set
+    var discoveredGames by mutableStateOf<List<NetGameInfo>>(emptyList())
+        private set
+    private val lan = LanNet()
+    private var lastClientAddr: java.net.InetAddress? = null
+
+    init {
+        lan.onCommand = { _, cmd -> applyClientCommand(cmd) }
+        lan.onJoin = { addr ->
+            lastClientAddr = addr
+            netStatus = "Client verbunden: " + (addr.hostAddress ?: "?")
+            broadcastState()
+        }
+        lan.onState = { json ->
+            runCatching { GameEngine.load(json) }.onSuccess { loaded ->
+                state = loaded
+                netStatus = "Zustand synchronisiert"
+            }
+        }
+        lan.onDiscovered = { games -> discoveredGames = games }
+    }
+
+    fun startLanHost() {
+        if (state == null) newGame(content.scenarios.keys.first())
+        dynGameClosed = false
+        netRole = NetRole.HOST
+        netStatus = "Partie erstellt - warte auf Mitspieler im LAN..."
+        lan.startHost(
+            "Eldoria: " + (state!!.towns.firstOrNull()?.name ?: "LAN"),
+            onCommand = { _, cmd -> applyClientCommand(cmd) },
+            onJoin = { addr ->
+                lastClientAddr = addr
+                netStatus = "Client verbunden: " + (addr.hostAddress ?: "?")
+                broadcastState()
+            }
+        )
+    }
+
+    fun startLanDiscovery() {
+        netStatus = "Suche nach LAN-Spielen..."
+        lan.startDiscovery { games -> discoveredGames = games }
+    }
+
+    fun joinLanGame(info: NetGameInfo) {
+        netRole = NetRole.CLIENT
+        netStatus = "Trete bei: " + info.name
+        lan.sendJoin(info.address, info.port)
+    }
+
+    private fun broadcastState() {
+        if (netRole == NetRole.HOST && state != null) {
+            lan.sendState(GameEngine.save(state!!))
+        }
+    }
+
+    private fun applyClientCommand(cmd: String) {
+        val st = state ?: return
+        if (st.activePlayer != 1) return
+        when {
+            cmd == "ENDDAY" -> {
+                state = GameEngine.endTurn(st, content)
+                broadcastState()
+            }
+            cmd.startsWith("MOVE|") -> {
+                val parts = cmd.split("|")
+                if (parts.size == 4) {
+                    val heroId = parts[1]
+                    val x = parts[2].toIntOrNull() ?: return
+                    val y = parts[3].toIntOrNull() ?: return
+                    state = GameEngine.moveHero(st, content, heroId, x, y)
+                    broadcastState()
+                }
+            }
+        }
+    }
+
+    private fun sendClientCommand(cmd: String) {
+        if (netRole == NetRole.CLIENT) lan.sendCommand(cmd)
+    }
+
     private val settingsFile: File
         get() = File(getApplication<Application>().filesDir, "settings.json")
 
@@ -100,6 +187,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------
 
     override fun onCleared() {
+        lan.stopAll()
         Sfx.release()
         super.onCleared()
     }
@@ -323,6 +411,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun persist() {
+        if (netRole == NetRole.HOST && lastClientAddr != null) broadcastState()
         // Dynastie-Snapshot aus der Partie zurück ins Profil spiegeln
         state?.dynasty?.let { snap ->
             if (snap != dynasty) {
@@ -352,6 +441,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val moved = GameEngine.moveHero(s, content, heroId, x, y)
         Sfx.click()
         state = moved
+        if (netRole == NetRole.CLIENT) sendClientCommand("MOVE|" + heroId + "|" + x + "|" + y)
         afterBattleAction()
         persist()
     }
@@ -359,12 +449,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun endDay() {
         val s = state ?: return
         if (s.battle != null || s.winner != null) return
+        if (netRole == NetRole.CLIENT && s.activePlayer != 1) return
+        if (netRole == NetRole.CLIENT && s.activePlayer != 1) return
         var next = GameEngine.endTurn(s, content)
         next.heroes.firstOrNull { it.owner == next.activePlayer && it.alive && it.army.isNotEmpty }?.let {
             selectedHeroId = it.id
         }
         state = next
-        if (next.winner != null) {
+        if (netRole == NetRole.CLIENT) {
+            sendClientCommand("ENDDAY")
+        } else if (next.winner != null) {
             handleCampaignOutcome()
             closeDynastyGame()
         }
@@ -442,9 +536,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
-    /** Upgraded-Kreatur + Differenzkosten (pro Einheit) für einen Stack, oder null. */
-    fun stackUpgradeInfo(townId: String, heroId: String?, stackIndex: Int): Pair<com.eldoria.warlords.core.CreatureDef, Map<Resource, Int>>? =
-        GameEngine.stackUpgradeInfo(state ?: return null, content, townId, heroId, stackIndex)
+    /** ALLE Aufwertungsoptionen eines Stacks (verzweigte Upgrades). */
+    fun stackUpgradeOptions(townId: String, heroId: String?, stackIndex: Int): List<Pair<com.eldoria.warlords.core.CreatureDef, Map<Resource, Int>>> =
+        GameEngine.stackUpgradeOptions(state ?: return emptyList(), content, townId, heroId, stackIndex)
+
+    fun upgradeStackChoice(townId: String, heroId: String?, stackIndex: Int, upId: String) {
+        val st = state ?: return
+        state = GameEngine.upgradeStack(st, content, townId, heroId, stackIndex, upId)
+        persist()
+    }
 
     fun upgradeStack(townId: String, heroId: String?, stackIndex: Int) {
         val st = state ?: return

@@ -8,14 +8,16 @@
       "name": "Wellenreich",
       "description": "Das Volk der ersten Flut kämpft mit Gezeiten, Sturm und Perlenlicht. Was die See geformt hat, zerbricht nicht leicht.",
       "moraleBonus": 0,
-      "luckBonus": 1
+      "luckBonus": 1,
+      "balanceFactor": 1.05
     },
     {
       "id": "himmelsschmiede",
       "name": "Himmelsschmiede",
       "description": "Runenmeister formen Eisen, Feuer und Äther zu lebendem Stahl. Ihre Heere aus Wichten, Kanonen und Kolossen brechen jede Mauer.",
       "moraleBonus": 1,
-      "luckBonus": 0
+      "luckBonus": 0,
+      "balanceFactor": 0.95
     }
   ],
   "creatures": [

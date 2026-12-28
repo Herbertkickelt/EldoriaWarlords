@@ -1,0 +1,1373 @@
+{
+  "packId": "eldoria-expansion-5",
+  "name": "Erweiterung V: Schattenkrone, Graufurten & Arkanturn",
+  "version": 5,
+  "factions": [
+    {
+      "id": "schattenkrone",
+      "name": "Schattenkrone",
+      "description": "Dunkle Elfen aus den Tiefen: Intrige, Klinge und Nebelhydra.",
+      "moraleBonus": 0,
+      "luckBonus": 0,
+      "balanceFactor": 0.88
+    },
+    {
+      "id": "graufurten",
+      "name": "Graufurten",
+      "description": "Orkstämme der Aschenberge: rohe Stärke, Wölfe und Kriegstrance.",
+      "moraleBonus": 1,
+      "luckBonus": -1,
+      "balanceFactor": 0.9
+    },
+    {
+      "id": "arkanturn",
+      "name": "Arkanturn",
+      "description": "Magier des reinsten Wissens: Golems, Dschinns und Sternenblitze.",
+      "moraleBonus": 0,
+      "luckBonus": 1,
+      "balanceFactor": 0.88
+    }
+  ],
+  "creatures": [
+    {
+      "id": "schatten_knecht",
+      "name": "Schattenknecht",
+      "factionId": "schattenkrone",
+      "tier": 1,
+      "cost": {
+        "GOLD": 35
+      },
+      "attack": 3,
+      "defense": 3,
+      "damageMin": 2,
+      "damageMax": 3,
+      "hp": 9,
+      "speed": 5,
+      "initiative": 7,
+      "growth": 13,
+      "traits": [],
+      "description": "Leibeigene Spione mit Giftdolchen."
+    },
+    {
+      "id": "schatten_spinnenbrut",
+      "name": "Spinnenbrut",
+      "factionId": "schattenkrone",
+      "tier": 2,
+      "cost": {
+        "GOLD": 90
+      },
+      "attack": 6,
+      "defense": 5,
+      "damageMin": 3,
+      "damageMax": 5,
+      "hp": 16,
+      "speed": 6,
+      "initiative": 8,
+      "growth": 8,
+      "traits": [],
+      "description": "Netze, Gift und dutzend Augen."
+    },
+    {
+      "id": "schatten_nachtklinge",
+      "name": "Nachtklinge",
+      "factionId": "schattenkrone",
+      "tier": 3,
+      "cost": {
+        "GOLD": 240,
+        "CRYSTAL": 1
+      },
+      "attack": 10,
+      "defense": 8,
+      "damageMin": 6,
+      "damageMax": 9,
+      "hp": 30,
+      "speed": 6,
+      "initiative": 9,
+      "growth": 5,
+      "traits": [
+        "no_retaliation"
+      ],
+      "description": "Ihre Klinge kennt keine Gegenwehr."
+    },
+    {
+      "id": "schatten_minotaur",
+      "name": "Schattenminotaur",
+      "factionId": "schattenkrone",
+      "tier": 4,
+      "cost": {
+        "GOLD": 650,
+        "ORE": 4
+      },
+      "attack": 16,
+      "defense": 13,
+      "damageMin": 14,
+      "damageMax": 20,
+      "hp": 80,
+      "speed": 6,
+      "initiative": 9,
+      "growth": 3,
+      "traits": [],
+      "description": "Stierkopf im schwarzen Plattenpanzer."
+    },
+    {
+      "id": "schatten_hydra",
+      "name": "Nebelhydra",
+      "factionId": "schattenkrone",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2400,
+        "CRYSTAL": 6,
+        "GEMS": 4
+      },
+      "attack": 26,
+      "defense": 22,
+      "damageMin": 45,
+      "damageMax": 60,
+      "hp": 200,
+      "speed": 6,
+      "initiative": 10,
+      "growth": 2,
+      "traits": [
+        "no_retaliation"
+      ],
+      "description": "Sieben Hälse, sieben Gründe zu fliehen."
+    },
+    {
+      "id": "grau_kobold",
+      "name": "Graukobold",
+      "factionId": "graufurten",
+      "tier": 1,
+      "cost": {
+        "GOLD": 30
+      },
+      "attack": 4,
+      "defense": 2,
+      "damageMin": 1,
+      "damageMax": 4,
+      "hp": 10,
+      "speed": 5,
+      "initiative": 5,
+      "growth": 15,
+      "traits": [],
+      "description": "Klein, gemein, zahlreich."
+    },
+    {
+      "id": "grau_orc",
+      "name": "Orkriemer",
+      "factionId": "graufurten",
+      "tier": 2,
+      "cost": {
+        "GOLD": 90
+      },
+      "attack": 7,
+      "defense": 5,
+      "damageMin": 3,
+      "damageMax": 6,
+      "hp": 18,
+      "speed": 5,
+      "initiative": 6,
+      "growth": 8,
+      "traits": [],
+      "description": "Reihe um Reihe breiter Schultern."
+    },
+    {
+      "id": "grau_warg",
+      "name": "Wargreiter",
+      "factionId": "graufurten",
+      "tier": 3,
+      "cost": {
+        "GOLD": 250
+      },
+      "attack": 11,
+      "defense": 6,
+      "damageMin": 6,
+      "damageMax": 9,
+      "hp": 30,
+      "speed": 8,
+      "initiative": 9,
+      "growth": 5,
+      "traits": [],
+      "description": "Rasender Wolfsrücken unter rohen Reitern."
+    },
+    {
+      "id": "grau_blutorke",
+      "name": "Blutorke",
+      "factionId": "graufurten",
+      "tier": 4,
+      "cost": {
+        "GOLD": 700,
+        "ORE": 5
+      },
+      "attack": 17,
+      "defense": 12,
+      "damageMin": 15,
+      "damageMax": 22,
+      "hp": 90,
+      "speed": 5,
+      "initiative": 7,
+      "growth": 3,
+      "traits": [],
+      "description": "Rot angelaufen von Sieg und Kriegstrance."
+    },
+    {
+      "id": "grau_behemoth",
+      "name": "Graubehemoth",
+      "factionId": "graufurten",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2600,
+        "ORE": 10
+      },
+      "attack": 30,
+      "defense": 20,
+      "damageMin": 50,
+      "damageMax": 70,
+      "hp": 210,
+      "speed": 5,
+      "initiative": 8,
+      "growth": 2,
+      "traits": [],
+      "description": "Klauen, die Burgmauern wie Papier falten."
+    },
+    {
+      "id": "arkan_schueler",
+      "name": "Arkanschüler",
+      "factionId": "arkanturn",
+      "tier": 1,
+      "cost": {
+        "GOLD": 40
+      },
+      "attack": 2,
+      "defense": 3,
+      "damageMin": 2,
+      "damageMax": 4,
+      "hp": 8,
+      "speed": 4,
+      "initiative": 7,
+      "shots": 8,
+      "growth": 12,
+      "traits": [
+        "magic_strike"
+      ],
+      "description": "Wirft funkelnde Runenkugeln – Verteidigung nützt wenig."
+    },
+    {
+      "id": "arkan_golem",
+      "name": "Runengolem",
+      "factionId": "arkanturn",
+      "tier": 2,
+      "cost": {
+        "GOLD": 110
+      },
+      "attack": 5,
+      "defense": 9,
+      "damageMin": 2,
+      "damageMax": 4,
+      "hp": 20,
+      "speed": 4,
+      "initiative": 5,
+      "growth": 7,
+      "traits": [],
+      "description": "Stein, beseelt von glühenden Runen."
+    },
+    {
+      "id": "arkan_genie",
+      "name": "Dschinn",
+      "factionId": "arkanturn",
+      "tier": 3,
+      "cost": {
+        "GOLD": 280,
+        "GEMS": 1
+      },
+      "attack": 9,
+      "defense": 9,
+      "damageMin": 6,
+      "damageMax": 8,
+      "hp": 30,
+      "speed": 7,
+      "initiative": 10,
+      "growth": 5,
+      "traits": [
+        "flying",
+        "magic_strike"
+      ],
+      "description": "Wunscherfüllung mit Vorbehalt."
+    },
+    {
+      "id": "arkan_sturmelementar",
+      "name": "Sturmelementar",
+      "factionId": "arkanturn",
+      "tier": 4,
+      "cost": {
+        "GOLD": 780,
+        "GEMS": 3
+      },
+      "attack": 12,
+      "defense": 11,
+      "damageMin": 13,
+      "damageMax": 18,
+      "hp": 75,
+      "speed": 7,
+      "initiative": 11,
+      "growth": 3,
+      "traits": [
+        "flying",
+        "lightning_strike"
+      ],
+      "description": "Ein Wirbel aus Gewitter und Wut."
+    },
+    {
+      "id": "arkan_titan",
+      "name": "Arkantitan",
+      "factionId": "arkanturn",
+      "tier": 5,
+      "cost": {
+        "GOLD": 2800,
+        "GEMS": 8
+      },
+      "attack": 28,
+      "defense": 24,
+      "damageMin": 60,
+      "damageMax": 75,
+      "hp": 220,
+      "speed": 5,
+      "initiative": 9,
+      "growth": 2,
+      "traits": [
+        "lightning_strike",
+        "magic_strike"
+      ],
+      "description": "Sein Schwert ist ein gebundener Blitz."
+    }
+  ],
+  "heroClasses": [
+    {
+      "id": "schatten_blade",
+      "name": "Schattenklinge",
+      "factionId": "schattenkrone",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 2,
+        "POWER": 1,
+        "KNOWLEDGE": 2
+      },
+      "skillPool": [
+        "offense",
+        "logistics",
+        "necromancy",
+        "scouting",
+        "estates",
+        "luck"
+      ]
+    },
+    {
+      "id": "schatten_seher",
+      "name": "Nebelseher",
+      "factionId": "schattenkrone",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 3,
+        "KNOWLEDGE": 3
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "necromancy",
+        "learning",
+        "estates",
+        "luck"
+      ]
+    },
+    {
+      "id": "grau_krieger",
+      "name": "Raubkrieger",
+      "factionId": "graufurten",
+      "statWeights": {
+        "ATTACK": 4,
+        "DEFENSE": 2,
+        "POWER": 1,
+        "KNOWLEDGE": 1
+      },
+      "skillPool": [
+        "offense",
+        "defense_art",
+        "logistics",
+        "leadership",
+        "estates",
+        "luck"
+      ]
+    },
+    {
+      "id": "grau_schamane",
+      "name": "Schamane",
+      "factionId": "graufurten",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 2,
+        "POWER": 3,
+        "KNOWLEDGE": 2
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "leadership",
+        "learning",
+        "estates",
+        "luck"
+      ]
+    },
+    {
+      "id": "arkan_magier",
+      "name": "Turmmagier",
+      "factionId": "arkanturn",
+      "statWeights": {
+        "ATTACK": 1,
+        "DEFENSE": 1,
+        "POWER": 4,
+        "KNOWLEDGE": 4
+      },
+      "skillPool": [
+        "wisdom",
+        "sorcery",
+        "learning",
+        "archery",
+        "estates",
+        "luck"
+      ]
+    },
+    {
+      "id": "arkan_konstrukt",
+      "name": "Konstruktführer",
+      "factionId": "arkanturn",
+      "statWeights": {
+        "ATTACK": 3,
+        "DEFENSE": 3,
+        "POWER": 2,
+        "KNOWLEDGE": 2
+      },
+      "skillPool": [
+        "offense",
+        "defense_art",
+        "runecraft",
+        "logistics",
+        "estates",
+        "luck"
+      ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "varis_nachtwind",
+      "name": "Varis Nachtwind",
+      "title": "Klinge der Schattenkrone",
+      "classId": "schatten_blade",
+      "factionId": "schattenkrone",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "schatten_knecht",
+          "count": 18
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "portraitSeed": 71,
+      "biography": "Varis tötet schneller, als er betet. Sein Spitzname in drei Königreichen: 'Der Brief, der nie ankommt'."
+    },
+    {
+      "id": "selra_dunkelpanzer",
+      "name": "Selra Dunkelpanzer",
+      "title": "Wache der Tiefe",
+      "classId": "schatten_blade",
+      "factionId": "schattenkrone",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "schatten_knecht",
+          "count": 12
+        },
+        {
+          "creatureId": "schatten_spinnenbrut",
+          "count": 6
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [],
+      "portraitSeed": 72,
+      "biography": "Selra hat die Tiefen dreimal durchquert und kam jedes Mal mit einem neuen Narbenmuster zurück."
+    },
+    {
+      "id": "ilyra_nebelseher",
+      "name": "Ilyra Nebelseher",
+      "title": "Auge im Dunkel",
+      "classId": "schatten_seher",
+      "factionId": "schattenkrone",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "schatten_knecht",
+          "count": 14
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "weakness"
+      ],
+      "portraitSeed": 73,
+      "biography": "Ilyra sieht die Zukunft in Nebelfäden – meistens die, die ihr gefällt."
+    },
+    {
+      "id": "morgra_klingenschwur",
+      "name": "Morgra Klingenschwur",
+      "title": "Hüterin der Nachtklingen",
+      "classId": "schatten_seher",
+      "factionId": "schattenkrone",
+      "attack": 1,
+      "defense": 2,
+      "power": 2,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "schatten_spinnenbrut",
+          "count": 10
+        }
+      ],
+      "startSkills": [
+        "learning"
+      ],
+      "startSpells": [
+        "shadow_bolt"
+      ],
+      "portraitSeed": 74,
+      "biography": "Morgra schwor den Klingen ewige Treue. Die Klingen haben noch nicht widersprochen."
+    },
+    {
+      "id": "thael_nebelwanderer",
+      "name": "Thael Nebelwanderer",
+      "title": "Pfadfinder der Tiefe",
+      "classId": "schatten_blade",
+      "factionId": "schattenkrone",
+      "attack": 2,
+      "defense": 2,
+      "power": 2,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "schatten_knecht",
+          "count": 16
+        }
+      ],
+      "startSkills": [
+        "scouting"
+      ],
+      "startSpells": [],
+      "portraitSeed": 75,
+      "biography": "Thael kennt Tunnel, die auf keiner Karte existieren. Meistens enden sie nicht schlecht."
+    },
+    {
+      "id": "xyra_schwarzsattel",
+      "name": "Xyra Schwarzmähne",
+      "title": "Zähmerin der Hydra",
+      "classId": "schatten_seher",
+      "factionId": "schattenkrone",
+      "attack": 1,
+      "defense": 2,
+      "power": 2,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "schatten_spinnenbrut",
+          "count": 12
+        }
+      ],
+      "startSkills": [
+        "necromancy"
+      ],
+      "startSpells": [
+        "slow"
+      ],
+      "portraitSeed": 76,
+      "biography": "Xyra füttert ihre Hydra mit Lügen. Die Hydra bevorzugt Wahrheiten, aber Xyra hat keine übrig."
+    },
+    {
+      "id": "krogh_blutfaust",
+      "name": "Krogh Blutfaust",
+      "title": "Kriegshäuptling der Graufurten",
+      "classId": "grau_krieger",
+      "factionId": "graufurten",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "grau_kobold",
+          "count": 20
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "portraitSeed": 77,
+      "biography": "Krogh hat eine Faust aus Stahl und eine aus Knochen. Er kann sich nicht entscheiden, welche netter ist."
+    },
+    {
+      "id": "urga_wolfsmutter",
+      "name": "Urga Wolfsmutter",
+      "title": "Stammesmutter",
+      "classId": "grau_krieger",
+      "factionId": "graufurten",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "grau_kobold",
+          "count": 16
+        },
+        {
+          "creatureId": "grau_orc",
+          "count": 6
+        }
+      ],
+      "startSkills": [
+        "leadership"
+      ],
+      "startSpells": [],
+      "portraitSeed": 78,
+      "biography": "Urga zog zwanzig Welpen und einen Häuptling groß. Der Häuptling war schwieriger."
+    },
+    {
+      "id": "sharog_eisenzahn",
+      "name": "Sharog Eisenzahn",
+      "title": "Reiter des Graufelds",
+      "classId": "grau_krieger",
+      "factionId": "graufurten",
+      "attack": 3,
+      "defense": 1,
+      "power": 1,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "grau_kobold",
+          "count": 15
+        }
+      ],
+      "startSkills": [
+        "logistics"
+      ],
+      "startSpells": [],
+      "portraitSeed": 79,
+      "biography": "Sharog reitet schneller, als Rumoren trägt. Deshalb hört man ihn erst, wenn es zu spät ist."
+    },
+    {
+      "id": "mogr_donnerhand",
+      "name": "Mogr Donnerhand",
+      "title": "Schamane der Asche",
+      "classId": "grau_schamane",
+      "factionId": "graufurten",
+      "attack": 1,
+      "defense": 2,
+      "power": 3,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "grau_orc",
+          "count": 8
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "stone_spikes"
+      ],
+      "portraitSeed": 80,
+      "biography": "Mogr spricht mit dem Berg. Der Berg schweigt meistens, aber Mogr versteht auch das."
+    },
+    {
+      "id": "haska_grauauge",
+      "name": "Haska Grauauge",
+      "title": "Zeichendeuterin",
+      "classId": "grau_schamane",
+      "factionId": "graufurten",
+      "attack": 1,
+      "defense": 1,
+      "power": 2,
+      "knowledge": 3,
+      "startArmy": [
+        {
+          "creatureId": "grau_kobold",
+          "count": 12
+        }
+      ],
+      "startSkills": [
+        "learning"
+      ],
+      "startSpells": [
+        "weakness"
+      ],
+      "portraitSeed": 81,
+      "biography": "Haska liest Knochen wie andere Sterne. Ihre Prognosen sind pessimistisch, aber präzise."
+    },
+    {
+      "id": "brakk_knochenbrecher",
+      "name": "Brakk Knochenbrecher",
+      "title": "Schläfer der Wälder",
+      "classId": "grau_krieger",
+      "factionId": "graufurten",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "grau_orc",
+          "count": 7
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [],
+      "portraitSeed": 82,
+      "biography": "Brakk schläft im Schlachtgetümmel ein. Seine Feinde finden das unangenehm."
+    },
+    {
+      "id": "alaron_sternhagel",
+      "name": "Alaron Sternhagel",
+      "title": "Erster des Hochturms",
+      "classId": "arkan_magier",
+      "factionId": "arkanturn",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "arkan_schueler",
+          "count": 14
+        }
+      ],
+      "startSkills": [
+        "wisdom"
+      ],
+      "startSpells": [
+        "lightning"
+      ],
+      "portraitSeed": 83,
+      "biography": "Alaron hat 400 Bücher verfasst und keins gelesen. Genialität braucht keine Revision."
+    },
+    {
+      "id": "vessa_arkanta",
+      "name": "Vessa Arkanta",
+      "title": "Runenarchivarin",
+      "classId": "arkan_magier",
+      "factionId": "arkanturn",
+      "attack": 1,
+      "defense": 2,
+      "power": 2,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "arkan_schueler",
+          "count": 12
+        }
+      ],
+      "startSkills": [
+        "learning"
+      ],
+      "startSpells": [
+        "arcane_surge"
+      ],
+      "portraitSeed": 84,
+      "biography": "Vessa archiviert jeden Zauber, den sie sieht. Auch die schlechten. Besonders die schlechten."
+    },
+    {
+      "id": "ithran_silberquell",
+      "name": "Ithran Silberquell",
+      "title": "Konstrukteur",
+      "classId": "arkan_konstrukt",
+      "factionId": "arkanturn",
+      "attack": 2,
+      "defense": 3,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "arkan_golem",
+          "count": 8
+        }
+      ],
+      "startSkills": [
+        "defense_art"
+      ],
+      "startSpells": [],
+      "portraitSeed": 85,
+      "biography": "Ithran baut Golems wie andere Möbel – schnell, solide, mit Garantie."
+    },
+    {
+      "id": "zamir_turmwaechter",
+      "name": "Zamir Turmwächter",
+      "title": "Schwergewicht des Turms",
+      "classId": "arkan_konstrukt",
+      "factionId": "arkanturn",
+      "attack": 3,
+      "defense": 2,
+      "power": 1,
+      "knowledge": 1,
+      "startArmy": [
+        {
+          "creatureId": "arkan_golem",
+          "count": 6
+        },
+        {
+          "creatureId": "arkan_schueler",
+          "count": 10
+        }
+      ],
+      "startSkills": [
+        "offense"
+      ],
+      "startSpells": [],
+      "portraitSeed": 86,
+      "biography": "Zamir trägt seinen Turm im Herzen. Und manchmal einen Golem unter dem Arm."
+    },
+    {
+      "id": "lyra_sternenlicht",
+      "name": "Lyra Sternenlicht",
+      "title": "Beschwörerin der Dschinns",
+      "classId": "arkan_magier",
+      "factionId": "arkanturn",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "arkan_schueler",
+          "count": 10
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "arcane_surge"
+      ],
+      "portraitSeed": 87,
+      "biography": "Lyra beschwor ihren ersten Dschinn mit elf. Der Dschinn ist noch da. Auch sie."
+    },
+    {
+      "id": "odran_kugelmeister",
+      "name": "Odran Kugelmeister",
+      "title": "Blitzleser",
+      "classId": "arkan_magier",
+      "factionId": "arkanturn",
+      "attack": 1,
+      "defense": 1,
+      "power": 3,
+      "knowledge": 2,
+      "startArmy": [
+        {
+          "creatureId": "arkan_schueler",
+          "count": 13
+        }
+      ],
+      "startSkills": [
+        "sorcery"
+      ],
+      "startSpells": [
+        "lightning"
+      ],
+      "portraitSeed": 88,
+      "biography": "Odran liest Blitze wie andere Briefe. Die Antwort schickt er laut und verbrannt zurück."
+    }
+  ],
+  "buildings": [
+    {
+      "id": "schatten_core",
+      "name": "Dunkeldivan",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 1000
+      },
+      "requires": [],
+      "effects": {
+        "income_gold": 300
+      },
+      "description": "Herz der Schattenkrone. +300 Gold pro Tag."
+    },
+    {
+      "id": "schatten_dw1",
+      "name": "Schattennest",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 380,
+        "WOOD": 3
+      },
+      "requires": [],
+      "effects": {},
+      "creatureId": "schatten_knecht",
+      "description": "Rekrutiert Schattenknechte."
+    },
+    {
+      "id": "schatten_dw2",
+      "name": "Spinnenloch",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 850,
+        "WOOD": 7
+      },
+      "requires": [
+        "schatten_dw1"
+      ],
+      "effects": {},
+      "creatureId": "schatten_spinnenbrut",
+      "description": "Rekrutiert Spinnenbrut."
+    },
+    {
+      "id": "schatten_dw3",
+      "name": "Klingenhain",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 1800,
+        "CRYSTAL": 4
+      },
+      "requires": [
+        "schatten_dw2"
+      ],
+      "effects": {},
+      "creatureId": "schatten_nachtklinge",
+      "description": "Rekrutiert Nachtklingen."
+    },
+    {
+      "id": "schatten_dw4",
+      "name": "Minotaurenburg",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 3700,
+        "ORE": 8
+      },
+      "requires": [
+        "schatten_dw3"
+      ],
+      "effects": {},
+      "creatureId": "schatten_minotaur",
+      "description": "Rekrutiert Schattenminotauren."
+    },
+    {
+      "id": "schatten_dw5",
+      "name": "Hydrateich",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 8000,
+        "CRYSTAL": 10,
+        "GEMS": 6
+      },
+      "requires": [
+        "schatten_dw4"
+      ],
+      "effects": {},
+      "creatureId": "schatten_hydra",
+      "description": "Rekrutiert Nebelhydras."
+    },
+    {
+      "id": "schatten_altar",
+      "name": "Nebelaltar",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 2000,
+        "GEMS": 3
+      },
+      "requires": [
+        "schatten_core"
+      ],
+      "effects": {
+        "growth_pct": 15
+      },
+      "description": "+15% Kreaturen-Wachstum."
+    },
+    {
+      "id": "schatten_spiegelsaal",
+      "name": "Spiegelsaal",
+      "factionId": "schattenkrone",
+      "cost": {
+        "GOLD": 1500,
+        "GEMS": 2
+      },
+      "requires": [
+        "schatten_core"
+      ],
+      "effects": {
+        "spells": 1
+      },
+      "description": "Stufe-1-Zauber für Helden in der Stadt."
+    },
+    {
+      "id": "grau_core",
+      "name": "Kriegshalle",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 1000
+      },
+      "requires": [],
+      "effects": {
+        "income_gold": 300
+      },
+      "description": "Herz der Graufurten. +300 Gold pro Tag."
+    },
+    {
+      "id": "grau_dw1",
+      "name": "Koboldloch",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 350,
+        "WOOD": 3
+      },
+      "requires": [],
+      "effects": {},
+      "creatureId": "grau_kobold",
+      "description": "Rekrutiert Graukobolde."
+    },
+    {
+      "id": "grau_dw2",
+      "name": "Orklager",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 850,
+        "WOOD": 6
+      },
+      "requires": [
+        "grau_dw1"
+      ],
+      "effects": {},
+      "creatureId": "grau_orc",
+      "description": "Rekrutiert Orkriemer."
+    },
+    {
+      "id": "grau_dw3",
+      "name": "Wargstall",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 1750,
+        "WOOD": 8
+      },
+      "requires": [
+        "grau_dw2"
+      ],
+      "effects": {},
+      "creatureId": "grau_warg",
+      "description": "Rekrutiert Wargreiter."
+    },
+    {
+      "id": "grau_dw4",
+      "name": "Bluthuette",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 3800,
+        "ORE": 10
+      },
+      "requires": [
+        "grau_dw3"
+      ],
+      "effects": {},
+      "creatureId": "grau_blutorke",
+      "description": "Rekrutiert Blutorken."
+    },
+    {
+      "id": "grau_dw5",
+      "name": "Behemothfels",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 8000,
+        "ORE": 15
+      },
+      "requires": [
+        "grau_dw4"
+      ],
+      "effects": {},
+      "creatureId": "grau_behemoth",
+      "description": "Rekrutiert Graubehemoths."
+    },
+    {
+      "id": "grau_trommel",
+      "name": "Kriegstrommel",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 2000,
+        "WOOD": 10
+      },
+      "requires": [
+        "grau_core"
+      ],
+      "effects": {
+        "growth_pct": 15
+      },
+      "description": "+15% Kreaturen-Wachstum."
+    },
+    {
+      "id": "grau_fanggrube",
+      "name": "Fanggrube",
+      "factionId": "graufurten",
+      "cost": {
+        "GOLD": 1400,
+        "ORE": 5
+      },
+      "requires": [
+        "grau_core"
+      ],
+      "effects": {
+        "income_gold": 200
+      },
+      "description": "+200 Gold pro Tag aus Beute."
+    },
+    {
+      "id": "arkan_core",
+      "name": "Hochturm",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 1000
+      },
+      "requires": [],
+      "effects": {
+        "income_gold": 300
+      },
+      "description": "Herz des Arkanturns. +300 Gold pro Tag."
+    },
+    {
+      "id": "arkan_dw1",
+      "name": "Arkansaal",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 400,
+        "WOOD": 4
+      },
+      "requires": [],
+      "effects": {},
+      "creatureId": "arkan_schueler",
+      "description": "Rekrutiert Arkanschüler."
+    },
+    {
+      "id": "arkan_dw2",
+      "name": "Golemwerkstatt",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 900,
+        "ORE": 8
+      },
+      "requires": [
+        "arkan_dw1"
+      ],
+      "effects": {},
+      "creatureId": "arkan_golem",
+      "description": "Rekrutiert Runengolems."
+    },
+    {
+      "id": "arkan_dw3",
+      "name": "Dschinnlampe",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 1800,
+        "GEMS": 3
+      },
+      "requires": [
+        "arkan_dw2"
+      ],
+      "effects": {},
+      "creatureId": "arkan_genie",
+      "description": "Rekrutiert Dschinns."
+    },
+    {
+      "id": "arkan_dw4",
+      "name": "Elementartor",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 3800,
+        "GEMS": 6
+      },
+      "requires": [
+        "arkan_dw3"
+      ],
+      "effects": {},
+      "creatureId": "arkan_sturmelementar",
+      "description": "Rekrutiert Sturmelementare."
+    },
+    {
+      "id": "arkan_dw5",
+      "name": "Titanenschmiede",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 8000,
+        "GEMS": 10,
+        "CRYSTAL": 8
+      },
+      "requires": [
+        "arkan_dw4"
+      ],
+      "effects": {},
+      "creatureId": "arkan_titan",
+      "description": "Rekrutiert Arkantitanen."
+    },
+    {
+      "id": "arkan_observatorium",
+      "name": "Observatorium",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 1600,
+        "GEMS": 3
+      },
+      "requires": [
+        "arkan_core"
+      ],
+      "effects": {
+        "spells": 1
+      },
+      "description": "Stufe-1-Zauber für Helden in der Stadt."
+    },
+    {
+      "id": "arkan_bibliothek",
+      "name": "Arkane Bibliothek",
+      "factionId": "arkanturn",
+      "cost": {
+        "GOLD": 2200,
+        "CRYSTAL": 4
+      },
+      "requires": [
+        "arkan_core"
+      ],
+      "effects": {
+        "growth_pct": 15
+      },
+      "description": "+15% Kreaturen-Wachstum."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "shadow_throne",
+      "name": "Schatten über dem Thron",
+      "description": "Die Schattenkrone erhebt sich aus der Tiefe – ihr erstes Ziel: die Aschenberge.",
+      "mapW": 28,
+      "mapH": 20,
+      "seed": 0,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "schattenkrone",
+          "isHuman": true,
+          "heroDefId": "varis_nachtwind",
+          "townName": "Dunkeldivan",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Glutlegion",
+          "factionId": "aschenpakt",
+          "isHuman": false,
+          "heroDefId": "malgar_souldrinker",
+          "townName": "Glutfeste",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 9,
+        "chests": 6,
+        "artifacts": 3,
+        "guards": 10,
+        "guardPowerBase": 120,
+        "guardPowerScale": 90
+      },
+      "dayLimit": null
+    },
+    {
+      "id": "grey_assault",
+      "name": "Der Graue Ansturm",
+      "description": "Die Graufurten brechen aus den Aschenbergen. Haltet die Lichtwacht – um jeden Preis.",
+      "mapW": 28,
+      "mapH": 20,
+      "seed": 0,
+      "players": [
+        {
+          "color": "BLUE",
+          "name": "Spieler",
+          "factionId": "sonnenbund",
+          "isHuman": true,
+          "heroDefId": "alaric_dawnblade",
+          "townName": "Lichtwacht",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        },
+        {
+          "color": "RED",
+          "name": "Graufurten",
+          "factionId": "graufurten",
+          "isHuman": false,
+          "heroDefId": "krogh_blutfaust",
+          "townName": "Kriegshalle",
+          "startResources": {
+            "GOLD": 5000,
+            "WOOD": 20,
+            "ORE": 20
+          }
+        }
+      ],
+      "proc": {
+        "goldMines": 2,
+        "sawmills": 2,
+        "orePits": 2,
+        "crystalMines": 1,
+        "gemMines": 1,
+        "aetherMines": 1,
+        "piles": 9,
+        "chests": 6,
+        "artifacts": 3,
+        "guards": 10,
+        "guardPowerBase": 120,
+        "guardPowerScale": 90
+      },
+      "dayLimit": null
+    }
+  ],
+  "campaigns": [],
+  "texts": {
+    "lore_shadowcrown": "Die Schattenkrone kennt keinen Himmel. Ihre Herrscher nennen die Tiefe 'Zuhause' – und alles darüber 'Beute'.",
+    "lore_greyfields": "Die Graufurten bauen keine Chroniken. Sie bauen Waffen und vergessen beides nicht.",
+    "lore_arcanturn": "Im Arkanturn wird Wissen in Kristallen gespeichert. Weisheit leider nicht."
+  }
+}
