@@ -1,3 +1,10 @@
+# ⚔️ Eldoria Warlords 1.0 — „Gold-Edition"
+
+> Der HoMM5-Nachfolger für Android: 8 Fraktionen, 21 Szenarien, 7 Kampagnen,
+> Hex-3D-Karten bis 41×29, Belagerungen, Boss-Battles, Dynastie, Hotseat,
+> Autosim-verifiziertes Balancing (alle 28 Matchups im 30–70 %-Band),
+> Content-KI-Pipeline, DE/EN, Sound & generative Musik — in EINER APK.
+
 # ⚔️ Eldoria Warlords
 
 Rundenbasiertes Fantasy-Strategiespiel für Android nach dem Gameplay-Konzept von

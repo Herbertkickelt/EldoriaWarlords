@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import com.eldoria.warlords.core.CampaignSystem
 import com.eldoria.warlords.core.Dynasty
 import com.eldoria.warlords.core.DynastySystem
+import com.eldoria.warlords.ui.Music
 import com.eldoria.warlords.core.GameSettings
 import com.eldoria.warlords.core.SettingsSystem
 import com.eldoria.warlords.core.CombatEngine
@@ -64,11 +65,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     init {
         settings = SettingsSystem.fromJson(runCatching { settingsFile.readText() }.getOrNull())
         Sfx.enabled = settings.sound
+        Music.enabled = settings.music
     }
 
     fun updateSettings(transform: (GameSettings) -> GameSettings) {
         settings = transform(settings)
         Sfx.enabled = settings.sound
+        Music.enabled = settings.music
+        if (!settings.music) Music.stop()
         runCatching { settingsFile.writeText(SettingsSystem.toJson(settings)) }
     }
 

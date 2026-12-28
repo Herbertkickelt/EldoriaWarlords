@@ -33,6 +33,14 @@ fun EldoriaApp(vm: GameViewModel = viewModel()) {
 
     // Kampagnen-Fortschritt sicherstellen, sobald ein Sieger feststeht
     val winnerId = state?.winner
+    val inGame = state != null
+    androidx.compose.runtime.LaunchedEffect(inGame) {
+        if (inGame && vm.settings.music) com.eldoria.warlords.ui.Music.start()
+        else com.eldoria.warlords.ui.Music.stop()
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { com.eldoria.warlords.ui.Music.stop() }
+    }
     androidx.compose.runtime.LaunchedEffect(winnerId) {
         if (winnerId != null) {
             vm.handleCampaignOutcome()

@@ -503,6 +503,9 @@ private fun OptionsScreen(vm: GameViewModel, onBack: () -> Unit) {
                 ToggleRow(L("sound"), vm.settings.sound, L("on"), L("off")) {
                     vm.updateSettings { it.copy(sound = it.sound.not()) }
                 }
+                ToggleRow(L("music"), vm.settings.music, L("on"), L("off")) {
+                    vm.updateSettings { it.copy(music = it.music.not()) }
+                }
                 Text(
                     if (vm.settings.language == "en")
                         "Tip: Disable nature details on large maps (41×29) for slow devices."

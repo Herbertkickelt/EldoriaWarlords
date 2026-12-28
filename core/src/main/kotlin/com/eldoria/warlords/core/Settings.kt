@@ -11,7 +11,8 @@ data class GameSettings(
     val animations: Boolean = true,    // Puls-/Anim-Effekte
     val showReachable: Boolean = true,  // erreichbare Felder hervorheben
     val tutorialDone: Boolean = false, // Tutorial-Overlay bereits gezeigt
-    val sound: Boolean = true          // Sound-Effekte
+    val sound: Boolean = true,         // Sound-Effekte
+    val music: Boolean = true          // Ambient-Musik
 )
 
 object SettingsSystem {
@@ -54,6 +55,7 @@ object L {
         "animations" to "Animationen (Puls-Effekte)",
         "reachable" to "Wege-Hervorhebung",
         "sound" to "🔊 Sound-Effekte",
+        "music" to "🎵 Ambient-Musik",
         "on" to "An",
         "off" to "Aus",
         "back" to "‹ Zurück",
@@ -94,6 +96,7 @@ object L {
         "animations" to "Animations (pulse effects)",
         "reachable" to "Path highlighting",
         "sound" to "🔊 Sound effects",
+        "music" to "🎵 Ambient music",
         "on" to "On",
         "off" to "Off",
         "back" to "‹ Back",
