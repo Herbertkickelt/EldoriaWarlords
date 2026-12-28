@@ -14,8 +14,8 @@ class GameEngineTest {
     @Test
     fun `newGame erzeugt gueltige Welt`() {
         val s = GameEngine.newGame(content, "first_sparks", forcedSeed = 42)
-        assertEquals(24, s.mapW)
-        assertEquals(18, s.mapH)
+        assertEquals(28, s.mapW)
+        assertEquals(20, s.mapH)
         assertEquals(2, s.players.size)
         assertEquals(2, s.towns.size)
         assertTrue(s.heroes.isNotEmpty())
@@ -334,8 +334,8 @@ class Scenario2Test {
     @Test
     fun `Aschenmarsch generierbar mit 3 Spielern`() {
         val s = GameEngine.newGame(content, "ashen_march", forcedSeed = 21)
-        assertEquals(29, s.mapW)
-        assertEquals(21, s.mapH)
+        assertEquals(35, s.mapW)
+        assertEquals(25, s.mapH)
         assertEquals(3, s.players.size)
         assertEquals(3, s.towns.size)
         assertTrue(s.heroes.size >= 3)
@@ -393,8 +393,8 @@ class ScenarioGenTest {
             val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = i + 1)
             assertEquals(3, s.players.size)
             assertTrue(s.players[0].isHuman)
-            assertEquals(31, s.mapW)
-            assertEquals(23, s.mapH)
+            assertEquals(39, s.mapW)
+            assertEquals(29, s.mapH)
             assertEquals(3, s.towns.size)
             assertTrue(s.heroes.size >= 3)
             // Helden-Definitionen existieren
@@ -420,8 +420,8 @@ class ScenarioGenTest {
         assertEquals(4, scenario.players.size)
         assertEquals(2, scenario.players.count { it.isHuman })
         val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = 42)
-        assertEquals(41, s.mapW)
-        assertEquals(29, s.mapH)
+        assertEquals(49, s.mapW)
+        assertEquals(35, s.mapH)
         assertEquals(4, s.towns.size)
         // harte Wächter
         assertTrue(scenario.proc.guardPowerBase > 120)
@@ -1077,7 +1077,7 @@ class MapConnectivityTest {
 
     @Test
     fun `Zufallskarten sind gross und vernetzt`() {
-        listOf("small" to (25 to 19), "medium" to (31 to 23), "large" to (41 to 29)).forEach { (size, wh) ->
+        listOf("small" to (31 to 23), "medium" to (39 to 29), "large" to (49 to 35)).forEach { (size, wh) ->
             val scenario = ScenarioGen.generate(
                 content,
                 ScenarioGen.Options(playerFaction = "sonnenbund", aiOpponents = 1, mapSize = size),

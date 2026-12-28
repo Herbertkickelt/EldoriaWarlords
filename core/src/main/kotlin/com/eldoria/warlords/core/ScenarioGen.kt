@@ -1,6 +1,7 @@
 package com.eldoria.warlords.core
 
 import kotlinx.serialization.json.Json
+import kotlin.math.max
 import kotlin.random.Random
 
 /**
@@ -21,10 +22,11 @@ object ScenarioGen {
     private val COLORS = listOf("BLUE", "RED", "GREEN", "YELLOW")
 
     fun generate(content: GameContent, opts: Options, rng: Random): ScenarioDef {
+        // HoMM6-Standard: grosse, dicht bevoelkerte Karten
         val (w, h) = when (opts.mapSize) {
-            "small" -> 25 to 19
-            "large" -> 41 to 29
-            else -> 31 to 23
+            "small" -> 31 to 23
+            "large" -> 49 to 35
+            else -> 39 to 29
         }
 
         val humans = 1 + (if (opts.secondPlayerFaction != null) 1 else 0)
@@ -75,12 +77,12 @@ object ScenarioGen {
         }
 
         val hard = if (opts.difficulty >= 1) 1.35f else 1.0f
-        val (guards, mines, specials) = when (opts.mapSize) {
-            "small" -> Triple(8, 1, 1)
-            "large" -> Triple(15, 3, 3)
-            else -> Triple(11, 2, 2)
-        }
-        val rare = (mines / 2).coerceAtLeast(1)
+        val areaFactor = (w.toDouble() * h) / (39.0 * 29.0)
+        fun sc(n: Int) = max(1, Math.round(n * areaFactor).toInt())
+        val guards = sc(12)
+        val mines = max(1, Math.round(2 * areaFactor).toInt())
+        val specials = sc(2)
+        val rare = max(1, (mines / 2))
 
         return ScenarioDef(
             id = "random_${rng.nextInt(100000)}",
@@ -91,14 +93,14 @@ object ScenarioGen {
             proc = ProceduralConfig(
                 goldMines = mines + 1, sawmills = mines, orePits = mines,
                 crystalMines = rare, gemMines = rare, aetherMines = rare,
-                piles = guards - 2,
-                chests = (guards / 2).coerceAtLeast(4),
-                artifacts = (guards / 3).coerceAtLeast(2),
                 guards = guards,
-                banks = specials,
-                shrines = specials,
-                wheels = specials,
-                aocForts = specials,
+                piles = sc(12),
+                chests = sc(7),
+                artifacts = sc(4),
+                banks = sc(2),
+                shrines = sc(2),
+                wheels = sc(2),
+                aocForts = sc(2),
                 ashas = 1,
                 guardPowerBase = (120 * hard).toInt(),
                 guardPowerScale = (90 * hard).toInt()

@@ -1238,24 +1238,29 @@ object GameEngine {
         state: GameState, content: GameContent,
         townId: String, heroId: String?, stackIndex: Int
     ): Pair<CreatureDef, Map<Resource, Int>>? {
-        val town = state.town(townId) ?: return null
-        if (town.owner != state.activePlayer) return null
+        fun no(reason: String): Pair<CreatureDef, Map<Resource, Int>>? {
+            println("UPDBG2 " + reason)
+            return null
+        }
+        val town = state.town(townId) ?: return no("town fehlt")
+        if (town.owner != state.activePlayer) return no("owner!=active")
         val stack = if (heroId != null) {
-            val hero = state.hero(heroId) ?: return null
-            if (hero.inTownId != townId) return null
+            val hero = state.hero(heroId) ?: return no("hero fehlt")
+            if (hero.inTownId != townId) return no("hero nicht in town")
             hero.army.stacks.getOrNull(stackIndex)
         } else {
             town.garrison.stacks.getOrNull(stackIndex)
-        } ?: return null
-        if (stack.count <= 0) return null
-        val base = content.creature(stack.creatureId) ?: return null
-        val upId = base.upgradesTo ?: return null
-        val up = content.creature(upId) ?: return null
-        if (town.buildings.none { bId ->
-                val b = content.building(bId)
-                b != null && b.effects.containsKey("upgrade") && b.creatureId == upId
-            }
-        ) return null
+        } ?: return no("stack fehlt")
+        if (stack.count <= 0) return no("stack leer")
+        val base = content.creature(stack.creatureId) ?: return no("base fehlt")
+        println("UPDBG2 base=" + stack.creatureId + " upTo=" + base.upgradesTo)
+        val upId = base.upgradesTo ?: return no("upgradesTo fehlt")
+        val up = content.creature(upId) ?: return no("up fehlt")
+        val hasUp = town.buildings.any { bId ->
+            val b = content.building(bId)
+            b != null && b.effects.containsKey("upgrade") && b.creatureId == upId
+        }
+        if (!hasUp) return no("kein Upgrade-Gebaeude fuer " + upId + " | bld=" + town.buildings)
         var diff = emptyMap<Resource, Int>()
         up.cost.forEach { (res, v) ->
             val d = v - (base.cost[res] ?: 0)
