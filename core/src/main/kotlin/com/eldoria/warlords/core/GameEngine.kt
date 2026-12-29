@@ -1473,6 +1473,24 @@ object GameEngine {
         )
     }
 
+    /** K3-19: Attribut-Wahl des Level-Ups anwenden. */
+    fun chooseLevelUpStat(state: GameState, heroId: String, statCode: String): GameState {
+        val hero = state.hero(heroId) ?: return state
+        if (hero.pendingLevelUps <= 0) return state
+        val updated = HeroSystem.chooseLevelUpStat(hero, statCode)
+        var s2 = state.copy(heroes = state.heroes.map { if (it.id == heroId) updated else it })
+        // Level-Up kann auch hier abschliessen (Skill schon gewaehlt)
+        if (s2.dynasty != null && s2.dynasty!!.appliesToPlayer == hero.owner &&
+            updated.pendingLevelUps < hero.pendingLevelUps) {
+            s2 = s2.copy(dynasty = DynastySystem.onHeroLevel(s2.dynasty!!))
+        }
+        val label = when (statCode) {
+            "ATTACK" -> "Angriff"; "DEFENSE" -> "Verteidigung"
+            "POWER" -> "Zauberkraft"; else -> "Wissen"
+        }
+        return appendLog(s2, "⬆ ${hero.name}: +1 $label.")
+    }
+
     // ============================================================
     //  Schlachtauswertung
     // ============================================================

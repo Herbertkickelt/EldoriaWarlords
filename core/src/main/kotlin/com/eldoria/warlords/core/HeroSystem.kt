@@ -104,13 +104,11 @@ object HeroSystem {
         while (h.xp >= xpForLevel(h.level + 1) && levelGuard++ < 500) {
             h = h.copy(level = h.level + 1)
             pending++
-            // Primärattribut nach Klassengewichtung
-            val cls = content.heroClasses[h.defId.let { content.heroDef(it)?.classId }] ?:
-                content.heroDef(h.defId)?.let { content.heroClasses[it.classId] }
-            h = h.copy(baseAtk = h.baseAtk + rollStat(cls, "ATTACK", rng))
-            h = h.copy(baseDef = h.baseDef + rollStat(cls, "DEFENSE", rng))
-            h = h.copy(basePow = h.basePow + rollStat(cls, "POWER", rng))
-            h = h.copy(baseKnow = h.baseKnow + rollStat(cls, "KNOWLEDGE", rng))
+            // K3-19: Attribute waehlt der SPIELER (3 Kandidaten je Level-Up,
+            // klassengewichtet) statt automatischem Wuerfelwurf
+            if (h.levelUpStatChoices.isEmpty()) {
+                h = h.copy(levelUpStatChoices = offerStats(heroClassOf(h, content), rng))
+            }
         }
         h = h.copy(pendingLevelUps = pending)
         if (h.pendingLevelUps > 0 && h.levelUpChoices.isEmpty()) {
@@ -119,9 +117,43 @@ object HeroSystem {
         return h
     }
 
-    private fun rollStat(cls: HeroClassDef?, code: String, rng: kotlin.random.Random): Int {
-        val weight = (cls?.statWeights?.get(code) ?: 1).coerceAtLeast(0)
-        return if (weight <= 0) 0 else if (rng.nextInt(10) < weight) 1 else 0
+    private fun heroClassOf(h: HeroInstance, content: GameContent): HeroClassDef? =
+        content.heroClasses[h.defId.let { content.heroDef(it)?.classId }]
+            ?: content.heroDef(h.defId)?.let { content.heroClasses[it.classId] }
+
+    /**
+     * K3-19 – drei Attribut-Kandidaten fuer den Level-Up, gewichtet nach
+     * Klassen-StatWeights (0 = Kandidat ausgeschlossen, Default 1).
+     */
+    private fun offerStats(cls: HeroClassDef?, rng: kotlin.random.Random): List<String> {
+        val all = listOf("ATTACK", "DEFENSE", "POWER", "KNOWLEDGE")
+        val weights = all.associateWith { (cls?.statWeights?.get(it) ?: 1).coerceAtLeast(0) }
+        val candidates = all.filter { weights[it]!! > 0 }
+        // gewichtete Auswahl ohne Zuruecklegen: 3 Zuege, Gewicht als Vielfache
+        val pool = mutableListOf<String>()
+        candidates.forEach { c -> repeat(weights[c]!!) { pool.add(c) } }
+        val picked = mutableListOf<String>()
+        repeat(3) {
+            if (pool.isEmpty()) return@repeat
+            val chosen = pool[rng.nextInt(pool.size)]
+            picked.add(chosen)
+            pool.removeAll { it == chosen }
+        }
+        return picked.distinct()
+    }
+
+    /** K3-19 – Attribut-Entscheidung anwenden (+1 auf den Basiswert). */
+    fun chooseLevelUpStat(hero: HeroInstance, statCode: String): HeroInstance {
+        if (hero.pendingLevelUps <= 0) return hero
+        if (statCode !in hero.levelUpStatChoices) return hero
+        val h = when (statCode) {
+            "ATTACK" -> hero.copy(baseAtk = hero.baseAtk + 1)
+            "DEFENSE" -> hero.copy(baseDef = hero.baseDef + 1)
+            "POWER" -> hero.copy(basePow = hero.basePow + 1)
+            "KNOWLEDGE" -> hero.copy(baseKnow = hero.baseKnow + 1)
+            else -> return hero
+        }.let { it.copy(levelUpStatChoices = emptyList()) }
+        return closeLevelUpIfDone(h)
     }
 
     /** Zwei Skill-Vorschläge für den Level-Up. */
@@ -143,12 +175,34 @@ object HeroSystem {
         val def = content.skill(skillId) ?: return hero
         if ((hero.skills[skillId] ?: 0) >= def.maxLevel) return hero
 
-        var h = hero.copy(
+        val h = hero.copy(
             skills = hero.skills + (skillId to ((hero.skills[skillId] ?: 0) + 1)),
-            pendingLevelUps = hero.pendingLevelUps - 1
+            levelUpChoices = emptyList()
         )
-        h = if (h.pendingLevelUps > 0) h.copy(levelUpChoices = offerSkills(h, content, rng))
-        else h.copy(levelUpChoices = emptyList())
+        return closeLevelUpIfDone(h, content, rng)
+    }
+
+    /**
+     * K3-19: Ein Level-Up gilt als abgeschlossen, wenn Attribut- UND Skill-
+     * Wahl getroffen sind (alte Saves ohne Attribut-Kandidaten schliessen mit
+     * der Skill-Wahl). Danach oeffnet der naechste offene Level beide Wahlen.
+     */
+    private fun closeLevelUpIfDone(
+        hero: HeroInstance,
+        content: GameContent? = null,
+        rng: kotlin.random.Random? = null
+    ): HeroInstance {
+        var h = hero
+        if (h.levelUpChoices.isNotEmpty() || h.levelUpStatChoices.isNotEmpty()) return h
+        if (h.pendingLevelUps > 0) {
+            h = h.copy(pendingLevelUps = h.pendingLevelUps - 1)
+        }
+        if (h.pendingLevelUps > 0 && content != null && rng != null) {
+            h = h.copy(
+                levelUpChoices = offerSkills(h, content, rng),
+                levelUpStatChoices = offerStats(heroClassOf(h, content), rng)
+            )
+        }
         return h
     }
 

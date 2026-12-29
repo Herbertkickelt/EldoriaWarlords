@@ -612,6 +612,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    /** K3-19: Attribut-Bonus des Level-Ups waehlen. */
+    fun chooseLevelUpStat(heroId: String, statCode: String) {
+        val s = state ?: return
+        state = GameEngine.chooseLevelUpStat(s, heroId, statCode)
+        persist()
+    }
+
     // ------------------------------------------------------------
     //  Schlacht
     // ------------------------------------------------------------
@@ -713,7 +720,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun levelUpPendingHero(): com.eldoria.warlords.core.HeroInstance? {
         val s = state ?: return null
         return s.heroes.firstOrNull {
-            it.alive && it.owner == s.activePlayer && it.pendingLevelUps > 0 && it.levelUpChoices.isNotEmpty()
+            it.alive && it.owner == s.activePlayer && it.pendingLevelUps > 0 &&
+                (it.levelUpChoices.isNotEmpty() || it.levelUpStatChoices.isNotEmpty())
         }
     }
 

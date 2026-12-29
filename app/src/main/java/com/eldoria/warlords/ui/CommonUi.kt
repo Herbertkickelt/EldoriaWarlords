@@ -124,17 +124,45 @@ fun LogOverlay(state: GameState, modifier: Modifier = Modifier) {
 
 @Composable
 fun LevelUpDialog(vm: GameViewModel, hero: HeroInstance) {
+    val statLabel = mapOf(
+        "ATTACK" to "⚔ +1 Angriff",
+        "DEFENSE" to "🛡 +1 Verteidigung",
+        "POWER" to "✨ +1 Zauberkraft",
+        "KNOWLEDGE" to "📘 +1 Wissen"
+    )
     EldoriaDialog(
         onDismissRequest = {},
         title = "Level ${'$'}{hero.level}",
         icon = GI.XP,
         dismissEnabled = false,
         content = {
-            Text(
-                "${'$'}{hero.name} steigt auf – wähle eine Fähigkeit:",
-                color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Serif
-            )
-            Spacer(Modifier.height(10.dp))
+            // K3-19: Attribut-Wahl (3 Kandidaten, klassengewichtet)
+            if (hero.levelUpStatChoices.isNotEmpty()) {
+                Text(
+                    "${'$'}{hero.name} steigt auf – wähle einen Attribut-Bonus:",
+                    color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Serif
+                )
+                Spacer(Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    hero.levelUpStatChoices.forEach { stat ->
+                        ChoiceChip(
+                            text = statLabel[stat] ?: stat,
+                            selected = false,
+                            onClick = { vm.chooseLevelUpStat(hero.id, stat) },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = GI.STAR
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+            if (hero.levelUpChoices.isNotEmpty()) {
+                Text(
+                    "… und eine Fähigkeit:",
+                    color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Serif
+                )
+                Spacer(Modifier.height(10.dp))
+            }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 hero.levelUpChoices.forEach { skillId ->
                     val skill = vm.content.skill(skillId)

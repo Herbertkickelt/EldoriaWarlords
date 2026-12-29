@@ -219,6 +219,9 @@ data class HeroInstance(
     val mana: Int = 0,
     val pendingLevelUps: Int = 0,
     val levelUpChoices: List<String> = emptyList(),
+    // K3-19: offene Attribut-Wahl des aktuellen Level-Ups (3 Kandidaten,
+    // klassengewichtet; leer = alte Saves / schon gewaehlt)
+    val levelUpStatChoices: List<String> = emptyList(),
     val warMachines: List<String> = emptyList(),  // BALLISTA, CATAPULT, TENT, AMMO
     val alive: Boolean = true
 )
