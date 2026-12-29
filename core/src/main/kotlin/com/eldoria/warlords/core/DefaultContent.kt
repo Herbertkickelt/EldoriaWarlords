@@ -21,9 +21,10 @@ val DEFAULT_CONTENT_JSON = """
     {
       "id": "aschenpakt",
       "name": "Aschenpakt",
-      "description": "Geschmiedet aus dem Splitterfall: Dämonenlorden, die Asche und Seele gleich preisen.",
+      "description": "Geschmiedet aus dem Splitterfall: Dämonenlorden, die Asche und Seele gleich preisen. Passiv: +15% Nahkampfschaden.",
       "moraleBonus": 0,
-      "luckBonus": 0
+      "luckBonus": 0,
+      "passives": ["melee_master"]
     }
   ],
   "creatures": [

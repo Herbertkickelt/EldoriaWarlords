@@ -6,10 +6,11 @@
     {
       "id": "schattenkrone",
       "name": "Schattenkrone",
-      "description": "Dunkle Elfen aus den Tiefen: Intrige, Klinge und Nebelhydra.",
+      "description": "Dunkle Elfen aus den Tiefen: Intrige, Klinge und Nebelhydra. Passiv: keine Moral (weder Furcht noch Mut).",
       "moraleBonus": 0,
       "luckBonus": 0,
-      "balanceFactor": 0.88
+      "balanceFactor": 0.88,
+      "passives": ["no_morale"]
     },
     {
       "id": "graufurten",
@@ -22,10 +23,11 @@
     {
       "id": "arkanturn",
       "name": "Arkanturn",
-      "description": "Magier des reinsten Wissens: Golems, Dschinns und Sternenblitze.",
+      "description": "Magier des reinsten Wissens: Golems, Dschinns und Sternenblitze. Passiv: -25% erlittener Zauberschaden.",
       "moraleBonus": 0,
       "luckBonus": 1,
-      "balanceFactor": 0.88
+      "balanceFactor": 0.88,
+      "passives": ["spellward"]
     }
   ],
   "creatures": [

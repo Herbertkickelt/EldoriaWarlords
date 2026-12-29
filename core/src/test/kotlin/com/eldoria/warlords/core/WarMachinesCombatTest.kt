@@ -214,7 +214,10 @@ class WarMachinesCombatTest {
 
     @Test
     fun `Pitlord zerschmettert Schutz-Buffs des Opfers`() {
-        val (s0, b0) = setup(attackerArmy = Army(listOf(Stack("ash_pitlord", 3))), defenderArmy = Army(listOf(Stack("sun_militia", 50))))
+        // 60 statt 50 Miliz: Aschenpakt-Passiv melee_master (+15% Nahkampf seit
+        // K3-06) wuerde 50 Miliz (400 HP) sonst one-shot, Schildbrecher braucht
+        // ein ueberlebendes Opfer
+        val (s0, b0) = setup(attackerArmy = Army(listOf(Stack("ash_pitlord", 3))), defenderArmy = Army(listOf(Stack("sun_militia", 60))))
         val pitlord = b0.stacks.first { it.creatureId == "ash_pitlord" }
         val foe = b0.stacks.first { it.side == 1 }
         val shielded = b0.copy(

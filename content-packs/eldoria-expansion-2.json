@@ -6,10 +6,11 @@
     {
       "id": "wellenreich",
       "name": "Wellenreich",
-      "description": "Das Volk der ersten Flut kämpft mit Gezeiten, Sturm und Perlenlicht. Was die See geformt hat, zerbricht nicht leicht.",
+      "description": "Das Volk der ersten Flut kämpft mit Gezeiten, Sturm und Perlenlicht. Was die See geformt hat, zerbricht nicht leicht. Passiv: +15% Fernkampfschaden.",
       "moraleBonus": 0,
       "luckBonus": 1,
-      "balanceFactor": 1.05
+      "balanceFactor": 1.05,
+      "passives": ["ranged_master"]
     },
     {
       "id": "himmelsschmiede",

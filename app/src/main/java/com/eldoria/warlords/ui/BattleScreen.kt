@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eldoria.warlords.core.BattleStack
 import com.eldoria.warlords.core.CombatEngine
+import com.eldoria.warlords.core.Resource
 import com.eldoria.warlords.core.creatureScore
 import kotlin.math.min
 
@@ -470,6 +471,19 @@ fun BattleScreen(vm: GameViewModel) {
                 Spacer(Modifier.weight(1f))
             }
             OrnateButton("Auto", onClick = { vm.battleAutoResolve() }, icon = GI.AUTO)
+            // K1-14 Kapitulation: Loesegeld kaufen die Armee komplett frei
+            // (Flucht kostet nur die Rumpfarmee, Kapitulation nur Gold)
+            val capCost = remember(battle) { vm.battleCapitulationCost() }
+            if (!battle.finished && capCost > 0) {
+                val gold = state.player(battle.attackerPlayer).resources[Resource.GOLD] ?: 0
+                OrnateButton(
+                    "Kapitulieren (${capCost}g)",
+                    onClick = { vm.battleCapitulate() },
+                    enabled = gold >= capCost,
+                    icon = GI.GOLD,
+                    accent = GoldDark
+                )
+            }
             if (battle.siege || battle.source.startsWith("bank") || battle.source.startsWith("guard")) {
                 OrnateButton("Fliehen", onClick = { vm.battleFlee() }, icon = GI.FLEE, accent = Blood)
             }

@@ -670,6 +670,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    /** K1-14: Loesegeld der aktuellen Angreifer-Armee (0 = nicht verfuegbar). */
+    fun battleCapitulationCost(): Int =
+        state?.battle?.let { CombatEngine.capitulationCost(it, content) } ?: 0
+
+    fun battleCapitulate() {
+        val s = state ?: return
+        state = CombatEngine.attackerCapitulate(s, content)
+        afterBattleAction()
+        persist()
+    }
+
     fun battleAutoResolve() {
         val s = state ?: return
         Sfx.battle()

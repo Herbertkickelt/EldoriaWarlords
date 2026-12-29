@@ -160,7 +160,12 @@ data class FactionDef(
     val description: String = "",
     val moraleBonus: Int = 0,
     val luckBonus: Int = 0,
-    val balanceFactor: Double = 1.0   // Attrition-Balance-Schraube (Autosim)
+    val balanceFactor: Double = 1.0,   // Attrition-Balance-Schraube (Autosim)
+    // K3-06 Fraktions-Passivboni (feste Regeln, Werte in CombatEngine):
+    // no_morale (Moral komplett neutralisiert), melee_master (+15% Nahkampf-
+    // schaden), ranged_master (+15% Fernkampfschaden), spellward (-25% er-
+    // littener Zauberschaden)
+    val passives: List<String> = emptyList()
 )
 
 @Serializable
@@ -398,7 +403,9 @@ data class BattleState(
     val siege: Boolean = false,
     val walls: List<Int> = emptyList(),
     // Angreifer ist geflohen (Held überlebt mit Rumpfarmee)
-    val fled: Boolean = false
+    val fled: Boolean = false,
+    // K1-14: Angreifer hat kapituliert (Lösegeld gezahlt, Armee überlebt komplett)
+    val capitulated: Boolean = false
 )
 
 // ============================================================

@@ -334,10 +334,7 @@ object CombatEngine {
                 b = nextInQueue(ctx, b)
                 continue
             }
-            val heroId = if (stack.side == 0) b.attackerHeroId else b.defenderHeroId
-            val hero = heroId?.let { ctx.state.hero(it) }
-            val morale = (hero?.let { HeroSystem.heroStats(it, ctx.content).morale } ?: 0) +
-                (ctx.content.faction(creatureFaction(stack, ctx.content))?.moraleBonus ?: 0)
+            val morale = stackMorale(ctx, b, stack)
             val rollSeed = ctx.state.seed * 131 + b.round * 17 + stack.id
             if (morale < 0 && Random(rollSeed).nextInt(100) < -morale * 5) {
                 b = log(b, "😱 ${stackName(stack, ctx.content)} – gelähmt von schlechter Moral!")
@@ -347,6 +344,20 @@ object CombatEngine {
             break
         }
         return b
+    }
+
+    /**
+     * K3-06: effektive Moral eines Stacks (Held + Fraktion). Passiv
+     * no_morale (Untote/Pilz-Scharen) neutralisiert Moral KOMPLETT –
+     * weder Furcht-Lähmung noch Moral-Extrazüge.
+     */
+    private fun stackMorale(ctx: Ctx, battle: BattleState, stack: BattleStack): Int {
+        val faction = ctx.content.faction(creatureFaction(stack, ctx.content))
+        if (faction?.passives?.contains("no_morale") == true) return 0
+        val heroId = if (stack.side == 0) battle.attackerHeroId else battle.defenderHeroId
+        val hero = heroId?.let { ctx.state.hero(it) }
+        return (hero?.let { HeroSystem.heroStats(it, ctx.content).morale } ?: 0) +
+            (faction?.moraleBonus ?: 0)
     }
 
     private fun nextInQueue(ctx: Ctx, battle: BattleState): BattleState {
@@ -655,6 +666,47 @@ object CombatEngine {
         return state.copy(battle = b)
     }
 
+    /**
+     * K1-14 – Lösegeld der aktuellen Angreifer-Armee: doppelter Gold-Anschaffungs-
+     * wert der überlebenden Stacks, mindestens 500 Gold. 0 bei beendeter Schlacht.
+     */
+    fun capitulationCost(battle: BattleState, content: GameContent): Int {
+        if (battle.finished) return 0
+        val armyValue = battle.stacks
+            .filter { it.side == 0 && it.count > 0 && !it.creatureId.startsWith("war_") }
+            .sumOf { st ->
+                (content.creature(st.creatureId)?.cost?.get(Resource.GOLD) ?: 0) * st.count
+            }
+        return (armyValue * 2).coerceAtLeast(500)
+    }
+
+    /**
+     * K1-14 – Kapitulation: Der Angreifer zahlt das Lösegeld (Gold des Spieler-
+     * kontos) und behält seine Armee KOMPLETT (im Gegensatz zur Flucht mit Rumpf-
+     * armee); die Schlacht geht an den Verteidiger. Ohne ausreichend Gold
+     * unverändert.
+     */
+    fun attackerCapitulate(state: GameState, content: GameContent): GameState {
+        val battle = state.battle ?: return state
+        if (battle.finished) return state
+        val cost = capitulationCost(battle, content)
+        val player = state.player(battle.attackerPlayer)
+        val gold = player.resources[Resource.GOLD] ?: 0
+        if (gold < cost) return state
+        var s = state.copy(
+            battle = battle.copy(
+                finished = true, winner = 1, capitulated = true, actor = null
+            ),
+            players = state.players.map {
+                if (it.id == player.id) it.copy(
+                    resources = it.resources + (Resource.GOLD to (gold - cost))
+                ) else it
+            }
+        )
+        s = s.copy(battle = s.battle?.let { log(it, "🤝 Kapitulation! Lösegold: $cost Gold – die Armee zieht sich unversehrt zurück.") })
+        return s
+    }
+
     fun stackAttack(state: GameState, content: GameContent, stackId: Int, targetId: Int): GameState {
         // Mauersegmente als Ziel (Ids -10..-14)
         if (targetId <= WALL_ID_BASE) return attackWall(state, content, stackId, targetId)
@@ -761,9 +813,9 @@ object CombatEngine {
 
         b = logAll(b, logLines)
 
-        // Moral-Extrazug?
+        // Moral-Extrazug? (K3-06: no_morale-Fraktionen nie)
         val attackerAfter = b.stacks.firstOrNull { it.id == stackId }
-        val morale = atkStats.morale + (content.faction(creatureFaction(attacker, content))?.moraleBonus ?: 0)
+        val morale = stackMorale(ctx, b, attacker)
         if (attackerAfter != null && attackerAfter.count > 0 && !attackerAfter.moraleActed &&
             morale > 0 && rng.nextInt(100) < morale * 5
         ) {
@@ -834,10 +886,16 @@ object CombatEngine {
         dmg *= (1 + atkStats.dmgPct / 100.0) * mult
         if (lucky) dmg *= 2.0
         if (defStats.dmgReduce > 0) dmg *= (1.0 - defStats.dmgReduce / 100.0)
+        // K3-06 Fraktions-Passivboni: Schadensmeister (feste +15%)
+        val faction = content.faction(c.factionId)
         if (ranged) {
+            if (faction?.passives?.contains("ranged_master") == true) dmg *= 1.15
             if (HexMath.distance(attacker.x, attacker.y, victim.x, victim.y) > RANGED_FULL_RANGE) dmg *= 0.5
-        } else if (c.shots > 0 && !c.traits.contains("no_melee_penalty")) {
-            dmg *= 0.5
+        } else {
+            if (faction?.passives?.contains("melee_master") == true) dmg *= 1.15
+            else if (c.shots > 0 && !c.traits.contains("no_melee_penalty")) {
+                dmg *= 0.5
+            }
         }
         return dmg
     }
@@ -919,17 +977,28 @@ object CombatEngine {
 
         when (spell.effect) {
             "DAMAGE" -> {
-                val dmg = spell.value + spell.perPower * stats.power
+                // K3-06 spellward: Zauberwiderstand der Opfer-Fraktion (-25%),
+                // bei AoE pro Opfer geprueft
+                val baseDmg = spell.value + spell.perPower * stats.power
+                fun dmgFor(victim: BattleStack): Int {
+                    val ward = content.faction(
+                        content.creature(victim.creatureId)?.factionId ?: "neutral"
+                    )?.passives?.contains("spellward") == true
+                    return if (ward) (baseDmg * 0.75).toInt().coerceAtLeast(1) else baseDmg
+                }
                 if (spell.aoe) {
                     b.stacks.filter { it.count > 0 && it.side != side }.forEach { victim ->
-                        val nv = applyDamage(victim, dmg, content)
+                        val nv = applyDamage(victim, dmgFor(victim), content)
                         b = b.copy(stacks = b.stacks.map { if (it.id == victim.id) nv else it })
                     }
-                    msg = "✨ ${hero.name}: ${spell.name} (AoE) → $dmg Schaden auf ALLE feindlichen Stacks!"
+                    msg = "✨ ${hero.name}: ${spell.name} (AoE) → $baseDmg Schaden auf ALLE feindlichen Stacks!"
                 } else {
+                    val dmg = dmgFor(target)
                     val newTarget = applyDamage(target, dmg, content)
                     b = b.copy(stacks = b.stacks.map { if (it.id == targetStackId) newTarget else it })
                     msg = "✨ ${hero.name}: ${spell.name} → ${dmg} Schaden auf ${stackName(target, content)}"
+                    if (content.faction(content.creature(target.creatureId)?.factionId ?: "neutral")
+                            ?.passives?.contains("spellward") == true) msg += " (🛡 resistiert)"
                     if (newTarget.count <= 0) msg += " – vernichtet!"
                 }
             }

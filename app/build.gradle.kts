@@ -11,8 +11,8 @@ android {
         applicationId = "com.eldoria.warlords"
         minSdk = 24
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.18.1"
+        versionCode = 38
+        versionName = "1.19.0"
     }
 
     signingConfigs {

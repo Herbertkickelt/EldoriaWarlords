@@ -1495,6 +1495,31 @@ object GameEngine {
         var objects = s.objects
         var msg = ""
 
+        // K1-14 Kapitulation: Armee überlebt KOMPLETT (Lösegeld wurde beim
+        // Kapitulieren abgezogen), Rückzug in die nächste eigene Stadt
+        if (b.capitulated && atkHeroId != null) {
+            val sparedArmy = Army(atkSurvivors.stacks)
+            val ownTowns = s.townsOf(s.player(b.attackerPlayer).id)
+            val heroNow = s.hero(atkHeroId)
+            val retreatTown = ownTowns.minByOrNull {
+                heroNow?.let { h -> HexMath.distance(h.x, h.y, it.x, it.y) } ?: 999
+            }
+            heroes = heroes.map {
+                when {
+                    it.id == atkHeroId && retreatTown != null -> it.copy(
+                        army = sparedArmy,
+                        x = retreatTown.x, y = retreatTown.y, inTownId = retreatTown.id
+                    )
+                    it.id == atkHeroId -> it.copy(army = sparedArmy)
+                    else -> it
+                }
+            }
+            s = s.copy(heroes = heroes, battle = null)
+            s = appendLog(s, "🤝 ${s.hero(atkHeroId)?.name ?: "Der Held"} kauft sich frei" +
+                (retreatTown?.let { " und zieht sich unversehrt nach ${it.name} zurück." } ?: "."))
+            return s
+        }
+
         // Flucht: Angreifer überlebt mit Rumpfarmee, Rückzug in eigene Stadt
         if (b.fled && atkHeroId != null) {
             val fledArmy = Army(atkSurvivors.stacks.map { it.copy(count = (it.count + 3) / 4) })
