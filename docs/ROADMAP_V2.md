@@ -1,6 +1,6 @@
 # Eldoria Warlords — Roadmap v2 (240 Items · 8 Kategorien)
 
-> Stand: v1.19.0 · Referenz: HoMM5/6 + Genre-Standards
+> Stand: v1.20.0 · Referenz: HoMM5/6 + Genre-Standards
 > Aufwand: S = < 1 Tag · M = 1–3 Tage · L = > 3 Tage · Prio: P1 (nächste Releases) / P2 (geplant) / P3 (Backlog)
 > Umsetzung: Phase für Phase, jede Phase = ein Release mit CI + APK.
 
@@ -92,7 +92,7 @@
 - **K3-16** Legendäre Helden (unique Superhelden) [M · P3]
 - **K3-17** Kreaturen-Codex (Bestiarium, freigeschaltet bei Begegnung) [M · P1]
 - **K3-18** Einheiten-Upgrade-Baum-UI [S · P2]
-- **K3-19** Level-Up-UI v2 (3 Stats + 1 Skill wählbar) [S · P1]
+- **K3-19** Level-Up-UI v2 (3 Stats + 1 Skill wählbar) [S · P1 · ✅ v1.20.0: Attribut-Kandidaten klassengewichtet + Skill-Wahl, Level schließt nach beiden Entscheidungen]
 - **K3-20** Fraktions-Musik-Themen ×11 [M · P3]
 - **K3-21** Unit-Skins: Saison-Paletten [S · P3]
 - **K3-22** War Machines je Fraktion (Visuelles) [M · P3]
