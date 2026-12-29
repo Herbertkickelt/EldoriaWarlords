@@ -117,6 +117,45 @@ fun hexPath(cx: Float, cy: Float, size: Float): Path {
 fun hexWidth(size: Float) = size * 2f * 0.8660254f
 
 // ============================================================
+//  Eckgenaue Perspektiv-Prismen (v2.0 – geteilte Ecken projectiert
+//  sich identisch → nahtloses Tiling bei jedem Zoom/Pan)
+// ============================================================
+
+/** Polygon-Pfad aus bereits projizierten Punkten. */
+fun polyPath(pts: Array<Offset>): Path {
+    val p = Path()
+    p.moveTo(pts[0].x, pts[0].y)
+    for (i in 1 until pts.size) p.lineTo(pts[i].x, pts[i].y)
+    p.close()
+    return p
+}
+
+private fun DrawScope.sideQuad(a: Offset, b: Offset, aBase: Offset, bBase: Offset, c: Color) {
+    drawPath(path(a, b, bBase, aBase), vg(c, dk(c, 0.4f), a.y, bBase.y))
+    drawLine(Color(0x40000000), aBase, bBase, strokeWidth = 1f)
+}
+
+/**
+ * Hex-Prisma aus projizierten Ober-/Unterecken (Eckenreihenfolge pointy-top:
+ * 0=oben, 1=OR, 2=UR, 3=unten, 4=UL, 5=OL). Vorderflächen: 4→3→2.
+ */
+fun DrawScope.hexPrismProj(topPts: Array<Offset>, basePts: Array<Offset>, top: Color, side: Color) {
+    sideQuad(topPts[4], topPts[3], basePts[4], basePts[3], lt(side, 0.06f))
+    sideQuad(topPts[3], topPts[2], basePts[3], basePts[2], dk(side, 0.32f))
+    var minY = Float.MAX_VALUE
+    var maxY = -Float.MAX_VALUE
+    topPts.forEach { o -> if (o.y < minY) minY = o.y; if (o.y > maxY) maxY = o.y }
+    val t = polyPath(topPts)
+    drawPath(t, vg(lt(top, 0.14f), top, dk(top, 0.12f), minY, maxY))
+    drawPath(t, Color(0x16000000), style = Stroke(1f))
+}
+
+/** Dunkles Prisma für unerforschtes Gebiet (blaugrauer Wolkennebel). */
+fun DrawScope.fogPrismProj(topPts: Array<Offset>, basePts: Array<Offset>) {
+    hexPrismProj(topPts, basePts, Color(0xFF1C232C), Color(0xFF0F1318))
+}
+
+// ============================================================
 //  Gelände-Farben – leuchtend wie das HoMM-6-Aventure-Gelände
 // ============================================================
 
