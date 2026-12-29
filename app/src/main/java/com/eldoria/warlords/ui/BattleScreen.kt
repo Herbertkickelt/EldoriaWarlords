@@ -68,6 +68,9 @@ fun BattleScreen(vm: GameViewModel) {
     var pendingSpell by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var showSpellDialog by remember { mutableStateOf(false) }
 
+    // K1-17: Langdruck-Ziel der Schadensvorschau (neuer Battle-State -> Reset)
+    var previewTarget by remember(battle) { mutableStateOf<BattleStack?>(null) }
+
     val mySide = 0 // Der Mensch ist immer der Angreifer (er initiiert)
 
     // Puls-Animation für die aktive Einheit
@@ -191,10 +194,11 @@ fun BattleScreen(vm: GameViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(battle, pendingSpell) {
-                        detectTapGestures { offset ->
+                        // Stack unter dem Finger suchen (gemeinsame Trefferermittlung
+                        // fuer Tap und Langdruck – K1-17)
+                        fun hitStack(offset: Offset): BattleStack? {
                             val wx = offset.x - fieldOrigin.x
                             val wy = offset.y - fieldOrigin.y
-                            // nächstliegendes Hex suchen
                             var best: BattleStack? = null
                             var bestD = Float.MAX_VALUE
                             battle.stacks.filter { it.count > 0 }.forEach { s ->
@@ -204,7 +208,24 @@ fun BattleScreen(vm: GameViewModel) {
                                 val d = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy)
                                 if (d < bestD) { bestD = d; best = s }
                             }
-                            val tapped = if (bestD < (hexSize * 1.4f) * (hexSize * 1.4f)) best else null
+                            return if (bestD < (hexSize * 1.4f) * (hexSize * 1.4f)) best else null
+                        }
+
+                        // K1-17: Langdruck auf anvisierbaren Feind -> Schadensvorschau
+                        fun handleLongPress(offset: Offset) {
+                            val actor = actorStack ?: return
+                            if (battle.finished || pendingSpell != null) return
+                            val tapped = hitStack(offset) ?: return
+                            if (tapped.side == actor.side) return
+                            val (meleeIds, rangedIds) = targetIds
+                            if (tapped.id !in meleeIds && tapped.id !in rangedIds) return
+                            previewTarget = tapped
+                        }
+
+                        fun handleTap(offset: Offset) {
+                            val wx = offset.x - fieldOrigin.x
+                            val wy = offset.y - fieldOrigin.y
+                            val tapped = hitStack(offset)
 
                             // Mauer-/Tor-Segment angetippt? (leere Hexes in Spalte 6)
                             if (battle.siege && actorStack != null && actorStack.side == 0) {
@@ -222,21 +243,21 @@ fun BattleScreen(vm: GameViewModel) {
                                     if (CombatEngine.wallAlive(battle, seg)) {
                                         if (pendingSpell != null) {
                                             pendingSpell = null // Zauber wirken nicht auf Stein
-                                            return@detectTapGestures
+                                            return
                                         }
                                         vm.battleAttack(actorStack.id, CombatEngine.WALL_ID_BASE - seg)
-                                        return@detectTapGestures
+                                        return
                                     }
                                 }
                             }
-                            if (tapped == null) return@detectTapGestures
+                            if (tapped == null) return
 
                             // Zauber wirken?
                             if (pendingSpell != null) {
                                 val (side, spellId) = pendingSpell!!
                                 vm.battleCast(side, spellId, tapped.id)
                                 pendingSpell = null
-                                return@detectTapGestures
+                                return
                             }
 
                             // Angriff mit aktuellem Stack
@@ -244,6 +265,11 @@ fun BattleScreen(vm: GameViewModel) {
                                 vm.battleAttack(actorStack.id, tapped.id)
                             }
                         }
+
+                        detectTapGestures(
+                            onLongPress = { offset -> handleLongPress(offset) },
+                            onTap = { offset -> handleTap(offset) }
+                        )
                     }
             ) {
                 // Feldgröße berechnen (Basis-Hexgröße 30, auf Canvas skalieren)
@@ -491,6 +517,70 @@ fun BattleScreen(vm: GameViewModel) {
                 OrnateButton("Schließen", onClick = { showSpellDialog = false }, modifier = Modifier.fillMaxWidth(), accent = TextDim)
             }
         )
+        }
+
+        // ---------- Schadensvorschau-Dialog (K1-17: Langdruck auf Feind) ----------
+        val pvTarget = previewTarget
+        val pvActor = actorStack
+        if (pvTarget != null && pvActor != null && !battle.finished) {
+            val preview = remember(pvTarget.id, pvActor.id, battle) {
+                CombatEngine.damagePreview(state, vm.content, pvActor.id, pvTarget.id)
+            }
+            if (preview == null) {
+                previewTarget = null // Zug/Ziel inzwischen ungueltig geworden
+            } else {
+                EldoriaDialog(
+                    onDismissRequest = { previewTarget = null },
+                    title = "Schadensvorschau",
+                    icon = GI.SWORDS,
+                    content = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "🗡 ${vm.content.creatureName(pvActor.creatureId)} ×${pvActor.count} → " +
+                                    "${vm.content.creatureName(pvTarget.creatureId)} ×${pvTarget.count}",
+                                color = TextMain, fontSize = 12.sp
+                            )
+                            Text(
+                                if (preview.ranged) "🏹 Fernkampf" else "⚔ Nahkampf",
+                                color = if (preview.ranged) GoldLight else Blood,
+                                fontSize = 12.sp
+                            )
+                            Text(
+                                "Schaden: ${preview.dmgMin}–${preview.dmgMax}",
+                                color = GoldLight, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Serif
+                            )
+                            Text(
+                                if (preview.killsMax > 0) "Verluste: ${preview.killsMin}–${preview.killsMax}" else "Verluste: keine",
+                                color = if (preview.killsMax > 0) Negative else TextDim, fontSize = 12.sp
+                            )
+                            if (preview.meleePenalty) {
+                                Text("⚠ Nahkampf-Malus: Schütze schlägt halbiert zu", color = Color(0xFFD9B23C), fontSize = 11.sp)
+                            }
+                            if (preview.distancePenalty) {
+                                Text("⚠ Distanzmalus: über ${CombatEngine.RANGED_FULL_RANGE} Hexes halber Schaden", color = Color(0xFFD9B23C), fontSize = 11.sp)
+                            }
+                            if (preview.retPossible) {
+                                Text("↩ Vergeltung: ${preview.retMin}–${preview.retMax} Schaden", color = TextMain, fontSize = 12.sp)
+                            } else {
+                                Text("Keine Vergeltung", color = TextDim, fontSize = 11.sp)
+                            }
+                            Text("Ohne Glück und Moral eingerechnet", color = TextDim, fontSize = 10.sp)
+                        }
+                    },
+                    buttons = {
+                        OrnateButton(
+                            "Angriff",
+                            onClick = {
+                                vm.battleAttack(pvActor.id, pvTarget.id)
+                                previewTarget = null
+                            },
+                            icon = GI.SWORDS
+                        )
+                        OrnateButton("Abbrechen", onClick = { previewTarget = null }, accent = TextDim)
+                    }
+                )
+            }
         }
     }
 }

@@ -24,6 +24,9 @@ object CombatEngine {
     const val GATE_HP = 120
     const val WALL_DEFENSE = 25
 
+    // K1-07 Schuss-System: Fernkampf bis hierher ohne Malus, darüber halber Schaden
+    const val RANGED_FULL_RANGE = 6
+
     /** Segment-Index eines Hexes in der Mauerspalte (Tor = Index 2). */
     fun wallSegmentAt(y: Int): Int = when {
         y <= 1 -> 0
@@ -408,6 +411,76 @@ object CombatEngine {
         return targets
     }
 
+    /**
+     * K1-17 – Schadensvorschau für stackId → targetId: min/max Schaden und
+     * Verluste wie ein realer Angriff (gleiche Mathematik via damageForRoll,
+     * Würfel an den Extremen, ohne Glück/Moral). Vergeltung nur im Nahkampf
+     * und wenn noch nicht verbraucht (Opfer überlebt vorausgesetzt).
+     * Liefert null, wenn stack/target/Seiten/Zug unzulässig sind.
+     */
+    fun damagePreview(
+        state: GameState,
+        content: GameContent,
+        stackId: Int,
+        targetId: Int
+    ): DamagePreview? {
+        val battle = state.battle ?: return null
+        if (battle.finished || battle.actor != stackId) return null
+        val stack = battle.stacks.firstOrNull { it.id == stackId && it.count > 0 } ?: return null
+        val target = battle.stacks.firstOrNull { it.id == targetId && it.count > 0 } ?: return null
+        if (stack.side == target.side) return null
+        val ctx = Ctx(state, content)
+        val atkStats = heroStatsForSide(ctx, battle, stack.side)
+        val defStats = heroStatsForSide(ctx, battle, target.side)
+
+        val c = content.creature(stack.creatureId) ?: return null
+        val ranged = c.shots > 0 && stack.shotsLeft > 0 && !enemyAdjacent(battle, stack)
+        val dist = HexMath.distance(stack.x, stack.y, target.x, target.y)
+
+        fun bounds(a: BattleStack, aStats: HeroSystem.HeroStats, v: BattleStack, vStats: HeroSystem.HeroStats, rangedFlag: Boolean): Pair<Int, Int> {
+            val ac = content.creature(a.creatureId) ?: return 1 to 1
+            val lo = damageForRoll(content, a, aStats, v, vStats, ac.damageMin.toDouble(), rangedFlag, lucky = false)
+                .toInt().coerceAtLeast(1)
+            val hi = damageForRoll(content, a, aStats, v, vStats, ac.damageMax.toDouble(), rangedFlag, lucky = false)
+                .toInt().coerceAtLeast(1)
+            return lo to hi
+        }
+
+        val (dmgMin, dmgMax) = bounds(stack, atkStats, target, defStats, ranged)
+        fun killsAfter(dmg: Int): Int = target.count - applyDamage(target, dmg, content).count
+        // Vergeltung laeuft in stackAttack mit dem Stack NACH dem Angriffsschaden:
+        // Angriffswuerfel groesser -> weniger Vergelter -> schwacher Gegenschlag.
+        // Fenster daher ueber alle Angriffsschadenswerte d in [dmgMin, dmgMax]
+        // mit ueberlebendem Ziel (Faehigkeits-Sondertreffer bleiben draussen).
+        val retPossible = !ranged && applyDamage(target, dmgMin, content).count > 0 &&
+            !target.retaliated &&
+            content.creature(target.creatureId)?.traits?.contains("no_retaliation") != true
+        var retMin = 0
+        var retMax = 0
+        if (retPossible) {
+            val tc = content.creature(target.creatureId)!!
+            var lo = Int.MAX_VALUE
+            var hi = 0
+            for (d in dmgMin..dmgMax) {
+                val after = applyDamage(target, d, content)
+                if (after.count <= 0) continue
+                val a = damageForRoll(content, after, defStats, stack, atkStats, tc.damageMin.toDouble(), ranged = false, lucky = false).toInt().coerceAtLeast(1)
+                val b2 = damageForRoll(content, after, defStats, stack, atkStats, tc.damageMax.toDouble(), ranged = false, lucky = false).toInt().coerceAtLeast(1)
+                lo = minOf(lo, a)
+                hi = maxOf(hi, b2)
+            }
+            if (hi > 0) { retMin = lo; retMax = hi }
+        }
+        return DamagePreview(
+            dmgMin = dmgMin, dmgMax = dmgMax,
+            killsMin = killsAfter(dmgMin), killsMax = killsAfter(dmgMax),
+            ranged = ranged,
+            meleePenalty = !ranged && c.shots > 0 && !c.traits.contains("no_melee_penalty"),
+            distancePenalty = ranged && dist > RANGED_FULL_RANGE,
+            retMin = retMin, retMax = retMax, retPossible = retPossible
+        )
+    }
+
     /** Erreichbarkeit eines freien Nachbarfeldes von (hx, hy). */
     private fun reachableAdjacentToHex(
         battle: BattleState, stack: BattleStack, hx: Int, hy: Int, speed: Int, flying: Boolean
@@ -718,6 +791,35 @@ object CombatEngine {
         lucky: Boolean
     ): Int {
         val c = content.creature(attacker.creatureId) ?: return 1
+        val roll1 = rng.nextInt(c.damageMin, c.damageMax + 1)
+        val roll2 = rng.nextInt(c.damageMin, c.damageMax + 1)
+        return damageForRoll(content, attacker, atkStats, victim, defStats, (roll1 + roll2) / 2.0, ranged, lucky)
+            .toInt().coerceAtLeast(1)
+    }
+
+    /**
+     * Deterministischer Schadenskern – computeDamage würfelt nur den Roll-Durch-
+     * schnitt, die Vorschau (K1-17) setzt ihn auf damageMin/damageMax. Haelt beide
+     * per Konstruktion identisch (gleiche Multiplikatoren, gleiche Reihenfolge).
+     *
+     * K1-07 Schuss-System (gilt auch für die Vergeltung, sie läuft hier):
+     * - Nahkampf-Malus: Schützen (shots > 0) ohne Trait no_melee_penalty
+     *   schlagen im Nahkampf nur zur Hälfte zu.
+     * - Distanzmalus: Fernkampf über RANGED_FULL_RANGE Hexes halbiert.
+     * Kriegsmaschinen feuern außerhalb (warMachinePhase, eigener Code),
+     * Mauerangriffe laufen über attackWall – beide ohne Mali.
+     */
+    private fun damageForRoll(
+        content: GameContent,
+        attacker: BattleStack,
+        atkStats: HeroSystem.HeroStats,
+        victim: BattleStack,
+        defStats: HeroSystem.HeroStats,
+        roll: Double,
+        ranged: Boolean,
+        lucky: Boolean
+    ): Double {
+        val c = content.creature(attacker.creatureId) ?: return 1.0
         val vc = content.creature(victim.creatureId)   // Verteidigung des OPFERS zählt!
         val atk = c.attack + atkStats.attack + attacker.buffs.filter { it.code == "ATK" }.sumOf { it.value }
         var def = (vc?.defense ?: 0) + defStats.defense + victim.buffs.filter { it.code == "DEF" }.sumOf { it.value }
@@ -725,16 +827,19 @@ object CombatEngine {
 
         val diff = atk - def
         // Magie-Schlag ignoriert die Verteidigung (Arkane-Flavor)
-        val mult = if ((content.creature(attacker.creatureId)?.traits ?: emptyList()).contains("magic_strike")) 1.0
+        val mult = if (c.traits.contains("magic_strike")) 1.0
             else if (diff >= 0) 1 + 0.05 * min(diff, 30) else 1.0 / (1 + 0.05 * min(-diff, 30))
 
-        val roll1 = rng.nextInt(c.damageMin, c.damageMax + 1)
-        val roll2 = rng.nextInt(c.damageMin, c.damageMax + 1)
-        var dmg = ((roll1 + roll2) / 2.0) * attacker.count
+        var dmg = roll * attacker.count
         dmg *= (1 + atkStats.dmgPct / 100.0) * mult
         if (lucky) dmg *= 2.0
         if (defStats.dmgReduce > 0) dmg *= (1.0 - defStats.dmgReduce / 100.0)
-        return dmg.toInt().coerceAtLeast(1)
+        if (ranged) {
+            if (HexMath.distance(attacker.x, attacker.y, victim.x, victim.y) > RANGED_FULL_RANGE) dmg *= 0.5
+        } else if (c.shots > 0 && !c.traits.contains("no_melee_penalty")) {
+            dmg *= 0.5
+        }
+        return dmg
     }
 
     private fun applyDamage(victim: BattleStack, dmg: Int, content: GameContent): BattleStack {
@@ -994,3 +1099,17 @@ object CombatEngine {
     private fun logAll(b: BattleState, msgs: List<String>): BattleState =
         b.copy(log = (b.log + msgs).takeLast(60))
 }
+
+/** Ergebnis von [CombatEngine.damagePreview]: Schadensfenster, Verluste, Vergeltung, Malus-Flags. */
+data class DamagePreview(
+    val dmgMin: Int,
+    val dmgMax: Int,
+    val killsMin: Int,
+    val killsMax: Int,
+    val ranged: Boolean,
+    val meleePenalty: Boolean,
+    val distancePenalty: Boolean,
+    val retMin: Int,
+    val retMax: Int,
+    val retPossible: Boolean
+)
