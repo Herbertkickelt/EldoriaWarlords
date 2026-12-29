@@ -1,0 +1,650 @@
+{
+  "packId": "eldoria_expansion_6",
+  "name": "Splitterfall-Reliquien",
+  "version": 6,
+  "factions": [
+    {
+      "id": "staubzeit",
+      "name": "Staubzeit-Bruderschaft",
+      "moraleBonus": 0,
+      "luckBonus": 0,
+      "description": "Sand, Verfall, Verwitterung. Die Bruderschaft zermürbt: Ihre Reihen werden über lange Kämpfe stärker, während Feinde unter Rost und Erosion leiden.",
+      "balanceFactor": 0.95
+    },
+    {
+      "id": "mondbastion",
+      "name": "Mondbastion",
+      "moraleBonus": 1,
+      "luckBonus": 0,
+      "description": "Zyklen, Gezeiten, Mondphasen. Schubkraft und Heilung oszillieren mit dem Mond – bei Neumond die Abwehrsiegel, bei Vollmond die Zaubermacht.",
+      "balanceFactor": 0.97
+    }
+  ],
+  "creatures": [
+    {
+      "id": "staub_sandlaeufer",
+      "name": "Sandläufer",
+      "factionId": "staubzeit",
+      "tier": 1,
+      "cost": { "GOLD": 35 },
+      "attack": 4, "defense": 3, "damageMin": 1, "damageMax": 3, "hp": 8, "speed": 6, "initiative": 6,
+      "growth": 14, "traits": [],
+      "description": "Winde huschen über Dünengrat – wo sie stehen, war etwas."
+    },
+    {
+      "id": "staub_rostkrieger",
+      "name": "Rostkrieger",
+      "factionId": "staubzeit",
+      "tier": 2,
+      "cost": { "GOLD": 90 },
+      "attack": 6, "defense": 6, "damageMin": 3, "damageMax": 5, "hp": 16, "speed": 5, "initiative": 5,
+      "growth": 9, "traits": [],
+      "description": "Rüstungen aus versunkenen Zeitaltern – der Rost ist schon lange mit dem Träger verwachsen."
+    },
+    {
+      "id": "staub_muehlsteinwaechter",
+      "name": "Mühlsteinwächter",
+      "factionId": "staubzeit",
+      "tier": 3,
+      "cost": { "GOLD": 190, "ORE": 1 },
+      "attack": 8, "defense": 11, "damageMin": 5, "damageMax": 8, "hp": 35, "speed": 4, "initiative": 4,
+      "growth": 6, "traits": [],
+      "description": "Ein Mahlstein als Schild, ein Grabhügel als Helm – langsam wie Gericht, gnadenlos wie Zeit."
+    },
+    {
+      "id": "staub_verfallsschwarm",
+      "name": "Verfallsschwarm",
+      "factionId": "staubzeit",
+      "tier": 4,
+      "cost": { "GOLD": 330, "GEMS": 2 },
+      "attack": 12, "defense": 9, "damageMin": 9, "damageMax": 14, "hp": 55, "speed": 5, "initiative": 7,
+      "growth": 4, "traits": [ "shooter" ],
+      "description": "Schwirrender Staub aus zerfallenem Gestein – jede Salve trägt Erosion ins Ziel."
+    },
+    {
+      "id": "staub_zermalmer",
+      "name": "Zeitzermalmer",
+      "factionId": "staubzeit",
+      "tier": 5,
+      "cost": { "GOLD": 1650, "GEMS": 5 },
+      "attack": 18, "defense": 16, "damageMin": 24, "damageMax": 38, "hp": 205, "speed": 6, "initiative": 8,
+      "growth": 2, "traits": [],
+      "description": "Ein Geist aus Stundenglas-Sand: Was er berührt, zerfällt um Jahrzehnte in Sekunden."
+    },
+    {
+      "id": "mond_mondkalb",
+      "name": "Mondkalb",
+      "factionId": "mondbastion",
+      "tier": 1,
+      "cost": { "GOLD": 40 },
+      "attack": 3, "defense": 4, "damageMin": 2, "damageMax": 3, "hp": 9, "speed": 6, "initiative": 6,
+      "growth": 13, "traits": [],
+      "description": "Silbernes Fell, sanftes Auge – tritt man es, steigt die Flut."
+    },
+    {
+      "id": "mond_flutmagd",
+      "name": "Flutmagd",
+      "factionId": "mondbastion",
+      "tier": 2,
+      "cost": { "GOLD": 100 },
+      "attack": 5, "defense": 6, "damageMin": 3, "damageMax": 5, "hp": 15, "speed": 5, "initiative": 6,
+      "growth": 9, "traits": [],
+      "description": "Sie schöpfen Mondlicht wie Wasser – ihre Eimer nie leer, ihre Geduld nie."
+    },
+    {
+      "id": "mond_gezeitenritter",
+      "name": "Gezeitenritter",
+      "factionId": "mondbastion",
+      "tier": 3,
+      "cost": { "GOLD": 200, "ORE": 1 },
+      "attack": 9, "defense": 9, "damageMin": 5, "damageMax": 8, "hp": 30, "speed": 6, "initiative": 6,
+      "growth": 6, "traits": [],
+      "description": "Speere aus Bleichsilber, Schilde aus Gezeiten – sie kehren zweimal, wie Ebbe und Flut."
+    },
+    {
+      "id": "mond_silberfalke",
+      "name": "Silberfalke",
+      "factionId": "mondbastion",
+      "tier": 4,
+      "cost": { "GOLD": 360, "CRYSTAL": 2 },
+      "attack": 13, "defense": 10, "damageMin": 10, "damageMax": 15, "hp": 50, "speed": 8, "initiative": 8,
+      "growth": 4, "traits": [ "flying" ],
+      "description": "Mondbeschienene Schwingen – ihr Schatten fällt erst, nachdem sie zuschlug."
+    },
+    {
+      "id": "mond_lunarkoenigin",
+      "name": "Lunarkönigin",
+      "factionId": "mondbastion",
+      "tier": 5,
+      "cost": { "GOLD": 1750, "CRYSTAL": 5 },
+      "attack": 15, "defense": 19, "damageMin": 22, "damageMax": 36, "hp": 225, "speed": 6, "initiative": 7,
+      "growth": 2, "traits": [],
+      "description": "Sie trägt die Mondphasen als Krone – bei Vollmond vergeht kaum ein Heer vor ihr."
+    },
+    {
+      "id": "boss_scylla",
+      "name": "Scylla aus der Seeenge",
+      "factionId": "neutral",
+      "tier": 6,
+      "cost": { "GOLD": 6000 },
+      "attack": 28, "defense": 24, "damageMin": 55, "damageMax": 75, "hp": 480, "speed": 7, "initiative": 13,
+      "growth": 0, "traits": [],
+      "description": "Tentakel-Parade: Drei Aktionen pro Runde, verschiebt gegnerische Stapel, AoE-Wirbel – Wächterin der Perlenbänke."
+    },
+    {
+      "id": "boss_fenrisdieb",
+      "name": "Fenrisdieb",
+      "factionId": "neutral",
+      "tier": 6,
+      "cost": { "GOLD": 5500 },
+      "attack": 30, "defense": 20, "damageMin": 50, "damageMax": 70, "hp": 400, "speed": 9, "initiative": 15,
+      "growth": 0, "traits": [],
+      "description": "Prädatoren-Impuls: Initiative-Premiere, zerfleischt niedere Stapel als AoE, Zusatzangriff bei jedem Kill."
+    },
+    {
+      "id": "boss_rostflachsensee",
+      "name": "Der Rost von Flachsensee",
+      "factionId": "neutral",
+      "tier": 6,
+      "cost": { "GOLD": 5200 },
+      "attack": 24, "defense": 30, "damageMin": 48, "damageMax": 68, "hp": 520, "speed": 5, "initiative": 9,
+      "growth": 0, "traits": [],
+      "description": "Kriegsmaschine aus versunkenen Werkstätten: zwei Aktionen (AoE-Speerregen + Nahkampf), gepanzert bis zum Kern."
+    },
+    {
+      "id": "boss_vulkar",
+      "name": "Aschenbestie Vulkar",
+      "factionId": "neutral",
+      "tier": 6,
+      "cost": { "GOLD": 5800 },
+      "attack": 27, "defense": 22, "damageMin": 60, "damageMax": 85, "hp": 460, "speed": 6, "initiative": 11,
+      "growth": 0, "traits": [],
+      "description": "Glutfuror: Bei halben Lebenspunkten Flammenwut (+Schaden, AoE-Atem) – immun gegen Brand und Gift."
+    }
+  ],
+  "heroClasses": [
+    {
+      "id": "staub_wueterich",
+      "name": "Wüterich",
+      "factionId": "staubzeit",
+      "statWeights": { "ATTACK": 4, "DEFENSE": 3, "POWER": 1, "KNOWLEDGE": 1 },
+      "skillPool": [ "learning", "estates", "sorcery" ]
+    },
+    {
+      "id": "staub_zeitmueller",
+      "name": "Zeitmüller",
+      "factionId": "staubzeit",
+      "statWeights": { "ATTACK": 1, "DEFENSE": 2, "POWER": 3, "KNOWLEDGE": 3 },
+      "skillPool": [ "wisdom", "sorcery", "learning" ]
+    },
+    {
+      "id": "mond_gezeitenwaechter",
+      "name": "Gezeitenwächter",
+      "factionId": "mondbastion",
+      "statWeights": { "ATTACK": 3, "DEFENSE": 4, "POWER": 1, "KNOWLEDGE": 2 },
+      "skillPool": [ "learning", "estates", "wisdom" ]
+    },
+    {
+      "id": "mond_lunarkleriker",
+      "name": "Lunarkleriker",
+      "factionId": "mondbastion",
+      "statWeights": { "ATTACK": 1, "DEFENSE": 2, "POWER": 3, "KNOWLEDGE": 4 },
+      "skillPool": [ "wisdom", "sorcery", "learning" ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "farid_sandgesicht",
+      "name": "Farid Sandgesicht",
+      "title": "Wüterich der Dünen",
+      "classId": "staub_wueterich",
+      "factionId": "staubzeit",
+      "attack": 3, "defense": 2, "power": 1, "knowledge": 1,
+      "startArmy": [ { "creatureId": "staub_sandlaeufer", "count": 20 } ],
+      "startSkills": [ "learning" ],
+      "startSpells": [ "faeulnisgriff" ],
+      "biography": "Farids Gesicht ist Sand, sein Zorn Verwitterung – Feinde zerfallen unter seinem Blick in Jahrzehnte."
+    },
+    {
+      "id": "sibylle_stundenglas",
+      "name": "Sibylle Stundenglas",
+      "title": "Herrin der Zerstreuung",
+      "classId": "staub_zeitmueller",
+      "factionId": "staubzeit",
+      "attack": 1, "defense": 1, "power": 4, "knowledge": 2,
+      "startArmy": [ { "creatureId": "staub_sandlaeufer", "count": 15 } ],
+      "startSkills": [ "wisdom" ],
+      "startSpells": [ "faeulnisgriff", "nebelmauer" ],
+      "biography": "Sibylle dreht Uhren rückwärts – was langsam zerfällt, zerfällt unter ihr noch langsamer."
+    },
+    {
+      "id": "karr_verrottet",
+      "name": "Karr Verrottet",
+      "title": "Der Rostsalz-General",
+      "classId": "staub_wueterich",
+      "factionId": "staubzeit",
+      "attack": 3, "defense": 3, "power": 1, "knowledge": 1,
+      "startArmy": [ { "creatureId": "staub_rostkrieger", "count": 12 } ],
+      "startSkills": [ "estates" ],
+      "startSpells": [ "glutwand" ],
+      "biography": "Karr verwitterte drei Belagerungen – die vierte verwittert er selbst."
+    },
+    {
+      "id": "orwin_griesmehl",
+      "name": "Orwin Griesmehl",
+      "title": "Müller des Endes",
+      "classId": "staub_zeitmueller",
+      "factionId": "staubzeit",
+      "attack": 1, "defense": 2, "power": 3, "knowledge": 3,
+      "startArmy": [ { "creatureId": "staub_sandlaeufer", "count": 18 } ],
+      "startSkills": [ "wisdom", "sorcery" ],
+      "startSpells": [ "grabhauch" ],
+      "biography": "Orwins Mühle mahlt ohne Korn – sie mahlt Zeit, und die ist knapp bemessen."
+    },
+    {
+      "id": "ilsa_muehlbach",
+      "name": "Ilsa Mühlbach",
+      "title": "Die stille Mühle",
+      "classId": "staub_zeitmueller",
+      "factionId": "staubzeit",
+      "attack": 2, "defense": 1, "power": 3, "knowledge": 2,
+      "startArmy": [
+        { "creatureId": "staub_rostkrieger", "count": 10 },
+        { "creatureId": "staub_sandlaeufer", "count": 10 }
+      ],
+      "startSkills": [ "learning" ],
+      "startSpells": [ "faeulnisgriff" ],
+      "biography": "Ilsas Reden sind Mühlrad-Geräusch: leise, endlos, zermalmend."
+    },
+    {
+      "id": "gero_staubfell",
+      "name": "Gero Staubfell",
+      "title": "Windhund der Verwehungen",
+      "classId": "staub_wueterich",
+      "factionId": "staubzeit",
+      "attack": 4, "defense": 2, "power": 1, "knowledge": 1,
+      "startArmy": [ { "creatureId": "staub_sandlaeufer", "count": 22 } ],
+      "startSkills": [ "learning", "estates" ],
+      "startSpells": [],
+      "biography": "Gero lief einst einem Sturm hinterher – er hat ihn eingeholt und gezähmt."
+    },
+    {
+      "id": "grede_flutwache",
+      "name": "Grede Flutwache",
+      "title": "Wächterin der Gezeitenfeste",
+      "classId": "mond_gezeitenwaechter",
+      "factionId": "mondbastion",
+      "attack": 2, "defense": 3, "power": 1, "knowledge": 2,
+      "startArmy": [ { "creatureId": "mond_mondkalb", "count": 20 } ],
+      "startSkills": [ "learning" ],
+      "startSpells": [ "wurzelwacht" ],
+      "biography": "Grede hält die Deiche der Mondbastion – bei Springflut mit den Zähnen, wenn nötig."
+    },
+    {
+      "id": "lunara_bleiche",
+      "name": "Lunara Bleiche",
+      "title": "Bleiche Priesterin",
+      "classId": "mond_lunarkleriker",
+      "factionId": "mondbastion",
+      "attack": 1, "defense": 2, "power": 3, "knowledge": 3,
+      "startArmy": [ { "creatureId": "mond_mondkalb", "count": 16 } ],
+      "startSkills": [ "wisdom" ],
+      "startSpells": [ "hainsegen", "lichtspiel" ],
+      "biography": "Lunara betet bei jeder Phase anders – bei Neumond wird selbst ihr Schatten leise."
+    },
+    {
+      "id": "hannes_gezeitensohn",
+      "name": "Hannes Gezeitensohn",
+      "title": "Sohn der Springflut",
+      "classId": "mond_gezeitenwaechter",
+      "factionId": "mondbastion",
+      "attack": 3, "defense": 2, "power": 1, "knowledge": 2,
+      "startArmy": [ { "creatureId": "mond_flutmagd", "count": 12 } ],
+      "startSkills": [ "estates" ],
+      "startSpells": [ "wind_rush" ],
+      "biography": "Bei Hannes' Geburt riss die Flut die Hafenmauer – seitdem bauen die Möwen auf seinen Schultern."
+    },
+    {
+      "id": "mira_perlenauge",
+      "name": "Mira Perlenauge",
+      "title": "Das Auge der Perlenbank",
+      "classId": "mond_lunarkleriker",
+      "factionId": "mondbastion",
+      "attack": 1, "defense": 2, "power": 4, "knowledge": 2,
+      "startArmy": [ { "creatureId": "mond_mondkalb", "count": 18 } ],
+      "startSkills": [ "wisdom", "sorcery" ],
+      "startSpells": [ "hainsegen" ],
+      "biography": "Mira liest Wasser wie Schrift – jede Träne erzählt ihr, wem sie gehört."
+    },
+    {
+      "id": "eckbert_mondschluessel",
+      "name": "Eckbert Mondschlüssel",
+      "title": "Schlüsselträger bei Neumond",
+      "classId": "mond_gezeitenwaechter",
+      "factionId": "mondbastion",
+      "attack": 3, "defense": 3, "power": 1, "knowledge": 1,
+      "startArmy": [ { "creatureId": "mond_gezeitenritter", "count": 8 } ],
+      "startSkills": [ "learning", "estates" ],
+      "startSpells": [],
+      "biography": "Eckbert schließt die Bastionstüren bei Neumond auf – niemand fragt, was er danach schließt."
+    },
+    {
+      "id": "vogna_nachtschimmer",
+      "name": "Vogna Nachtschimmer",
+      "title": "Schimmerin der stillen Tage",
+      "classId": "mond_lunarkleriker",
+      "factionId": "mondbastion",
+      "attack": 1, "defense": 1, "power": 4, "knowledge": 3,
+      "startArmy": [ { "creatureId": "mond_flutmagd", "count": 14 } ],
+      "startSkills": [ "wisdom" ],
+      "startSpells": [ "wind_rush" ],
+      "biographie": "",
+      "biography": "Vogna leuchtet nur, wenn niemand hinsieht – ihre Siege sind still, aber vollzählig."
+    },
+    {
+      "id": "aldric_greifenmund",
+      "name": "Aldric Greifenmund",
+      "title": "Erzherold der Morgenröte",
+      "classId": "sun_knight",
+      "factionId": "sonnenbund",
+      "attack": 3, "defense": 2, "power": 1, "knowledge": 1,
+      "startArmy": [ { "creatureId": "sun_militia", "count": 20 } ],
+      "startSkills": [ "learning", "estates" ],
+      "startSpells": [ "solarlanze" ],
+      "biography": "Aldrics Horn weckt die Morgenröte, bevor die Sonne sie kann. Wo er steht, hält die Linie – nicht aus Sturheit, sondern aus Eid."
+    },
+    {
+      "id": "vaelith_glutfessel",
+      "name": "Vaelith Glutfessel",
+      "title": "Banden des Siebten Siegels",
+      "classId": "ash_warlock",
+      "factionId": "aschenpakt",
+      "attack": 1, "defense": 1, "power": 4, "knowledge": 2,
+      "startArmy": [ { "creatureId": "ash_imp", "count": 15 } ],
+      "startSkills": [ "sorcery", "wisdom" ],
+      "startSpells": [ "glutmantel", "ascheregen" ],
+      "biography": "Vaelith schmiedet Pakte, die nach dem Kampf halten – und opfert dafür Mana, als wäre es Glut im Wind."
+    },
+    {
+      "id": "corvina_nachtsiegel",
+      "name": "Corvina Nachtsiegel",
+      "title": "Meisterin der hundert Masken",
+      "classId": "schatten_seher",
+      "factionId": "schattenkrone",
+      "attack": 1, "defense": 2, "power": 3, "knowledge": 3,
+      "startArmy": [ { "creatureId": "schatten_knecht", "count": 18 } ],
+      "startSkills": [ "wisdom", "sorcery" ],
+      "startSpells": [ "grabhauch", "faeulnisgriff" ],
+      "biography": "Corvina trägt so viele Gesichter, dass sie ihres eigenen nie verliert – niemand weiß, welches das echte ist."
+    },
+    {
+      "id": "maris_perlensang",
+      "name": "Maris Perlensang",
+      "title": "Gezeitenlied der Tiefenstadt",
+      "classId": "wellenreich_tidelord",
+      "factionId": "wellenreich",
+      "attack": 1, "defense": 2, "power": 3, "knowledge": 3,
+      "startArmy": [ { "creatureId": "tide_impling", "count": 20 } ],
+      "startSkills": [ "wisdom", "learning" ],
+      "startSpells": [ "hainsegen", "wind_rush" ],
+      "biography": "Ihr Lied springt von Stapel zu Stapel wie Perlen von Hand zu Hand – in Wassernähe gleich drei."
+    },
+    {
+      "id": "borin_donnerschmied",
+      "name": "Borin Donnerschmied",
+      "title": "Meister der Sturmesche",
+      "classId": "himmelsschmiede_ironguard",
+      "factionId": "himmelsschmiede",
+      "attack": 2, "defense": 3, "power": 1, "knowledge": 2,
+      "startArmy": [ { "creatureId": "rune_imp", "count": 15 } ],
+      "startSkills": [ "learning", "estates" ],
+      "startSpells": [ "rune_shield" ],
+      "biography": "Borins Hämmer ruhen nie: Was er einmal schmiedet, repariert sich selbst – Kriegsmaschinen folgen ihm wie Hunde."
+    },
+    {
+      "id": "grrak_fleischbann",
+      "name": "Grrak Fleischbann",
+      "title": "Alpha der Doppelfurt",
+      "classId": "grau_krieger",
+      "factionId": "graufurten",
+      "attack": 3, "defense": 2, "power": 1, "knowledge": 1,
+      "startArmy": [ { "creatureId": "grau_kobold", "count": 22 } ],
+      "startSkills": [ "learning", "estates" ],
+      "startSpells": [],
+      "biography": "Grraks Rudel greift zweimal, solange er sie sieht. Sobald er wegsieht, beißen sie aus Bosheit doppelt so fest."
+    }
+  ],
+  "skills": [],
+  "spells": [
+    {
+      "id": "grabhauch",
+      "name": "Grabhauch",
+      "school": "Schatten",
+      "level": 1, "manaCost": 5, "effect": "DAMAGE", "value": 22, "perPower": 11, "duration": 0, "target": "ENEMY",
+      "description": "22 + 11×ZK Grabhauch an einem Stapel – die Kälte des Splitterfalls."
+    },
+    {
+      "id": "faeulnisgriff",
+      "name": "Fäulnisgriff",
+      "school": "Schatten",
+      "level": 1, "manaCost": 5, "effect": "DEBUFF", "value": -2, "perPower": 0, "statCode": "DEF", "duration": 2, "target": "ENEMY",
+      "description": "−2 Verteidigung für 2 Runden – Moos frisst Panzer."
+    },
+    {
+      "id": "nebelmauer",
+      "name": "Nebelmauer",
+      "school": "Schatten",
+      "level": 2, "manaCost": 7, "effect": "DEBUFF", "value": -4, "perPower": 0, "statCode": "INI", "duration": 2, "target": "ENEMY",
+      "description": "−4 Initiative für 2 Runden – der Feind kämpft gegen Dunst."
+    },
+    {
+      "id": "heulen_der_vergessenen",
+      "name": "Heulen der Vergessenen",
+      "school": "Schatten",
+      "level": 3, "manaCost": 12, "effect": "DEBUFF", "value": -2, "perPower": 0, "statCode": "ATK", "duration": 3, "target": "ENEMY",
+      "description": "−2 Angriff für 3 Runden – tausend Kehlen heulen mit."
+    },
+    {
+      "id": "dornenranke",
+      "name": "Dornenranke",
+      "school": "Licht",
+      "level": 1, "manaCost": 5, "effect": "DEBUFF", "value": -3, "perPower": 0, "statCode": "ATK", "duration": 2, "target": "ENEMY",
+      "description": "−3 Angriff für 2 Runden – Ranken umwinden die Waffen."
+    },
+    {
+      "id": "wurzelwacht",
+      "name": "Wurzelwacht",
+      "school": "Licht",
+      "level": 2, "manaCost": 6, "effect": "BUFF", "value": 3, "perPower": 0, "statCode": "DEF", "duration": 2, "target": "ALLY",
+      "description": "+3 Verteidigung für 2 Runden – die Wurzeln halten."
+    },
+    {
+      "id": "lichtspiel",
+      "name": "Lichtspiel",
+      "school": "Licht",
+      "level": 2, "manaCost": 6, "effect": "BUFF", "value": 2, "perPower": 0, "statCode": "INI", "duration": 2, "target": "ALLY",
+      "description": "+2 Initiative für 2 Runden – der Hain atmet vor."
+    },
+    {
+      "id": "solarlanze",
+      "name": "Solarlanze",
+      "school": "Licht",
+      "level": 3, "manaCost": 12, "effect": "DAMAGE", "value": 40, "perPower": 16, "duration": 0, "target": "ENEMY",
+      "description": "40 + 16×ZK Lichtschlag an einem Stapel – brennt doppelt gegen Untotes."
+    },
+    {
+      "id": "hainsegen",
+      "name": "Hainsegen",
+      "school": "Licht",
+      "level": 2, "manaCost": 7, "effect": "HEAL", "value": 25, "perPower": 10, "duration": 0, "target": "ALLY",
+      "description": "Heilt 25 + 10×ZK und wäscht Flüche fort."
+    },
+    {
+      "id": "glutmantel",
+      "name": "Glutmantel",
+      "school": "Glut",
+      "level": 2, "manaCost": 8, "effect": "BUFF", "value": 3, "perPower": 0, "statCode": "ATK", "duration": 3, "target": "ALLY",
+      "description": "+3 Angriff für 3 Runden – Asche klebt an den Klingen."
+    },
+    {
+      "id": "ascheregen",
+      "name": "Ascheregen",
+      "school": "Glut",
+      "level": 3, "manaCost": 14, "effect": "DAMAGE", "value": 30, "perPower": 12, "duration": 0, "target": "ENEMY", "aoe": true,
+      "description": "30 + 12×ZK auf ALLE feindlichen Stapel – durchdringt Rüstung."
+    },
+    {
+      "id": "glutwand",
+      "name": "Glutwand",
+      "school": "Glut",
+      "level": 1, "manaCost": 5, "effect": "BUFF", "value": 2, "perPower": 0, "statCode": "ATK", "duration": 2, "target": "ALLY",
+      "description": "+2 Angriff für 2 Runden – ein Hauch vom siebten Siegel."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "krone_der_aschefuersten", "name": "Krone der Aschefürsten", "slot": "HEAD", "rarity": "MAJOR",
+      "effects": { "DEFENSE": 3, "MORALE": 1 },
+      "description": "Geschmiedet aus dem ersten Zahn eines Pit Lords – Furcht kennt sie nicht."
+    },
+    {
+      "id": "rabenschnabel_helm", "name": "Rabenschnabel-Helm", "slot": "HEAD", "rarity": "MINOR",
+      "effects": { "KNOWLEDGE": 1 },
+      "description": "Der Schnabel flüstert vergessene Namen – wer sie kennt, zaubert hauchzierter."
+    },
+    {
+      "id": "panzer_der_dornenrose", "name": "Panzer der Dornenrose", "slot": "ARMOR", "rarity": "MEDIUM",
+      "effects": { "DEFENSE": 2, "DMG_REDUCE_PCT": 5 },
+      "description": "Jeder Stachel ist ein Schwur. Angreifer berechnen ihre Wunden vorher."
+    },
+    {
+      "id": "gramklinge", "name": "Gramklinge", "slot": "WEAPON", "rarity": "MAJOR",
+      "effects": { "ATTACK": 3, "DEFENSE": -1 },
+      "description": "Sie schneidet tiefer, als der Träger gerne hätte – Risiko ist der Preis."
+    },
+    {
+      "id": "wachmeister_schwert", "name": "Wachmeister-Schwert", "slot": "WEAPON", "rarity": "MINOR",
+      "effects": { "ATTACK": 1, "MOVEMENT": 100 },
+      "description": "Gewetzt von hundert Patrouillen – auf Straßen fliegt der Schritt."
+    },
+    {
+      "id": "ring_der_gezeiten", "name": "Ring der Gezeiten", "slot": "RING", "rarity": "MEDIUM",
+      "effects": { "POWER": 2 },
+      "description": "Bei Flut speit er Salz, bei Ebbfe Funken – Zauberkraft pulsiert mit ihm."
+    },
+    {
+      "id": "siegelring_von_eldoria", "name": "Siegelring von Eldoria", "slot": "RING", "rarity": "RELIC",
+      "effects": { "KNOWLEDGE": 2, "POWER": 2 },
+      "description": "Das Wappen des alten Reichs – Zaubersprüche kosten einen Hauch weniger."
+    },
+    {
+      "id": "wolfszahn_amulett", "name": "Wolfszahn-Amulett", "slot": "NECK", "rarity": "MINOR",
+      "effects": { "LUCK": 1 },
+      "description": "Der letzte Wille eines Alphatiers: Der Stapel bricht nicht, er steht."
+    },
+    {
+      "id": "stiefel_des_wanderhirten", "name": "Stiefel des Wanderhirten", "slot": "BOOTS", "rarity": "MEDIUM",
+      "effects": { "MOVEMENT": 200 },
+      "description": "Sohlen aus Furtleder – Ödland und Bergwege fühlen sich wie Gras an."
+    },
+    {
+      "id": "sanduhr_des_chronomanten", "name": "Sanduhr des Chronomanten", "slot": "MISC", "rarity": "RELIC",
+      "effects": { "LUCK": 2, "MORALE": 1 },
+      "description": "Ihr Sand fällt gelegentlich rückwärts – Glück und Moral synchronisieren sich."
+    },
+    {
+      "id": "falkenauge_federkiel", "name": "Falkenauge-Federkiel", "slot": "MISC", "rarity": "MINOR",
+      "effects": { "KNOWLEDGE": 1 },
+      "description": "Kartiert Land, bevor man es betritt – Wissen wächst auf Federlänge."
+    },
+    {
+      "id": "botschafter_sigill", "name": "Steuersiegel des Botschafters", "slot": "NECK", "rarity": "MEDIUM",
+      "effects": { "GOLD_DAY": 150 },
+      "description": "Stempel auf jede Rechnung – die Steuern folgen dem Helden."
+    }
+  ],
+  "artifactSets": [
+    {
+      "id": "set_ascheorden",
+      "name": "Ascheorden",
+      "pieces": [ "krone_der_aschefuersten", "gramklinge", "siegelring_von_eldoria" ],
+      "bonuses": { "2": { "MORALE": 1 }, "3": { "ATTACK": 1, "DEFENSE": 1 } }
+    },
+    {
+      "id": "set_dornenpakt",
+      "name": "Dornenpakt",
+      "pieces": [ "panzer_der_dornenrose", "ring_der_gezeiten", "wolfszahn_amulett" ],
+      "bonuses": { "2": { "DMG_REDUCE_PCT": 5 }, "3": { "DEFENSE": 2 } }
+    },
+    {
+      "id": "set_wanderbund",
+      "name": "Wanderbund",
+      "pieces": [ "stiefel_des_wanderhirten", "botschafter_sigill", "falkenauge_federkiel" ],
+      "bonuses": { "2": { "MOVEMENT": 100 }, "3": { "GOLD_DAY": 200 } }
+    }
+  ],
+  "buildings": [
+    {
+      "id": "staub_bruderschaft_core", "name": "Herz der Bruderschaft", "factionId": "staubzeit",
+      "cost": { "GOLD": 1000 }, "requires": [], "effects": { "income_gold": 300 },
+      "description": "Stundenglasturm über den Dünen: Hier wird die Zeit gemahlen. +300 Gold pro Tag."
+    },
+    { "id": "staub_dw1", "name": "Sandgrube", "factionId": "staubzeit", "cost": { "GOLD": 450, "WOOD": 5 }, "requires": [], "effects": {}, "creatureId": "staub_sandlaeufer", "description": "Rekrutiert Sandläufer." },
+    { "id": "staub_dw2", "name": "Rostschmiede", "factionId": "staubzeit", "cost": { "GOLD": 1300, "ORE": 8 }, "requires": [ "staub_dw1" ], "effects": {}, "creatureId": "staub_rostkrieger", "description": "Rekrutiert Rostkrieger." },
+    { "id": "staub_dw3", "name": "Mühlsteinhof", "factionId": "staubzeit", "cost": { "GOLD": 2600, "WOOD": 10, "CRYSTAL": 5 }, "requires": [ "staub_dw2" ], "effects": {}, "creatureId": "staub_muehlsteinwaechter", "description": "Rekrutiert Mühlsteinwächter." },
+    { "id": "staub_dw4", "name": "Schwirrstube", "factionId": "staubzeit", "cost": { "GOLD": 4200, "CRYSTAL": 6, "GEMS": 8 }, "requires": [ "staub_dw3" ], "effects": {}, "creatureId": "staub_verfallsschwarm", "description": "Rekrutiert Verfallsschwärme." },
+    { "id": "staub_dw5", "name": "Thron aus Stundenglas", "factionId": "staubzeit", "cost": { "GOLD": 6800, "CRYSTAL": 10, "GEMS": 10, "AETHER": 5 }, "requires": [ "staub_dw4", "gen_fort" ], "effects": {}, "creatureId": "staub_zermalmer", "description": "Rekrutiert Zeitzermalmer." },
+    { "id": "staub_muehle", "name": "Endlose Mühle", "factionId": "staubzeit", "cost": { "GOLD": 1400, "GEMS": 3 }, "requires": [ "staub_bruderschaft_core" ], "effects": { "growth_pct": 15 }, "description": "+15 % Kreaturen-Wachstum." },
+    {
+      "id": "mond_bastion_core", "name": "Zentrum der Mondbastion", "factionId": "mondbastion",
+      "cost": { "GOLD": 1000 }, "requires": [], "effects": { "income_gold": 300 },
+      "description": "Silberner Ring aus Bleichstein, gefüllt mit Gezeiten. +300 Gold pro Tag."
+    },
+    { "id": "mond_dw1", "name": "Mondstall", "factionId": "mondbastion", "cost": { "GOLD": 450, "WOOD": 5 }, "requires": [], "effects": {}, "creatureId": "mond_mondkalb", "description": "Rekrutiert Mondkälber." },
+    { "id": "mond_dw2", "name": "Schöpfhaus", "factionId": "mondbastion", "cost": { "GOLD": 1300, "ORE": 8 }, "requires": [ "mond_dw1" ], "effects": {}, "creatureId": "mond_flutmagd", "description": "Rekrutiert Flutmagde." },
+    { "id": "mond_dw3", "name": "Gezeitenkaserne", "factionId": "mondbastion", "cost": { "GOLD": 2600, "WOOD": 10, "CRYSTAL": 5 }, "requires": [ "mond_dw2" ], "effects": {}, "creatureId": "mond_gezeitenritter", "description": "Rekrutiert Gezeitenritter." },
+    { "id": "mond_dw4", "name": "Falkenfelsen", "factionId": "mondbastion", "cost": { "GOLD": 4200, "CRYSTAL": 6, "GEMS": 8 }, "requires": [ "mond_dw3" ], "effects": {}, "creatureId": "mond_silberfalke", "description": "Rekrutiert Silberfalken." },
+    { "id": "mond_dw5", "name": "Saal der Phasen", "factionId": "mondbastion", "cost": { "GOLD": 6800, "CRYSTAL": 10, "GEMS": 10, "AETHER": 5 }, "requires": [ "mond_dw4", "gen_fort" ], "effects": {}, "creatureId": "mond_lunarkoenigin", "description": "Rekrutiert Lunarköniginnen." },
+    { "id": "mond_mondbrunnen", "name": "Mondbrunnen", "factionId": "mondbastion", "cost": { "GOLD": 1400, "CRYSTAL": 3 }, "requires": [ "mond_bastion_core" ], "effects": { "growth_pct": 15 }, "description": "+15 % Kreaturen-Wachstum." }
+  ],
+  "scenarios": [
+    {
+      "id": "splitterfall_moore",
+      "name": "Die Moore von Splitterfall",
+      "description": "Sumpf-Archipel: Nur Brücken und schmale Furchen verbinden die Inseln. Die Träne der Ascha ruht auf der tiefsten Moorinsel – Grabwächter bewachen jede Brücke.",
+      "mapW": 19, "mapH": 13, "seed": 7,
+      "players": [
+        { "color": "BLUE", "name": "Spieler", "factionId": "mistfall", "isHuman": true, "heroDefId": "varra_ashmoor", "townName": "Düstermoor", "startResources": { "GOLD": 4000, "WOOD": 15, "ORE": 15 } },
+        { "color": "RED", "name": "Lichtlegion", "factionId": "sonnenbund", "isHuman": false, "heroDefId": "alaric_dawnblade", "townName": "Lichtwacht", "startResources": { "GOLD": 4000, "WOOD": 15, "ORE": 15 } }
+      ],
+      "proc": { "goldMines": 2, "sawmills": 1, "orePits": 1, "crystalMines": 2, "gemMines": 1, "aetherMines": 1, "piles": 6, "chests": 5, "artifacts": 3, "guards": 8, "guardPowerBase": 130, "guardPowerScale": 80 },
+      "dayLimit": null
+    },
+    {
+      "id": "dornengrenze_belagerung",
+      "name": "Belagerung der Dornengrenze",
+      "description": "Zwei Festungsstädte frontal gegenüber. Belagerungs-Timer: 7 Tage – wer bis dahin nicht siegt, verliert den Rückhalt der Dornenwacht.",
+      "mapW": 15, "mapH": 15, "seed": 11,
+      "players": [
+        { "color": "BLUE", "name": "Spieler", "factionId": "thornwatch", "isHuman": true, "heroDefId": "elara_thornheart", "townName": "Dornenfeste", "startResources": { "GOLD": 5000, "WOOD": 20, "ORE": 20 } },
+        { "color": "RED", "name": "Glutlegion", "factionId": "aschenpakt", "isHuman": false, "heroDefId": "vorgath_ashtooth", "townName": "Aschenwall", "startResources": { "GOLD": 5000, "WOOD": 20, "ORE": 20 } }
+      ],
+      "proc": { "goldMines": 2, "sawmills": 2, "orePits": 2, "crystalMines": 1, "gemMines": 1, "aetherMines": 1, "piles": 5, "chests": 4, "artifacts": 2, "guards": 7, "guardPowerBase": 110, "guardPowerScale": 75 },
+      "dayLimit": 7
+    },
+    {
+      "id": "staubzeit_versunkene_muehle",
+      "name": "Die versunkene Mühle",
+      "description": "Die Staubzeit-Bruderschaft erhebt Anspruch auf eine uralte Mühle im Gezeiten-Delta – Wellenreich will sie zurück. Erosion gegen Ebbe.",
+      "mapW": 17, "mapH": 13, "seed": 5,
+      "players": [
+        { "color": "BLUE", "name": "Spieler", "factionId": "staubzeit", "isHuman": true, "heroDefId": "farid_sandgesicht", "townName": "Griesmühle", "startResources": { "GOLD": 4200, "WOOD": 15, "ORE": 10 } },
+        { "color": "RED", "name": "Perlenflotte", "factionId": "wellenreich", "isHuman": false, "heroDefId": "kordan_wavebreaker", "townName": "Perlenhafen", "startResources": { "GOLD": 4200, "WOOD": 15, "ORE": 10 } }
+      ],
+      "proc": { "goldMines": 2, "sawmills": 1, "orePits": 1, "crystalMines": 1, "gemMines": 2, "aetherMines": 1, "piles": 5, "chests": 4, "artifacts": 3, "guards": 7, "guardPowerBase": 115, "guardPowerScale": 75 },
+      "dayLimit": null
+    }
+  ],
+  "campaigns": [],
+  "texts": {}
+}
