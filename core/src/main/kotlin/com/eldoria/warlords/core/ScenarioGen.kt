@@ -2,6 +2,7 @@ package com.eldoria.warlords.core
 
 import kotlinx.serialization.json.Json
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 
 /**
@@ -22,11 +23,11 @@ object ScenarioGen {
     private val COLORS = listOf("BLUE", "RED", "GREEN", "YELLOW")
 
     fun generate(content: GameContent, opts: Options, rng: Random): ScenarioDef {
-        // HoMM6-Standard: grosse, dicht bevoelkerte Karten
+        // Mega-Karten (HoMM6-Endgame-Umfang)
         val (w, h) = when (opts.mapSize) {
-            "small" -> 31 to 23
-            "large" -> 49 to 35
-            else -> 39 to 29
+            "small" -> 128 to 128
+            "large" -> 256 to 512
+            else -> 128 to 256
         }
 
         val humans = 1 + (if (opts.secondPlayerFaction != null) 1 else 0)
@@ -35,9 +36,9 @@ object ScenarioGen {
         val totalPlayers = humans + aiCount
 
         val startGold = when (opts.mapSize) {
-            "small" -> 4500
-            "large" -> 7000
-            else -> 5500
+            "small" -> 6000
+            "large" -> 12000
+            else -> 9000
         }
 
         val players = mutableListOf<ScenarioPlayer>()
@@ -77,11 +78,12 @@ object ScenarioGen {
         }
 
         val hard = if (opts.difficulty >= 1) 1.35f else 1.0f
-        val areaFactor = (w.toDouble() * h) / (39.0 * 29.0)
-        fun sc(n: Int) = max(1, Math.round(n * areaFactor).toInt())
-        val guards = sc(12)
-        val mines = max(1, Math.round(2 * areaFactor).toInt())
-        val specials = sc(2)
+        // sqrt-Scaling: Objektdichte sinkt pro Kachel, Gesamtzahl waechst mit Flaeche
+        val areaFactor = kotlin.math.sqrt((w.toDouble() * h) / (39.0 * 29.0))
+        fun sc(n: Int, cap: Int = Int.MAX_VALUE) = min(cap, max(1, Math.round(n * areaFactor).toInt()))
+        val guards = sc(14, 260)
+        val mines = max(4, Math.round(2.5 * areaFactor).toInt())
+        val specials = sc(2, 16)
         val rare = max(1, (mines / 2))
 
         return ScenarioDef(
@@ -94,13 +96,13 @@ object ScenarioGen {
                 goldMines = mines + 1, sawmills = mines, orePits = mines,
                 crystalMines = rare, gemMines = rare, aetherMines = rare,
                 guards = guards,
-                piles = sc(12),
-                chests = sc(7),
-                artifacts = sc(4),
-                banks = sc(2),
-                shrines = sc(2),
-                wheels = sc(2),
-                aocForts = sc(2),
+                piles = sc(16, 420),
+                chests = sc(8, 170),
+                artifacts = sc(5, 64),
+                banks = sc(2, 26),
+                shrines = sc(2, 34),
+                wheels = sc(2, 34),
+                aocForts = sc(2, 16),
                 ashas = 1,
                 guardPowerBase = (120 * hard).toInt(),
                 guardPowerScale = (90 * hard).toInt()

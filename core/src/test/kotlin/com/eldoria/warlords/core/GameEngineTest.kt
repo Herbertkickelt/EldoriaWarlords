@@ -393,8 +393,8 @@ class ScenarioGenTest {
             val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = i + 1)
             assertEquals(3, s.players.size)
             assertTrue(s.players[0].isHuman)
-            assertEquals(39, s.mapW)
-            assertEquals(29, s.mapH)
+            assertEquals(128, s.mapW)
+            assertEquals(256, s.mapH)
             assertEquals(3, s.towns.size)
             assertTrue(s.heroes.size >= 3)
             // Helden-Definitionen existieren
@@ -420,8 +420,8 @@ class ScenarioGenTest {
         assertEquals(4, scenario.players.size)
         assertEquals(2, scenario.players.count { it.isHuman })
         val s = GameEngine.newGameFromScenario(content, scenario, forcedSeed = 42)
-        assertEquals(49, s.mapW)
-        assertEquals(35, s.mapH)
+        assertEquals(256, s.mapW)
+        assertEquals(512, s.mapH)
         assertEquals(4, s.towns.size)
         // harte Wächter
         assertTrue(scenario.proc.guardPowerBase > 120)
@@ -1088,7 +1088,7 @@ class MapConnectivityTest {
 
     @Test
     fun `Zufallskarten sind gross und vernetzt`() {
-        listOf("small" to (31 to 23), "medium" to (39 to 29), "large" to (49 to 35)).forEach { (size, wh) ->
+        listOf("small" to (128 to 128), "medium" to (128 to 256), "large" to (256 to 512)).forEach { (size, wh) ->
             val scenario = ScenarioGen.generate(
                 content,
                 ScenarioGen.Options(playerFaction = "sonnenbund", aiOpponents = 1, mapSize = size),

@@ -99,6 +99,7 @@ object GameEngine {
             towns.add(town.copy(garrison = starterGarrison))
 
             // Start Held
+            val heroDefId = sp.heroDefId
                 ?: content.hireableHeroes(sp.factionId).firstOrNull()?.id
             if (heroDefId != null) {
                 val def = content.heroDef(heroDefId)
@@ -386,39 +387,41 @@ object GameEngine {
         val passable = { x: Int, y: Int ->
             x in 0 until w && y in 0 until h && terrain[y * w + x] != "mountain" && terrain[y * w + x] != "water"
         }
-        val cost = { x: Int, y: Int ->
-            when (terrain[y * w + x]) {
-                "grass" -> 1
-                "forest", "hills" -> 2
-                else -> 3
-            }
-        }
-        val dist = HashMap<Int, Int>().apply { put(from.second * w + from.first, 0) }
-        val came = HashMap<Int, Pair<Int, Int>>()
-        val open = mutableListOf(from)
-        while (open.isNotEmpty()) {
-            val cur = open.minByOrNull { dist[it.second * w + it.first] ?: Int.MAX_VALUE }!!
-            if (cur == to) break
-            open.remove(cur)
-            val curD = dist[cur.second * w + cur.first] ?: continue
-            HexMath.neighbors(cur.first, cur.second).forEach { (nx, ny) ->
+        if (!passable(from.first, from.second) || !passable(to.first, to.second)) return
+        val startIdx = from.second * w + from.first
+        val goalIdx = to.second * w + to.first
+        val n = w * h
+        val dist = IntArray(n) { Int.MAX_VALUE }
+        val came = IntArray(n) { -1 }
+        dist[startIdx] = 0
+        // A* mit PriorityQueue: hexDistanz zum Ziel als Heuristik (cost >= 1)
+        val pq = java.util.PriorityQueue<IntArray>(n.coerceAtMost(1 shl 14)) { a, b -> a[1] - b[1] }
+        pq.add(intArrayOf(startIdx, 0))
+        while (pq.isNotEmpty()) {
+            val top = pq.poll()
+            val cur = top[0]; val d = top[1]
+            if (d > dist[cur]) continue          // veralteter Eintrag
+            if (cur == goalIdx) break
+            val cx = cur % w; val cy = cur / w
+            HexMath.neighbors(cx, cy).forEach { (nx, ny) ->
                 if (!passable(nx, ny)) return@forEach
-                val idx = ny * w + nx
-                val nd = curD + cost(nx, ny)
-                if (nd < (dist[idx] ?: Int.MAX_VALUE)) {
-                    dist[idx] = nd
-                    came[idx] = cur
-                    if (open.none { it.first == nx && it.second == ny }) open.add(nx to ny)
+                val ni = ny * w + nx
+                val nd = d + when (terrain[ni]) {
+                    "grass" -> 1; "forest", "hills" -> 2; else -> 3
+                }
+                if (nd < dist[ni]) {
+                    dist[ni] = nd
+                    came[ni] = cur
+                    pq.add(intArrayOf(ni, nd))
                 }
             }
         }
-        // Pfad markieren
-        var cur = to
+        if (dist[goalIdx] == Int.MAX_VALUE) return
+        var cur = goalIdx
         var guard = 0
-        while (guard++ < w * h) {
-            roads[cur.second * w + cur.first] = true
-            val prev = came[cur.second * w + cur.first] ?: break
-            cur = prev
+        while (cur != -1 && guard++ < n) {
+            roads[cur] = true
+            cur = came[cur]
         }
     }
 

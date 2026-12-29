@@ -72,3 +72,18 @@ class Day1RegressionTest {
         }
     }
 }
+
+class RoadDebugTest {
+    @Test
+    fun strassenDebug() {
+        val content = GameContent.default()
+        val s = GameEngine.newGame(content, "first_sparks", forcedSeed = 77)
+        println("DBG_ROADS=" + s.roads.count { it } + " von " + s.roads.size)
+        s.towns.forEach { t ->
+            println("DBG_TOWN " + t.name + " bei " + t.x + "," + t.y + " road=" + s.roadAt(t.x, t.y) +
+                " terrain=" + s.terrainAt(t.x, t.y))
+        }
+        val carveCount = s.objects.count { it.type in setOf("MINE", "BANK", "FORT", "TEAR") }
+        println("DBG_OBJ=" + carveCount + " Schluesselobjekte")
+    }
+}

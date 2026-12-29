@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -398,7 +399,7 @@ fun MapScreen(vm: GameViewModel) {
     }
 }
 
-private data class Camera(var offsetX: Float = 0f, var offsetY: Float = 0f, var scale: Float = 1f)
+private data class Camera(var offsetX: Float = 0f, var offsetY: Float = 0f, var scale: Float = 1f, var visibleCount: Int = 0)
 
 private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val w = HEX_SIZE * 1.7320508f
@@ -455,6 +456,12 @@ private fun DrawScope.drawWorld(
     val tileTops = HashMap<Int, Float>()   // idx -> Deckflaechen-y
     val tileScale = HashMap<Int, Float>()  // idx -> perspektivischer Skalierfaktor
     val exploredSet = state.explored.getOrNull(state.activePlayer)
+    // LOD: Fern-Modus batcht Deckflaechen, Mittel-Modus ohne Details
+    val mega = camera.visibleCount > 9000
+    val simple = mega || camera.visibleCount > 2500
+    var visibleTiles = 0
+    val terrainBatch = if (mega) HashMap<String, Path>() else null
+    val fogBatch = if (mega) Path() else null
     for (y in 0 until state.mapH) {
         for (x in 0 until state.mapW) {
             val idx = state.idx(x, y)
@@ -464,6 +471,16 @@ private fun DrawScope.drawWorld(
             val (cx, cyTop, sc) = proj(px, py, elev0)
             tileTops[idx] = cyTop
             tileScale[idx] = sc
+            // Viewport-Culling: ausserhalb des Bildschirms nicht zeichnen
+            val onscreen = cx > -HEX_SIZE * 2.5f && cx < canvasW + HEX_SIZE * 2.5f &&
+                cyTop > -HEX_SIZE * 3.5f && cyTop < canvasH + HEX_SIZE * 2.5f
+            if (!onscreen) continue
+            visibleTiles++
+            if (mega) {
+                if (!explored) fogBatch!!.addPath(hexPath(cx, cyTop, HEX_SIZE * sc))
+                else terrainBatch!!.getOrPut(state.terrainAt(x, y)) { Path() }.addPath(hexPath(cx, cyTop, HEX_SIZE * sc))
+                continue
+            }
             if (!explored) {
                 fogPrism(cx, cyTop, HEX_SIZE * sc, elev0)
                 HexMath.neighbors(x, y).forEach { (nx, ny) ->
@@ -476,10 +493,18 @@ private fun DrawScope.drawWorld(
             }
             val terrainId = state.terrainAt(x, y)
             hexPrism(cx, cyTop, HEX_SIZE * sc, elev0, TerrainColors.top(terrainId), TerrainColors.side(terrainId))
-            if (vm.settings.fancyTerrain) {
+            if (vm.settings.fancyTerrain && !simple) {
                 terrainDetails(cx, cyTop, HEX_SIZE * sc, terrainId, idx)
                 if (terrainId == "water") waterShimmer(cx, cyTop, HEX_SIZE * sc, shimmerPhase, idx)
             }
+        }
+    }
+    camera.visibleCount = visibleTiles
+    if (mega) {
+        drawPath(fogBatch!!, Color(0xFF10141C))
+        terrainBatch!!.forEach { (t, p) ->
+            drawPath(p, TerrainColors.top(t))
+            drawPath(p, Color(0x14000000), style = Stroke(1f))
         }
     }
 

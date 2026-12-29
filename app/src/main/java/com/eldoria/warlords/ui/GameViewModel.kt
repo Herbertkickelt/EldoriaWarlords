@@ -94,7 +94,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             netStatus = "Kein Szenario im Content-Pack - LAN-Host nicht möglich."
             return
         }
-        if (state == null) newGame(content, lanScenarioId)
+        if (state == null) newGame(lanScenarioId)
         dynGameClosed = false
         netRole = NetRole.HOST
         netStatus = "Partie erstellt - warte auf Mitspieler im LAN..."
