@@ -1,5 +1,6 @@
 package com.eldoria.warlords.ui
 
+import com.eldoria.warlords.R
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -91,7 +92,25 @@ fun BattleScreen(vm: GameViewModel) {
         } else emptyList<Int>() to emptyList<Int>()
     }
 
-    Column(Modifier.fillMaxSize().background(BgDeep)) {
+    // My-hom-Kampfhintergrund: Belagerung -> Belagerungs-BG, sonst Kuesten-BG
+    val battleBg = if (battle.siege) R.drawable.bg_combat_siege else R.drawable.bg_combat_coast
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(battleBg),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0x66101926), Color(0xCC101926))
+                    )
+                )
+        )
+        Column(Modifier.fillMaxSize()) {
 
         // ---------- Kopf: Runde + Kampfkraft + Zugreihenfolge ----------
         val powers = remember(battle) {
@@ -472,6 +491,7 @@ fun BattleScreen(vm: GameViewModel) {
                 OrnateButton("Schließen", onClick = { showSpellDialog = false }, modifier = Modifier.fillMaxWidth(), accent = TextDim)
             }
         )
+        }
     }
 }
 

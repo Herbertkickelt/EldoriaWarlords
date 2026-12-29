@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.eldoria.warlords.R
 import com.eldoria.warlords.core.CreatureDef
 import com.eldoria.warlords.core.GameEngine
 import com.eldoria.warlords.core.Resource
@@ -51,7 +52,25 @@ fun TownScreen(vm: GameViewModel, townId: String) {
     var upChoices by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
     var choiceList by remember { mutableStateOf<List<Pair<com.eldoria.warlords.core.CreatureDef, Map<com.eldoria.warlords.core.Resource, Int>>>>(emptyList()) }
 
-    Column(Modifier.fillMaxSize().background(BgDeep)) {
+    // My-hom-Stadthintergrund: dunkle Fraktion -> Obsidian-BG, helle -> Perlen-BG
+    val townBg = if (mhTownStyle(town.factionId).first) R.drawable.bg_town_dark else R.drawable.bg_town_light
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(townBg),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0x88101926), Color(0xE6101926))
+                    )
+                )
+        )
+        Column(Modifier.fillMaxSize()) {
 
         // Kopf: Metallbar mit Stadtname, Faktion, Gold
         Row(
@@ -468,6 +487,7 @@ fun TownScreen(vm: GameViewModel, townId: String) {
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }
+        }
         }
     }
 }

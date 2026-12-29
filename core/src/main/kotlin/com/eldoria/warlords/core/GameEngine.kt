@@ -358,8 +358,9 @@ object GameEngine {
     private fun reachableTiles(
         terrain: Array<String>, w: Int, h: Int, towns: List<Pair<Int, Int>>
     ): Set<Int> {
+        // Wasser ist mit hohen Kosten passierbar -> Strassen queren Fluesse als Bruecken
         val passable = { x: Int, y: Int ->
-            x in 0 until w && y in 0 until h && terrain[y * w + x] != "mountain" && terrain[y * w + x] != "water"
+            x in 0 until w && y in 0 until h && terrain[y * w + x] != "mountain"
         }
         val seen = mutableSetOf<Int>()
         val queue = ArrayDeque<Pair<Int, Int>>()
@@ -407,7 +408,7 @@ object GameEngine {
                 if (!passable(nx, ny)) return@forEach
                 val ni = ny * w + nx
                 val nd = d + when (terrain[ni]) {
-                    "grass" -> 1; "forest", "hills" -> 2; else -> 3
+                    "grass" -> 1; "forest", "hills" -> 2; "water" -> 6; else -> 3
                 }
                 if (nd < dist[ni]) {
                     dist[ni] = nd

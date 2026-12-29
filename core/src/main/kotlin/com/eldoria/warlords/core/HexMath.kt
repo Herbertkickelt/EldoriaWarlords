@@ -74,8 +74,13 @@ object HexMath {
     // ------------------------------------------------------------
 
     fun tileCost(state: GameState, content: GameContent, x: Int, y: Int): Int {
-        val terrain = content.terrain(state.terrainAt(x, y)) ?: return 100
-        if (!terrain.passable) return -1
+        val terrainId = state.terrainAt(x, y)
+        val terrain = content.terrain(terrainId) ?: return 100
+        if (!terrain.passable) {
+            // Bruecke: Strasse ueber Wasser ist begehbar (Bruecken-Multiplikator)
+            if (terrainId == "water" && state.roadAt(x, y)) return 65
+            return -1
+        }
         val roadMult = if (state.roadAt(x, y)) 0.75f else 1f
         return (100f * terrain.costMult * roadMult).toInt().coerceAtLeast(50)
     }

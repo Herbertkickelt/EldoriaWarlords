@@ -53,6 +53,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.res.imageResource
+import com.eldoria.warlords.R
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -203,6 +205,9 @@ fun MapScreen(vm: GameViewModel) {
 
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    // My-hom-Portraits (hell/dunkel je Fraktions-Stil, Fallback generisch)
+    val portraitLight = ImageBitmap.imageResource(R.drawable.portrait_hero_light)
+    val portraitDark = ImageBitmap.imageResource(R.drawable.portrait_hero_dark)
     val plateSp = remember(density) { with(density) { 11f.toSp() } }
     val countSp = remember(density) { with(density) { 10f.toSp() } }
     val levelSp = remember(density) { with(density) { 9f.toSp() } }
@@ -362,7 +367,7 @@ fun MapScreen(vm: GameViewModel) {
                         }
                     }
                     ) {
-                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash, plannedPath, heroAnim)
+                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash, plannedPath, heroAnim, portraitLight, portraitDark)
             }
 
             MiniMap(
@@ -550,7 +555,9 @@ private fun DrawScope.drawWorld(
     levelSp: androidx.compose.ui.unit.TextUnit,
     tapFlash: Pair<Float, Float>? = null,
     plannedPath: List<Hex>? = null,
-    heroAnim: Map<String, Triple<Offset, Offset, Long>> = emptyMap()
+    heroAnim: Map<String, Triple<Offset, Offset, Long>> = emptyMap(),
+    portraitLight: ImageBitmap? = null,
+    portraitDark: ImageBitmap? = null
 ) {
     val exploredSet = state.explored.getOrNull(state.activePlayer)
     fun elevOf(x: Int, y: Int): Float {
@@ -646,17 +653,28 @@ private fun DrawScope.drawWorld(
                         })
                         else -> if (!mega) mhTerrainDetail(c.x, topY, t, v, time)
                     }
+                    if (!mega && t == "sand" && v > 0.45f &&
+                        HexMath.neighbors(x, y).any { (nx, ny) ->
+                            state.inBounds(nx, ny) && state.terrainAt(nx, ny) == "mountain"
+                        }
+                    ) {
+                        mhEmberFissure(c.x, topY, v, time)
+                    }
                 }
             }
         }
         camera.visibleCount = visibleTiles
 
-        // Pass 2: Kopfsteinpflaster-Strassen
+        // Pass 2: Kopfsteinpflaster-Strassen + Bruecken (Strasse ueber Wasser)
         for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
             if (!state.roadAt(x, y)) continue
             if (exploredSet?.contains(state.idx(x, y)) != true) continue
             val c1 = mhCenter(x, y)
             val y1 = c1.y - elevOf(x, y)
+            if (state.terrainAt(x, y) == "water") {
+                mhBridge(c1.x, y1)
+                continue
+            }
             HexMath.neighbors(x, y).forEach { (nx, ny) ->
                 if (!state.inBounds(nx, ny)) return@forEach
                 val nIdx = state.idx(nx, ny)
@@ -704,9 +722,8 @@ private fun DrawScope.drawWorld(
             val c = mhCenter(town.x, town.y)
             val topY = c.y - elevOf(town.x, town.y)
             drawables.add(topY + 8f to {
-                val dark = town.factionId in setOf("ash", "schatten", "mistfall", "grau")
                 val ownerCol = playerColor(state, town.owner)
-                mhTown(c.x, topY, dark, ownerCol, time, textMeasurer, town.name, ownerCol, plateSp)
+                mhTown(c.x, topY, town.factionId, ownerCol, time, textMeasurer, town.name, ownerCol, plateSp)
             })
         }
 
@@ -720,9 +737,12 @@ private fun DrawScope.drawWorld(
             val topY = c.y - elevOf(hero.x, hero.y)
             val ownerCol = playerColor(state, hero.owner)
             drawables.add(topY + 10f to {
+                val portrait = if (portraitDark != null && portraitLight != null) {
+                    if (mhTownStyle(hero.factionId).first) portraitDark else portraitLight
+                } else null
                 mhHeroToken(
                     c.x, topY + 18f, vm.selectedHeroId == hero.id, ownerCol, hero.level, time,
-                    textMeasurer, levelSp
+                    textMeasurer, levelSp, portrait
                 ) {
                     heroFigure(c.x, topY + 10f, 40f, hero.factionId, ownerCol, false, 1f)
                 }

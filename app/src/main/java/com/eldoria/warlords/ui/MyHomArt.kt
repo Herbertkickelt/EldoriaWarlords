@@ -20,6 +20,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import kotlin.math.cos
@@ -407,6 +409,7 @@ fun DrawScope.mhHeroToken(
     level: Int, time: Float,
     textMeasurer: androidx.compose.ui.text.TextMeasurer? = null,
     levelSp: TextUnit = 10.sp,
+    portrait: ImageBitmap? = null,
     content: DrawScope.() -> Unit
 ) {
     val bob = sin(time * 2.6f) * 1.8f
@@ -427,9 +430,19 @@ fun DrawScope.mhHeroToken(
     val r = 19f
     val my = py - 18f + bob
     drawCircle(if (isSelected) Color(0xFFE8C26B) else ownerColor, r + 2f, Offset(px, my))
-    // Inhalt (prozeduraler Held), auf Kreis geclippt
+    // Inhalt: Portrait-Bitmap (My-hom) oder prozeduraler Held, auf Kreis geclippt
     clipCircle(px, my, r) {
-        content()
+        if (portrait != null) {
+            drawImage(
+                portrait,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(portrait.width, portrait.height),
+                dstOffset = IntOffset((px - r).toInt(), (my - r).toInt()),
+                dstSize = IntSize((r * 2f).toInt(), (r * 2f).toInt())
+            )
+        } else {
+            content()
+        }
     }
     // Level-Badge
     drawCircle(Color(0xFF0D131C), 8.5f, Offset(px + 14f, my + 12f))
@@ -467,6 +480,57 @@ fun DrawScope.mhFogBank(cx: Float, cy: Float, time: Float, x: Int, y: Int) {
         HEX_SIZE * 1.45f,
         Offset(cx + drift, cy)
     )
+}
+
+
+// ---------- Fraktions-Stile (Stadt-Silhouette + Akzent) ----------
+
+/** (dunkler Stil?, Akzentfarbe) je Fraktion – Silhouetten exakt My-hom. */
+fun mhTownStyle(factionId: String?): Pair<Boolean, Color> = when (factionId) {
+    "sonnenbund" -> false to Color(0xFFF0C75A)       // Gold-Kuppeln
+    "wellenreich" -> false to Color(0xFF2C93A1)      // Tuerkis (My-hom exakt)
+    "himmelsschmiede" -> false to Color(0xFF9AC8E8)  // Stahlblau
+    "arkanturn" -> false to Color(0xFF9A6BE0)        // Arkan-Violett
+    "pilzwald" -> false to Color(0xFF7CBF4A)         // Pilzgruen
+    "thornwatch" -> false to Color(0xFF4A8A3A)       // Dornguen
+    "aschenpakt" -> true to Color(0xFFFF6E24)        // Glut (My-hom exakt)
+    "mistfall" -> true to Color(0xFF58DBE8)          // Nebel-Tuerkis
+    "schattenkrone" -> true to Color(0xFF9A50E8)     // Schatten-Violett
+    "graufurten" -> true to Color(0xFFB08A54)        // Fellbraun
+    "drachenkult" -> true to Color(0xFFD4493C)       // Drachenrot
+    else -> true to Color(0xFFFF6E24)
+}
+
+/** Bruecke: Steinbogen mit Bruestung und Kopfsteinen (My-hom drawBridge). */
+fun DrawScope.mhBridge(cx: Float, cy: Float) {
+    // Wasserschatten unter dem Bogen
+    drawRect(rgba(6, 18, 28, 0.55f), Offset(cx - 30f, cy + 6f), Size(60f, 14f))
+    // Steinbogen-Fahrbahn
+    drawRoundRect(Color(0xFF6C6860), Offset(cx - 34f, cy - 10f), Size(68f, 20f), CornerRadius(4f))
+    drawRoundRect(Color(0xFF2D2B27), Offset(cx - 34f, cy - 10f), Size(68f, 20f), CornerRadius(4f), style = Stroke(1.6f))
+    // Bruestungsmauern
+    drawRect(Color(0xFFB4A992), Offset(cx - 34f, cy - 13f), Size(68f, 4.5f))
+    drawRect(Color(0xFFB4A992), Offset(cx - 34f, cy + 8.5f), Size(68f, 4.5f))
+    // Kopfstein-Innenflaeche
+    drawRect(Color(0xFF9D8A6D), Offset(cx - 30f, cy - 8f), Size(60f, 16f))
+    var px = -22f
+    while (px <= 22f) {
+        drawLine(rgba(55, 45, 32, 0.45f), Offset(cx + px, cy - 8f), Offset(cx + px, cy + 8f), 1f)
+        px += 11f
+    }
+}
+
+/** Glut-Riss im Sand (am Bergfuss, My-hom-Ember-Fissur, animiert). */
+fun DrawScope.mhEmberFissure(cx: Float, topY: Float, v: Float, time: Float) {
+    val a = 0.28f + sin(time * 2f + v * 10f) * 0.1f
+    drawPath(
+        androidx.compose.ui.graphics.Path().apply {
+            moveTo(cx - 8f, topY + 4f); lineTo(cx, topY + 1f); lineTo(cx + 9f, topY + 5f)
+        },
+        rgba(255, 110, 42, a),
+        style = Stroke(1.1f)
+    )
+    glow(cx + 1f, topY + 3f, 7f, rgba(255, 110, 42, 0.25f), 0.5f)
 }
 
 // ---------- Hintergrund + Vignette ----------
@@ -522,12 +586,13 @@ fun DrawScope.mhPlate(
     drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, cy + 4f))
 }
 
-/** Stadt: zwei Silhouetten exakt aus My-hom (hell = Kuppel-Zitadelle, dunkel = Obsidianfestung). */
+/** Stadt: zwei Silhouetten exakt aus My-hom, Akzentfarbe je Eldoria-Fraktion. */
 fun DrawScope.mhTown(
-    cx: Float, cy: Float, darkStyle: Boolean, ownerColor: Color, time: Float,
+    cx: Float, cy: Float, factionId: String?, ownerColor: Color, time: Float,
     textMeasurer: androidx.compose.ui.text.TextMeasurer, name: String,
     plateColor: Color, plateFontSize: TextUnit
 ) {
+    val (darkStyle, accent) = mhTownStyle(factionId)
     drawOval(rgba(5, 8, 12, 0.42f), Offset(cx - 30f, cy - 7f), Size(64f, 28f))
     if (!darkStyle) {
         // Perlennest: elfenbeinerne Kuestenzitadelle mit tuerkisen Kuppeln
@@ -535,10 +600,10 @@ fun DrawScope.mhTown(
         drawRect(Color(0xFF334852), Offset(cx - 28f, cy - 14f), Size(56f, 20f), style = Stroke(1.4f))
         drawRect(Color(0xFFDAD4C4), Offset(cx - 30f, cy - 28f), Size(14f, 34f))
         drawRect(Color(0xFFDAD4C4), Offset(cx + 16f, cy - 28f), Size(14f, 34f))
-        drawArc(Color(0xFF2C93A1), 180f, 180f, true, Offset(cx - 23f - 8.5f, cy - 28f - 8.5f), Size(17f, 17f))
-        drawArc(Color(0xFF2C93A1), 180f, 180f, true, Offset(cx + 23f - 8.5f, cy - 28f - 8.5f), Size(17f, 17f))
+        drawArc(accent, 180f, 180f, true, Offset(cx - 23f - 8.5f, cy - 28f - 8.5f), Size(17f, 17f))
+        drawArc(accent, 180f, 180f, true, Offset(cx + 23f - 8.5f, cy - 28f - 8.5f), Size(17f, 17f))
         drawRect(Color(0xFFE5DFCF), Offset(cx - 13f, cy - 38f), Size(26f, 42f))
-        drawArc(Color(0xFF32A8B5), 180f, 180f, true, Offset(cx - 13.5f, cy - 38f - 13.5f), Size(27f, 27f))
+        drawArc(androidx.compose.ui.graphics.lerp(accent, Color.White, 0.18f), 180f, 180f, true, Offset(cx - 13.5f, cy - 38f - 13.5f), Size(27f, 27f))
         drawPath(
             androidx.compose.ui.graphics.Path().apply {
                 moveTo(cx, cy - 64f); lineTo(cx + 3.5f, cy - 50f); lineTo(cx - 3.5f, cy - 50f); close()
@@ -569,9 +634,9 @@ fun DrawScope.mhTown(
             Color(0xFF241C1F)
         )
         val flicker = 0.72f + sin(time * 6f) * 0.2f
-        drawArc(rgba(255, 110, 36, flicker), 180f, 180f, true, Offset(cx - 8f, cy - 2f), Size(16f, 16f))
+        drawArc(accent.copy(alpha = flicker), 180f, 180f, true, Offset(cx - 8f, cy - 2f), Size(16f, 16f))
         for ((gx, gy, gr) in listOf(Triple(-23f, -44f, 3.2f), Triple(23f, -44f, 3.2f), Triple(0f, -64f, 4f))) {
-            drawCircle(rgba(255, 110, 36, flicker), gr, Offset(cx + gx, cy + gy))
+            drawCircle(accent.copy(alpha = flicker), gr, Offset(cx + gx, cy + gy))
         }
     }
     mhBanner(cx + 22f, cy - 30f, ownerColor, time)
