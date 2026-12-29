@@ -69,6 +69,26 @@ class HexMathPickTest {
     }
 
     @Test
+    fun `Taps auf angehobene Objekte waehlen die sichtbare Kachel`() {
+        // Staedte/Burgen ragen bis zu 91 px ueber das logische Zentrum (27 px
+        // Berg-Elevation + 64 px Burgturm), der Reihenabstand liegt bei ~50 px:
+        // Ein Tap auf die sichtbare Figur (hier 45 px hoch, gerade Reihe)
+        // rutscht ohne Hoehenbezug in die Reihe darueber.
+        val (wx, wy) = HexMath.hexCenterTilt(19, 16, r, tilt)
+        // Alt-Verhalten reproduzieren: logisch naechere Kachel liegt darueber
+        assertEquals(
+            "Ohne elevAt waehlt der Pick die Reihe darueber (der gemeldete Bug)",
+            Hex(19, 15),
+            HexMath.pickHexAtWorld(wx, wy - 45f, mapW, mapH, r, tilt)
+        )
+        // Mit Hoehenbezug: die sichtbare Kachel wird gewaehlt
+        assertEquals(Hex(19, 16), HexMath.pickHexAtWorld(wx, wy - 45f, mapW, mapH, r, tilt) { _, _ -> 45f })
+        // Berge (27 px): Reihen-Flip wird verhindert, exakter Treffer
+        assertEquals(Hex(19, 16), HexMath.pickHexAtWorld(wx, wy - 27f, mapW, mapH, r, tilt) { _, _ -> 27f })
+        assertEquals(Hex(19, 16), HexMath.pickHexAtWorld(wx, wy - 16.5f, mapW, mapH, r, tilt) { _, _ -> 16.5f })
+    }
+
+    @Test
     fun `Taps weit ausserhalb der Karte snappen auf Randkachel`() {
         // Snap-Verhalten: IMMER die naechste Kachel zurueckgeben (fingerfreundlich)
         assertEquals(Hex(0, 0), HexMath.pickHexAtWorld(-500f, -500f, mapW, mapH, r, tilt))

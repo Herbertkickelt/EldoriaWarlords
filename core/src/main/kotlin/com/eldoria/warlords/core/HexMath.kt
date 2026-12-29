@@ -197,8 +197,15 @@ object HexMath {
     ): Pair<Float, Float> =
         ((sx - viewW / 2f) / zoom + camX) to ((sy - viewH / 2f) / zoom + camY)
 
-    /** Weltposition -> naechste Kachel (IMMER Snap, keine Threshold – Fingerfreundlich). */
-    fun pickHexAtWorld(wx: Float, wy: Float, mapW: Int, mapH: Int, r: Float, tilt: Float): Hex? {
+    /** Weltposition -> naechste Kachel (IMMER Snap, keine Threshold – Fingerfreundlich).
+     *  elevAt: sichtbare Hoehe der Kachel in Welt-px (Renderer hebt Berge/Huegel
+     *  an, Wasser sinkt ab). Der Tap wird gegen die GEZEICHNETEN Zentren
+     *  (cy - elev) gemessen: Ohne diesen Bezug rutscht ein Tap auf einen Berg
+     *  (bis zu 27 px) in die logisch naechere Reihe DARUEBER. */
+    fun pickHexAtWorld(
+        wx: Float, wy: Float, mapW: Int, mapH: Int, r: Float, tilt: Float,
+        elevAt: (x: Int, y: Int) -> Float = { _, _ -> 0f }
+    ): Hex? {
         val approxY = Math.round((wy / tilt - r) / (r * 1.5f))
         var best: Hex? = null
         var bestD = Float.MAX_VALUE
@@ -208,7 +215,7 @@ object HexMath {
             for (tx in 0 until mapW) {
                 val (cx, cy) = hexCenterTilt(tx, ty, r, tilt)
                 val dx = wx - cx
-                val dy = (wy - cy) / tilt
+                val dy = (wy - cy + elevAt(tx, ty)) / tilt
                 val d = dx * dx + dy * dy
                 if (d < bestD) {
                     bestD = d

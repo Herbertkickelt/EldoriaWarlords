@@ -313,7 +313,52 @@ fun MapScreen(vm: GameViewModel) {
                                 offset.x, offset.y, camera.x, camera.y, camera.zoom,
                                 size.width.toFloat(), size.height.toFloat()
                             )
-                            return HexMath.pickHexAtWorld(wx, wy, state.mapW, state.mapH, HEX_SIZE, MyHom.TILT)
+                            // Sichtbare Hoehen wie im Renderer (Mesh-Elevation):
+                            // Picks gegen die GEZEICHNETEN Zentren - sonst landen
+                            // Taps auf Berge/Huegel in der Reihe darueber
+                            val elevAt = { x: Int, y: Int ->
+                                val t = state.terrainAt(x, y)
+                                if (t == "water") -3f else elevationFactor(t) * 7.5f
+                            }
+                            // Objekt-Pick VOR Terrain-Pick: Staedte/Burgen/Helden
+                            // ragen als hohe Figuren ueber ihre Kachel (Stadt bis
+                            // 64 px Burgturm + Elevation, Reihenabstand nur ~50 px)
+                            // - ein Tap auf die sichtbare Figur muss deren Kachel
+                            // waehlen, nicht die Reihe darueber (gemeldeter Bug)
+                            fun capsule(x: Int, y: Int, halfW: Float, up: Float, down: Float): Hex? {
+                                if (!state.inBounds(x, y)) return null
+                                val c = mhCenter(x, y)
+                                val topY = c.y - elevAt(x, y)
+                                return if (kotlin.math.abs(wx - c.x) <= halfW &&
+                                    wy >= topY - up && wy <= topY + down
+                                ) Hex(x, y) else null
+                            }
+                            // Helden zuerst (primary Interaktion), dann Staedte,
+                            // dann Kartenobjekte
+                            state.heroes.filter { it.alive && it.inTownId == null }
+                                .forEach { hero ->
+                                    if (GameEngine.isExplored(state, state.activePlayer, hero.x, hero.y)) {
+                                        capsule(hero.x, hero.y, 26f, 26f, 30f)?.let { return it }
+                                    }
+                                }
+                            state.towns.forEach { town ->
+                                if (GameEngine.isExplored(state, state.activePlayer, town.x, town.y)) {
+                                    capsule(town.x, town.y, 34f, 68f, 16f)?.let { return it }
+                                }
+                            }
+                            state.objects.filter { !it.taken }.forEach { obj ->
+                                if (!GameEngine.isExplored(state, state.activePlayer, obj.x, obj.y)) return@forEach
+                                val (halfW, up, down) = when (obj.type) {
+                                    "BANK" -> Triple(30f, 80f, 12f)
+                                    "WHEEL" -> Triple(30f, 40f, 12f)
+                                    "FORT" -> Triple(26f, 32f, 10f)
+                                    "MINE" -> Triple(26f, 24f, 20f)
+                                    "GUARD" -> Triple(22f, 22f, 12f)
+                                    else -> Triple(20f, 24f, 12f)
+                                }
+                                capsule(obj.x, obj.y, halfW, up, down)?.let { return it }
+                            }
+                            return HexMath.pickHexAtWorld(wx, wy, state.mapW, state.mapH, HEX_SIZE, MyHom.TILT, elevAt)
                         }
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
