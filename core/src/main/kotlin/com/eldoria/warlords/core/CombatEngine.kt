@@ -70,8 +70,31 @@ object CombatEngine {
     ): BattleState {
         val attackerPlayer = attackerHeroId?.let { state.hero(it)?.owner }
             ?: state.player(0).let { if (state.isAlive(0)) 0 else state.activePlayer }
-        val stacks = placeStacks(attackerArmy, 0, content) + placeStacks(defenderArmy, 1, content)
+        var stacks = placeStacks(attackerArmy, 0, content) + placeStacks(defenderArmy, 1, content)
         val ctx = Ctx(state, content)
+        // Kriegsmaschinen des Angreifer-Helden (hinter der Armee): Skill "war_machines"
+        // liefert Balliste/Zelt/Katapult+Munition je Stufe, HeroInstance.warMachines ergänzt (Artefakte).
+        val wmList = attackerHeroId?.let { state.hero(it) }?.let { hero ->
+            val lvl = hero.skills["war_machines"] ?: 0
+            val fromSkill = buildList {
+                if (lvl >= 1) add("BALLISTA")
+                if (lvl >= 2) add("TENT")
+                if (lvl >= 3) { add("CATAPULT"); add("AMMO") }
+            }
+            (hero.warMachines + fromSkill).distinct()
+        } ?: emptyList()
+        wmList.forEachIndexed { wi, wm ->
+            val wmCreature = "war_" + wm.lowercase()
+            val wc = content.creature(wmCreature) ?: return@forEachIndexed
+            val wx = if (wi % 2 == 0) 0 else 1
+            val wy = (FIELD_H - 2 - wi).coerceIn(0, FIELD_H - 1)
+            stacks = stacks + BattleStack(
+                id = 200 + wi, side = 0,
+                creatureId = wmCreature, count = 1,
+                x = wx, y = wy, hpLeft = wc.hp,
+                shotsLeft = if (wm == "BALLISTA" || wm == "CATAPULT") 999 else 0
+            )
+        }
         val xpValue = { army: Army ->
             army.stacks.sumOf { st ->
                 (content.creature(st.creatureId)?.let { it.tier * 20 } ?: 0) * st.count
@@ -90,7 +113,8 @@ object CombatEngine {
             initialXp = listOf(xpValue(attackerArmy), xpValue(defenderArmy)),
             log = listOf(
                 "⚔ ${state.player(attackerPlayer).name} greift ${if (defenderPlayer in state.players.indices) state.player(defenderPlayer).name else "Wächter"} an!" +
-                    if (siege) " 🏰 BELAGERUNG: Mauern halten!" else ""
+                    (if (siege) " 🏰 BELAGERUNG: Mauern halten!" else "") +
+                    (if (wmList.isNotEmpty()) " ⚙ Kriegsmaschinen: ${wmList.joinToString()}" else "")
             )
         )
         b = beginRound(ctx, b)
@@ -126,7 +150,8 @@ object CombatEngine {
     }
 
     private fun buildQueue(b: BattleState, content: GameContent): List<Int> {
-        val entries = b.stacks.filter { it.count > 0 }.map { effectiveIni(b, it, content) to it.id }
+        // Kriegsmaschinen handeln nicht regulär – sie wirken nur in der Rundenphase
+        val entries = b.stacks.filter { it.count > 0 && !it.creatureId.startsWith("war_") }.map { effectiveIni(b, it, content) to it.id }
         val list = entries.toMutableList<Pair<Int, Int>>()
         if (b.attackerHeroId != null) list.add(10 to HERO_TURN_ATTACKER)
         if (b.defenderHeroId != null) list.add(10 to HERO_TURN_DEFENDER)
@@ -136,9 +161,10 @@ object CombatEngine {
     }
 
     private fun beginRound(ctx: Ctx, b: BattleState): BattleState {
-        var battle = b.copy(
+        val poisoned = poisonTick(ctx, b)
+        var battle = poisoned.copy(
             round = b.round,
-            stacks = b.stacks.filter { it.count > 0 }.map { st ->
+            stacks = poisoned.stacks.filter { it.count > 0 }.map { st ->
                 st.copy(
                     retaliated = false, waited = false, defending = false, moraleActed = false,
                     buffs = st.buffs.map { it.copy(rounds = it.rounds - 1) }.filter { it.rounds > 0 }
@@ -146,14 +172,95 @@ object CombatEngine {
             },
             castThisRound = listOf(false, false)
         )
+        battle = warMachinePhase(ctx, battle)
         battle = battle.copy(queue = buildQueue(battle, ctx.content), actor = buildQueue(battle, ctx.content).firstOrNull())
         return advanceTurn(ctx, battle)
     }
 
+    private fun warMachinePhase(ctx: Ctx, b: BattleState): BattleState {
+        var out = b
+        // Ballista: beschiesst staerksten feindlichen Stack
+        b.stacks.filter { it.count > 0 && it.side >= 0 && it.creatureId == "war_ballista" }.forEach { wm ->
+            val target = b.stacks.filter { it.count > 0 && it.side != wm.side }
+                .maxByOrNull { it.count } ?: return@forEach
+            val dmg = 10 + Random(ctx.state.seed * wm.id + b.round * 13).nextInt(15)
+            val nv = applyDamage(target, dmg, ctx.content)
+            out = out.copy(stacks = out.stacks.map { if (it.id == target.id) nv else it })
+            out = log(out, "🏹 Ballista: $dmg Schaden auf " + stackName(target, ctx.content))
+            if (nv.count <= 0) out = log(out, "💥 " + stackName(nv, ctx.content) + " vernichtet!")
+        }
+        // Erste-Hilfe-Zelt: heilt verwundetsten freundlichen Stack
+        b.stacks.filter { it.count > 0 && it.side >= 0 && it.creatureId == "war_tent" }.forEach { wm ->
+            val allies = b.stacks.filter { it.count > 0 && it.side == wm.side && it.id != wm.id }
+            val weakest = allies.minByOrNull { it.hpLeft.toFloat() / (it.count * 10) } ?: return@forEach
+            val c = ctx.content.creature(weakest.creatureId) ?: return@forEach
+            val heal = 30 + Random(ctx.state.seed + b.round * 7).nextInt(30)
+            val maxHp = weakest.count * c.hp
+            val healedHp = min(maxHp, weakest.hpLeft + heal)
+            if (healedHp > weakest.hpLeft) {
+                val gained = healedHp - weakest.hpLeft
+                out = out.copy(stacks = out.stacks.map { if (it.id == weakest.id) weakest.copy(hpLeft = healedHp) else it })
+                out = log(out, "⛭ Zelt: +$gained TP auf " + stackName(weakest, ctx.content))
+            }
+        }
+        // Katapult: Felsen-Schleuder – bei Belagerung gegen Mauern, sonst auf Feinde
+        b.stacks.filter { it.count > 0 && it.side >= 0 && it.creatureId == "war_catapult" }.forEach { wm ->
+            if (b.siege) {
+                val seg = b.walls.indices.firstOrNull { b.walls[it] > 0 }
+                if (seg != null) {
+                    val segName = if (seg == 2) "Tor" else "Mauer ${seg + 1}"
+                    val dmg = 120 + Random(ctx.state.seed * wm.id + b.round * 17).nextInt(80)
+                    val newHp = (b.walls[seg] - dmg).coerceAtLeast(0)
+                    out = out.copy(walls = out.walls.toMutableList().also { it[seg] = newHp })
+                    out = log(
+                        out,
+                        if (newHp <= 0) "💥 Katapult: $segName ZERSTÖRT! ($dmg Schaden)"
+                        else "🧱 Katapult: $segName $dmg Schaden ($newHp HP)"
+                    )
+                }
+            } else {
+                val target = b.stacks.filter { it.count > 0 && it.side != wm.side }.maxByOrNull { it.count } ?: return@forEach
+                val dmg = 40 + Random(ctx.state.seed * wm.id + b.round * 17).nextInt(40)
+                val nv = applyDamage(target, dmg, ctx.content)
+                out = out.copy(stacks = out.stacks.map { if (it.id == target.id) nv else it })
+                out = log(out, "🪨 Katapult: $dmg Schaden auf " + stackName(target, ctx.content))
+                if (nv.count <= 0) out = log(out, "💥 " + stackName(nv, ctx.content) + " vernichtet!")
+            }
+        }
+        // Munitionswagen: füllt die Schuss-Vorräte erschöpfter eigener Schützen auf
+        b.stacks.filter { it.count > 0 && it.side >= 0 && it.creatureId == "war_ammo" }.forEach { wm ->
+            val reloaded = b.stacks.filter {
+                it.count > 0 && it.side == wm.side && it.id != wm.id &&
+                    (ctx.content.creature(it.creatureId)?.shots ?: 0) > 0 && it.shotsLeft < 6
+            }
+            if (reloaded.isNotEmpty()) {
+                out = out.copy(stacks = out.stacks.map { st ->
+                    if (reloaded.any { it.id == st.id }) st.copy(shotsLeft = st.shotsLeft + 4) else st
+                })
+                out = log(out, "📦 Munitionswagen: +4 Schuss für ${reloaded.size} Schützen-Stack(s)")
+            }
+        }
+        return out
+    }
+
+    /** Gift-Schaden (POISON-Buffs) zu Rundenbeginn – vor dem Dekrementieren der Buff-Dauer. */
+    private fun poisonTick(ctx: Ctx, b: BattleState): BattleState {
+        var out = b
+        b.stacks.filter { it.count > 0 && it.buffs.any { it.code == "POISON" } }.forEach { st ->
+            val dmg = st.buffs.filter { it.code == "POISON" }.sumOf { it.value }
+            val nv = applyDamage(st, dmg, ctx.content)
+            out = out.copy(stacks = out.stacks.map { if (it.id == st.id) nv else it })
+            out = log(out, "☠ Gift: $dmg Schaden auf " + stackName(st, ctx.content))
+            if (nv.count <= 0) out = log(out, "💀 " + stackName(nv, ctx.content) + " erliegt dem Gift!")
+        }
+        return out
+    }
+
     private fun startNextRound(ctx: Ctx, b: BattleState): BattleState {
-        var battle = b.copy(
+        val poisoned = poisonTick(ctx, b)
+        var battle = poisoned.copy(
             round = b.round + 1,
-            stacks = b.stacks.filter { it.count > 0 }.map { st ->
+            stacks = poisoned.stacks.filter { it.count > 0 }.map { st ->
                 st.copy(
                     retaliated = false, waited = false, defending = false, moraleActed = false,
                     buffs = st.buffs.map { it.copy(rounds = it.rounds - 1) }.filter { it.rounds > 0 }
@@ -162,6 +269,7 @@ object CombatEngine {
             castThisRound = listOf(false, false)
         )
         battle = bossSpecial(ctx, battle)
+        battle = warMachinePhase(ctx, battle)
         battle = battle.copy(queue = buildQueue(battle, ctx.content), actor = buildQueue(battle, ctx.content).firstOrNull())
         battle = log(battle, "— Runde ${battle.round} —")
         return advanceTurn(ctx, battle)
@@ -528,6 +636,37 @@ object CombatEngine {
             if (eVictim.count <= 0) logLines += "💀 ${stackName(victim, content)} vernichtet!"
         }
 
+        // Kreaturen-Fähigkeiten nach Angriff (K1-06)
+        val atkAbilities = content.creature(attacker.creatureId)?.abilities ?: emptyList()
+        if (atkAbilities.contains("stun_target") && victim.count > 0 && rng.nextInt(100) < 30) {
+            victim = victim.copy(waited = true)
+            b = b.copy(
+                stacks = b.stacks.map { if (it.id == targetId) victim else it },
+                queue = b.queue.filter { it != targetId }   // betäubt: Zug diese Runde entfällt
+            )
+            logLines += "🌟 " + stackName(victim, content) + " ist betäubt und verliert den Zug!"
+        }
+        if (atkAbilities.contains("poison_dot") && victim.count > 0 && rng.nextInt(100) < 40) {
+            victim = victim.copy(buffs = victim.buffs + Buff("POISON", 3, 3))
+            b = b.copy(stacks = b.stacks.map { if (it.id == targetId) victim else it })
+            logLines += "☠ " + stackName(victim, content) + " ist vergiftet!"
+        }
+        if (atkAbilities.contains("breaks_shields") && victim.count > 0 &&
+            victim.buffs.any { it.code == "DEF" && it.value > 0 }
+        ) {
+            victim = victim.copy(buffs = victim.buffs.filter { !(it.code == "DEF" && it.value > 0) })
+            b = b.copy(stacks = b.stacks.map { if (it.id == targetId) victim else it })
+            logLines += "🔨 Schildbrecher: Schutz-Buffs von " + stackName(victim, content) + " zerschmettert!"
+        }
+        if (atkAbilities.contains("heal_self") && attacker.count > 0) {
+            val maxHp = attacker.count * (content.creature(attacker.creatureId)?.hp ?: 10)
+            val healed = attacker.copy(hpLeft = min(maxHp, attacker.hpLeft + (maxHp / 10).coerceAtLeast(1)))
+            if (healed.hpLeft > attacker.hpLeft) {
+                b = b.copy(stacks = b.stacks.map { if (it.id == stackId) healed else it })
+                logLines += "✚ " + stackName(attacker, content) + " heilt sich (+" + (healed.hpLeft - attacker.hpLeft) + " TP)"
+            }
+        }
+
         // Vergeltung (nur Nahkampf)
         if (!ranged && victim.count > 0 && !victim.retaliated &&
             content.creature(victim.creatureId)?.traits?.contains("no_retaliation") != true
@@ -676,10 +815,18 @@ object CombatEngine {
         when (spell.effect) {
             "DAMAGE" -> {
                 val dmg = spell.value + spell.perPower * stats.power
-                val newTarget = applyDamage(target, dmg, content)
-                b = b.copy(stacks = b.stacks.map { if (it.id == targetStackId) newTarget else it })
-                msg = "✨ ${hero.name}: ${spell.name} → ${dmg} Schaden auf ${stackName(target, content)}"
-                if (newTarget.count <= 0) msg += " – vernichtet!"
+                if (spell.aoe) {
+                    b.stacks.filter { it.count > 0 && it.side != side }.forEach { victim ->
+                        val nv = applyDamage(victim, dmg, content)
+                        b = b.copy(stacks = b.stacks.map { if (it.id == victim.id) nv else it })
+                    }
+                    msg = "✨ ${hero.name}: ${spell.name} (AoE) → $dmg Schaden auf ALLE feindlichen Stacks!"
+                } else {
+                    val newTarget = applyDamage(target, dmg, content)
+                    b = b.copy(stacks = b.stacks.map { if (it.id == targetStackId) newTarget else it })
+                    msg = "✨ ${hero.name}: ${spell.name} → ${dmg} Schaden auf ${stackName(target, content)}"
+                    if (newTarget.count <= 0) msg += " – vernichtet!"
+                }
             }
             "HEAL" -> {
                 val c = content.creature(target.creatureId) ?: return state
@@ -692,11 +839,20 @@ object CombatEngine {
             }
             "BUFF", "DEBUFF" -> {
                 val code = when (spell.statCode) { "ATK" -> "ATK"; "DEF" -> "DEF"; else -> "INI" }
-                b = b.copy(stacks = b.stacks.map {
-                    if (it.id == targetStackId)
-                        it.copy(buffs = it.buffs + Buff(code, spell.value, spell.duration + 1))
-                    else it
-                })
+                if (spell.mass) {
+                    val targetSide = if (spell.target == "ALLY") side else (1 - side)
+                    b.stacks.filter { it.count > 0 && it.side == targetSide }.forEach { st ->
+                        b = b.copy(stacks = b.stacks.map {
+                            if (it.id == st.id) it.copy(buffs = it.buffs + Buff(code, spell.value, spell.duration + 1)) else it
+                        })
+                    }
+                } else {
+                    b = b.copy(stacks = b.stacks.map {
+                        if (it.id == targetStackId)
+                            it.copy(buffs = it.buffs + Buff(code, spell.value, spell.duration + 1))
+                        else it
+                    })
+                }
                 msg = "✨ ${hero.name}: ${spell.name} auf ${stackName(target, content)} (${spell.value > 0}${""} $code, ${spell.duration} Rd.)"
             }
         }
@@ -732,8 +888,8 @@ object CombatEngine {
 
     private fun checkEnd(b: BattleState): BattleState {
         if (b.finished) return b
-        val alive0 = b.stacks.any { it.count > 0 && it.side == 0 }
-        val alive1 = b.stacks.any { it.count > 0 && it.side == 1 }
+        val alive0 = b.stacks.any { it.count > 0 && it.side == 0 && !it.creatureId.startsWith("war_") }
+        val alive1 = b.stacks.any { it.count > 0 && it.side == 1 && !it.creatureId.startsWith("war_") }
         if (alive0 && alive1) return b
         val winner = if (alive0) 0 else 1
         var b2 = b.copy(finished = true, winner = winner, actor = null)
@@ -808,7 +964,7 @@ object CombatEngine {
 
     /** Überlebende Armee einer Seite. */
     fun survivingArmy(battle: BattleState, side: Int): Army =
-        Army(battle.stacks.filter { it.side == side && it.count > 0 }.map { Stack(it.creatureId, it.count) })
+        Army(battle.stacks.filter { it.side == side && it.count > 0 && !it.creatureId.startsWith("war_") }.map { Stack(it.creatureId, it.count) })
 
     // ------------------------------------------------------------
     //  Hilfen

@@ -111,6 +111,7 @@ val DEFAULT_CONTENT_JSON = """
       "initiative": 10,
       "growth": 3,
       "traits": [],
+      "abilities": ["heal_self"],
       "description": "Geweihte Ritter, deren Zorn Ordnung schafft."
     },
     {
@@ -303,7 +304,8 @@ val DEFAULT_CONTENT_JSON = """
       "initiative": 11,
       "growth": 2,
       "traits": [],
-      "description": "Herr eines Feuergrabens, dem der Riss gehorcht."
+      "abilities": ["breaks_shields"],
+      "description": "Herr eines Feuergrabens, dem der Riss gehorcht – zerschmettert Schutzzauber."
     },
     {
       "id": "ash_familiar",
@@ -411,7 +413,8 @@ val DEFAULT_CONTENT_JSON = """
       "initiative": 8,
       "growth": 0,
       "traits": [],
-      "description": "Wächter der Berge seit dem Splitterfall."
+      "abilities": ["stun_target"],
+      "description": "Wächter der Berge seit dem Splitterfall – ihr Hammerschlag betäubt."
     },
     {
       "id": "n_ancient_warden",
@@ -430,7 +433,74 @@ val DEFAULT_CONTENT_JSON = """
       "initiative": 10,
       "growth": 0,
       "traits": [],
-      "description": "Ein Relikt des Splitterfalls: regeneriert, und sein Groll erschüttert die Reihen."
+      "abilities": ["poison_dot", "stun_target"],
+      "description": "Ein Relikt des Splitterfalls: regeneriert, sein Groll erschüttert die Reihen, sein Atem vergiftet."
+    },
+    {
+      "id": "war_ballista",
+      "name": "Balliste",
+      "factionId": "war",
+      "tier": 0,
+      "attack": 10,
+      "defense": 10,
+      "damageMin": 10,
+      "damageMax": 14,
+      "hp": 150,
+      "speed": 0,
+      "initiative": 4,
+      "shots": 999,
+      "growth": 0,
+      "traits": ["shooter"],
+      "description": "Kriegsmaschine: beschlagnahmt jede Runde den stärksten Feind. Skill Kriegsmaschinen I."
+    },
+    {
+      "id": "war_tent",
+      "name": "Erste-Hilfe-Zelt",
+      "factionId": "war",
+      "tier": 0,
+      "attack": 0,
+      "defense": 5,
+      "damageMin": 0,
+      "damageMax": 0,
+      "hp": 100,
+      "speed": 0,
+      "initiative": 4,
+      "growth": 0,
+      "traits": [],
+      "description": "Kriegsmaschine: verbindet jede Runde den verwundetesten eigenen Stapel. Skill Kriegsmaschinen II."
+    },
+    {
+      "id": "war_catapult",
+      "name": "Katapult",
+      "factionId": "war",
+      "tier": 0,
+      "attack": 12,
+      "defense": 5,
+      "damageMin": 20,
+      "damageMax": 30,
+      "hp": 120,
+      "speed": 0,
+      "initiative": 4,
+      "shots": 999,
+      "growth": 0,
+      "traits": ["shooter"],
+      "description": "Kriegsmaschine: schleudert Felsen, zerschmettert Belagerungsmauern. Skill Kriegsmaschinen III."
+    },
+    {
+      "id": "war_ammo",
+      "name": "Munitionswagen",
+      "factionId": "war",
+      "tier": 0,
+      "attack": 0,
+      "defense": 5,
+      "damageMin": 0,
+      "damageMax": 0,
+      "hp": 100,
+      "speed": 0,
+      "initiative": 4,
+      "growth": 0,
+      "traits": [],
+      "description": "Kriegsmaschine: füllt die Schussvorräte erschöpfter Schützen auf. Skill Kriegsmaschinen III."
     }
   ],
   "heroClasses": [
@@ -450,7 +520,8 @@ val DEFAULT_CONTENT_JSON = """
         "defense_art",
         "leadership",
         "estates",
-        "luck"
+        "luck",
+        "war_machines"
       ]
     },
     {
@@ -488,7 +559,8 @@ val DEFAULT_CONTENT_JSON = """
         "leadership",
         "defense_art",
         "estates",
-        "luck"
+        "luck",
+        "war_machines"
       ]
     },
     {
@@ -564,7 +636,8 @@ val DEFAULT_CONTENT_JSON = """
       ],
       "startSpells": [
         "heal",
-        "ice_shield"
+        "ice_shield",
+        "mass_haste"
       ],
       "biography": "Seraphina hört das Erste Licht singen. Sie heilt, was heilbar ist, und verdammt den Rest mit perfekter Höflichkeit.",
       "portraitSeed": 23
@@ -620,7 +693,8 @@ val DEFAULT_CONTENT_JSON = """
         "wisdom"
       ],
       "startSpells": [
-        "fireball"
+        "fireball",
+        "mass_slow"
       ],
       "biography": "Lilith war Bibliothekarin, bevor der Riss ihre Bibliothek fraß. Jetzt zitiert sie aus Asche. Exakt. Gnadenlos.",
       "portraitSeed": 59
@@ -698,6 +772,15 @@ val DEFAULT_CONTENT_JSON = """
         "LUCK": 1
       },
       "description": "+1 Glück pro Stufe."
+    },
+    {
+      "id": "war_machines",
+      "name": "Kriegsmaschinen",
+      "maxLevel": 3,
+      "effectsPerLevel": {
+        "WARMACHINE": 1
+      },
+      "description": "Stufe I: Balliste, II: +Erste-Hilfe-Zelt, III: +Katapult & Munitionswagen – automatisch im Kampf im Einsatz."
     }
   ],
   "spells": [
@@ -706,12 +789,41 @@ val DEFAULT_CONTENT_JSON = """
       "name": "Feuerball",
       "school": "Feuer",
       "level": 1,
-      "manaCost": 6,
+      "manaCost": 12,
       "effect": "DAMAGE",
       "value": 30,
       "perPower": 14,
       "target": "ENEMY",
-      "description": "30 + 14×ZK Schaden an einem Stapel."
+      "aoe": true,
+      "description": "Flächenschaden (AoE): 30 + 14×ZK Schaden auf ALLE feindlichen Stapel."
+    },
+    {
+      "id": "mass_slow",
+      "name": "Massen-Trägheit",
+      "school": "Erde",
+      "level": 2,
+      "manaCost": 10,
+      "effect": "DEBUFF",
+      "value": -4,
+      "statCode": "INI",
+      "duration": 2,
+      "target": "ENEMY",
+      "mass": true,
+      "description": "Massenzauber: -4 Initiative für alle feindlichen Stapel, 2 Runden."
+    },
+    {
+      "id": "mass_haste",
+      "name": "Massen-Eile",
+      "school": "Luft",
+      "level": 2,
+      "manaCost": 10,
+      "effect": "BUFF",
+      "value": 4,
+      "statCode": "INI",
+      "duration": 2,
+      "target": "ALLY",
+      "mass": true,
+      "description": "Massenzauber: +4 Initiative für alle eigenen Stapel, 2 Runden."
     },
     {
       "id": "ice_shield",

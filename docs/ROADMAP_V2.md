@@ -1,6 +1,6 @@
 # Eldoria Warlords — Roadmap v2 (240 Items · 8 Kategorien)
 
-> Stand: v1.6.0 · Referenz: HoMM5/6 + Genre-Standards
+> Stand: v1.9.0 · Referenz: HoMM5/6 + Genre-Standards
 > Aufwand: S = < 1 Tag · M = 1–3 Tage · L = > 3 Tage · Prio: P1 (nächste Releases) / P2 (geplant) / P3 (Backlog)
 > Umsetzung: Phase für Phase, jede Phase = ein Release mit CI + APK.
 
@@ -8,12 +8,12 @@
 
 ## K1 — Spielmechanik & Kampfsystem
 
-- **K1-01** Kriegsmaschinen — Balliste, Katapult, Erste-Hilfe-Zelt, Munitionswagen als Kampfeinheiten [M · P1]
-- **K1-02** Zauberschulen v2 — Flächenschaden (AoE) und Massenzauber (alle feindl. Stacks) [M · P1]
+- **K1-01** Kriegsmaschinen — Balliste, Katapult, Erste-Hilfe-Zelt, Munitionswagen als Kampfeinheiten [M · P1 · ✅ v1.9.0: Skill "Kriegsmaschinen", Runden-Phase, Belagerungs-Katapult]
+- **K1-02** Zauberschulen v2 — Flächenschaden (AoE) und Massenzauber (alle feindl. Stacks) [M · P1 · ✅ v1.9.0: Feuerball AoE, Massen-Eile/Trägheit]
 - **K1-03** ATB-Leiste — Initiative-Timeline (HoMM5-Stil) statt Runden-Queue [M · P1]
 - **K1-04** Beschwörungszauber — Elementare/Phantome, bestehen bis Kampfende [M · P2]
 - **K1-05** Auferweckung — Tote erhöhen; permanente Variante per Artefakt [M · P2]
-- **K1-06** Kreaturen-Fähigkeiten v2 — Heilung, Betäubung, Gift (Dot), Schildbrecher [M · P1]
+- **K1-06** Kreaturen-Fähigkeiten v2 — Heilung, Betäubung, Gift (Dot), Schildbrecher [M · P1 · ✅ v1.9.0: heal_self/stun_target/poison_dot/breaks_shields]
 - **K1-07** Schuss-System — Nahkampf-Malus für Schützen, Munitionslimit, Distanzmalus [S · P1]
 - **K1-08** Schlachtfeld-Hindernisse — Felsen, Bäume, zerstörbare Deckung [M · P2]
 - **K1-09** Geländeeffekte im Kampf — Sumpf −Bewegung, Magiefeld +Zauber [M · P2]

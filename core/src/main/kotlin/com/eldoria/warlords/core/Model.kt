@@ -54,6 +54,7 @@ data class CreatureDef(
     val upgradesTo: String? = null,
     val upgradesToAlt: String? = null,   // verzweigte Aufwertung (TotE-Stil)
     val traits: List<String> = emptyList(),
+    val abilities: List<String> = emptyList(),  // heal_self, stun_target, poison_dot, breaks_shield
     val description: String = ""
 )
 
@@ -133,6 +134,8 @@ data class SpellDef(
     val statCode: String = "",       // ATK | DEF | INI (für BUFF/DEBUFF)
     val duration: Int = 0,
     val target: String = "ENEMY",
+    val aoe: Boolean = false,          // Flächenschaden
+    val mass: Boolean = false,         // Massenzauber
     val description: String = ""
 )
 
@@ -211,6 +214,7 @@ data class HeroInstance(
     val mana: Int = 0,
     val pendingLevelUps: Int = 0,
     val levelUpChoices: List<String> = emptyList(),
+    val warMachines: List<String> = emptyList(),  // BALLISTA, CATAPULT, TENT, AMMO
     val alive: Boolean = true
 )
 
