@@ -34,15 +34,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,6 +75,25 @@ import com.eldoria.warlords.core.HeroSystem
 import kotlin.math.sin
 
 const val HEX_SIZE = 46f
+
+// Mesh-Zeichnung: HWUI moduliert Vertex-Farben mit der Paint-Farbe -> Weiss
+// setzen. File-Level statt pro Frame (0-Allok-Ziel); Draw laeuft auf dem
+// Main-Thread, Thread-Sicherheit ist damit unproblematisch.
+private val MESH_PAINT = Paint().apply { color = Color.White }
+
+// ============================================================
+//  Performance-Sonde (Stufe 4): Frame-Abstand von drawWorld messen
+//  und alle 60 Frames per Log.d("EldoriaPerf") ausgeben. PERF_LOG ist
+//  eine const -> bei false streicht der Compiler den Zweig komplett
+//  (toter Code, kein Mess-Overhead im normalen Betrieb).
+// ============================================================
+private const val PERF_LOG = false
+private const val PERF_LOG_EVERY = 60
+
+// Sonde-Zustand (Datei-privat, nur im PERF_LOG-Zweig beruehrt)
+private var perfFrames = 0
+private var perfLastMs = 0L
+private var perfSumMs = 0L
 
 @Composable
 fun MapScreen(vm: GameViewModel) {
@@ -174,8 +197,10 @@ fun MapScreen(vm: GameViewModel) {
             showHandoff = true
         }
     }
-    // My-hom-Zeitbasis fuer animierte Grafiken (Wellen, Banner, Windmuehler, Nebel)
-    val mapTime = if (vm.settings.animations) {
+    // My-hom-Zeitbasis fuer animierte Grafiken (Wellen, Banner, Windmuehler, Nebel).
+    // State<Float> durchreichen: .value (und *20f) wird erst im Canvas-Draw gelesen,
+    // damit die 60fps-Animation nur den Draw invalidiert, nicht die Komposition.
+    val mapTime: State<Float> = if (vm.settings.animations) {
         rememberInfiniteTransition(label = "mapTime").animateFloat(
             initialValue = 0f, targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -183,8 +208,8 @@ fun MapScreen(vm: GameViewModel) {
                 repeatMode = RepeatMode.Restart
             ),
             label = "mt"
-        ).value * 20f
-    } else 0f
+        )
+    } else remember { mutableStateOf(0f) }
 
     if (showHandoff) {
         EldoriaDialog(
@@ -217,10 +242,15 @@ fun MapScreen(vm: GameViewModel) {
         vm.selectedHeroId?.let { GameEngine.reachableTiles(state, vm.content, it) } ?: emptyMap()
     }
 
+    // Terrain-Mesh (Stufe 1): neu bauen bei Karten-, Fog- oder Spielerwechsel
+    val mesh = remember(
+        state.seed, state.terrain, state.explored.getOrNull(state.activePlayer),
+        state.activePlayer, state.mapW, state.mapH
+    ) { buildMapMesh(state, state.activePlayer) }
+
     // Kamera auf Weltpunkt zentrieren (Minimap-Tap)
     fun centerOnWorld(px: Float, py: Float) {
-        camera.x = px
-        camera.y = py
+        camera = camera.copy(x = px, y = py)
     }
 
     Column(Modifier.fillMaxSize().background(BgDeep)) {
@@ -270,7 +300,7 @@ fun MapScreen(vm: GameViewModel) {
                         canvasSize = size
                         if (!initialized && size.width > 0) {
                             initialized = true
-                            fitCamera(camera, size, state.mapW, state.mapH)
+                            camera = fitCamera(camera, size, state.mapW, state.mapH)
                         }
                     }
                     .pointerInput(state, vm.selectedHeroId) {
@@ -310,8 +340,9 @@ fun MapScreen(vm: GameViewModel) {
                                         val factor = spread / prevSpread
                                         // Untere Grenze: Hexes mindestens ~28px breit
                                         val minZoom = 28f / (HEX_SIZE * MyHom.SQRT3)
-                                        camera.zoom = (camera.zoom * factor)
-                                            .coerceIn(minZoom, 3f)
+                                        camera = camera.copy(
+                                            zoom = (camera.zoom * factor).coerceIn(minZoom, 3f)
+                                        )
                                         isTransform = true
                                     }
                                     prevSpread = spread
@@ -323,8 +354,10 @@ fun MapScreen(vm: GameViewModel) {
                                 val dist = delta.getDistance()
                                 if (dist > 0f && (isTransform || dist > slop)) {
                                     isTransform = true
-                                    camera.x -= delta.x / camera.zoom
-                                    camera.y -= delta.y / camera.zoom
+                                    camera = camera.copy(
+                                        x = camera.x - delta.x / camera.zoom,
+                                        y = camera.y - delta.y / camera.zoom
+                                    )
                                 }
                                 lastCentroid = centroid
                                 if (isTransform) event.changes.forEach { it.consume() }
@@ -369,7 +402,7 @@ fun MapScreen(vm: GameViewModel) {
                         }
                     }
                     ) {
-                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash, plannedPath, heroAnim, portraitLight, portraitDark)
+                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash, plannedPath, heroAnim, portraitLight, portraitDark, mesh)
             }
 
             MiniMap(
@@ -500,7 +533,7 @@ fun MapScreen(vm: GameViewModel) {
                     "Zentrieren",
                     onClick = {
                         if (canvasSize.width > 0) {
-                            fitCamera(camera, canvasSize, state.mapW, state.mapH)
+                            camera = fitCamera(camera, canvasSize, state.mapW, state.mapH)
                         }
                     },
                     accent = TextDim,
@@ -519,20 +552,19 @@ fun MapScreen(vm: GameViewModel) {
     // Kamera ggf. initial anpassen, wenn State wechselt (neue Partie)
     LaunchedEffect(state.seed) {
         if (canvasSize.width > 0) {
-            fitCamera(camera, canvasSize, state.mapW, state.mapH)
+            camera = fitCamera(camera, canvasSize, state.mapW, state.mapH)
         }
     }
 }
 
 private data class Camera(
-    var x: Float = 0f,          // Welt-X im Bildschirmzentrum (My-hom-Modell)
-    var y: Float = 0f,          // Welt-Y im Bildschirmzentrum
-    var zoom: Float = 1f,
-    var fitZoom: Float = 1f,    // Zoom der Passung (untere Grenze fuer Gesten)
-    var visibleCount: Int = 0
+    val x: Float = 0f,          // Welt-X im Bildschirmzentrum (My-hom-Modell)
+    val y: Float = 0f,          // Welt-Y im Bildschirmzentrum
+    val zoom: Float = 1f,
+    val fitZoom: Float = 1f     // Zoom der Passung (untere Grenze fuer Gesten)
 )
 
-private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
+private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int): Camera {
     val worldW = (mapW + 0.5f) * HEX_SIZE * MyHom.SQRT3
     val worldH = (mapH * HEX_SIZE * 1.5f + HEX_SIZE) * MyHom.TILT
     val cw = size.width.toFloat()
@@ -540,20 +572,28 @@ private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val fitZoom = min(cw * 0.96f / worldW, ch * 0.88f / worldH)
     // Mindest-Zoom: Hexes mindestens 35px breit -> fingerfreundliches Tap-Erlebnis
     val minUsableZoom = 35f / (HEX_SIZE * MyHom.SQRT3)
-    camera.zoom = maxOf(fitZoom, minUsableZoom)
-    camera.fitZoom = fitZoom
-    camera.x = worldW / 2f
-    camera.y = worldH / 2f
     // TODO: Bei Mindest-Zoom (zoom > fitZoom) spaeter auf ausgewaehlten Helden zentieren
+    // immutable: neue Kamera zurueckgeben, nicht mutieren (copy-Schreib loest Redraw aus)
+    return camera.copy(
+        zoom = maxOf(fitZoom, minUsableZoom),
+        fitZoom = fitZoom,
+        x = worldW / 2f,
+        y = worldH / 2f
+    )
 }
 
+// ============================================================
+//  drawWorld - Renderer-Aufbau (Grafik-Overhaul Stufen 1-4, Logik
+//  unberuehrt): Terrain-Mesh -> Deko (Reach/Kueste/Details/Ember)
+//  -> Wolken -> Roads -> Sprites -> Fogbanks -> Route -> Rays/Grain.
+// ============================================================
 private fun DrawScope.drawWorld(
     state: com.eldoria.warlords.core.GameState,
     vm: GameViewModel,
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
     reachable: Map<Int, Int>,
     camera: Camera,
-    time: Float,
+    mapTime: State<Float>,
     canvasW: Float,
     canvasH: Float,
     plateSp: androidx.compose.ui.unit.TextUnit,
@@ -563,8 +603,26 @@ private fun DrawScope.drawWorld(
     plannedPath: List<Hex>? = null,
     heroAnim: Map<String, Triple<Offset, Offset, Long>> = emptyMap(),
     portraitLight: ImageBitmap? = null,
-    portraitDark: ImageBitmap? = null
+    portraitDark: ImageBitmap? = null,
+    mesh: MapMesh
 ) {
+    // Perf-Sonde: uptimeMillis-Delta zum letzten drawWorld-Aufruf, Mittel-
+    // wert alle PERF_LOG_EVERY Frames. Bei PERF_LOG=false toter Code.
+    if (PERF_LOG) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (perfLastMs != 0L) {
+            perfSumMs += now - perfLastMs
+            if (++perfFrames >= PERF_LOG_EVERY) {
+                android.util.Log.d("EldoriaPerf", "drawWorld: $perfFrames Frames, ~${perfSumMs / perfFrames} ms/Frame")
+                perfFrames = 0
+                perfSumMs = 0L
+            }
+        }
+        perfLastMs = now
+    }
+    // Zeit erst hier lesen (Draw-Phase): 60fps-Animation invalidiert nur den Draw;
+    // bei animations=false konstant 0f
+    val time = mapTime.value * 20f
     val exploredSet = state.explored.getOrNull(state.activePlayer)
     fun elevOf(x: Int, y: Int): Float {
         val t = state.terrainAt(x, y)
@@ -581,10 +639,38 @@ private fun DrawScope.drawWorld(
         scale(camera.zoom, camera.zoom)
         translate(-camera.x, -camera.y)
     }) {
-        val mega = camera.visibleCount > 9000
-        var visibleTiles = 0
+        // Terrain als ein nahtloses Dreiecks-Mesh - ein drawVertices statt
+        // einer Kachel je Hex; Fog steckt in den Eckfarben.
+        // Sichtbares Welt-Rechteck (inkl. Rand) EINMAL je Frame berechnen:
+        // Basis fuer Chunk-Culling und das animateWater-Sichtband.
+        val viewMargin = HEX_SIZE * 4f
+        val viewLeft = camera.x - canvasW / (2f * camera.zoom) - viewMargin
+        val viewRight = camera.x + canvasW / (2f * camera.zoom) + viewMargin
+        val viewTop = camera.y - canvasH / (2f * camera.zoom) - viewMargin
+        val viewBottom = camera.y + canvasH / (2f * camera.zoom) + viewMargin
+        // Stufe 2: Wasser vor dem Zeichnen in-place animieren (Wellen +
+        // Gischt), nur bei aktivierten Animationen; sonst einmalig die
+        // Basiswerte zuruecksetzen, falls ein frueherer Frame mutiert hat
+        // (Freeze-Fix, waterDirty-Flag im Mesh)
+        if (vm.settings.animations) {
+            animateWater(mesh, time, viewTop, viewBottom)
+        } else if (mesh.waterDirty) {
+            restoreWaterBase(mesh)
+        }
+        // Chunks ausserhalb des Sichtrechtecks ueberspringen (AABB je Chunk,
+        // Stride 4: minX, maxX, minY, maxY) - Mega-Karten zeichnen nur noch
+        // die sichtbaren Zeilenbaender
+        val aabb = mesh.chunkAabb
+        mesh.meshes.forEachIndexed { ci, chunk ->
+            val b = ci * 4
+            if (aabb[b] > viewRight || aabb[b + 1] < viewLeft ||
+                aabb[b + 2] > viewBottom || aabb[b + 3] < viewTop
+            ) return@forEachIndexed
+            drawIntoCanvas { canvas -> canvas.drawVertices(chunk, BlendMode.SrcOver, MESH_PAINT) }
+        }
 
-        // Pass 1: Terrain-Prismen (hinten -> vorn), Reach, Kueste, Details
+        // Pass 1: Dekoration je Kachel (Reach, Kueste, Sprites, Details);
+        // die Terrain-Flaeche selbst liefert der drawVertices-Aufruf oben.
         for (y in 0 until state.mapH) {
             for (x in 0 until state.mapW) {
                 val idx = state.idx(x, y)
@@ -595,25 +681,18 @@ private fun DrawScope.drawWorld(
                 val sy = (c.y - camera.y) * camera.zoom + canvasH / 2f
                 val margin = HEX_SIZE * 3f * camera.zoom
                 if (sx < -margin || sx > canvasW + margin || sy < -margin * 1.5f || sy > canvasH + margin * 1.5f) continue
-                visibleTiles++
 
-                if (!explored) {
-                    mhPrism(c.x, c.y, 0f, MyHom.FOG_TOP1, MyHom.FOG_TOP2, MyHom.FOG_SIDE, true)
-                    continue
-                }
                 val t = state.terrainAt(x, y)
                 val isWater = t == "water"
                 val elev = elevOf(x, y)
                 val v = MyHom.variantOf(idx)
-                val j = ((v - 0.5f) * 14f).toInt()
-                mhPrism(
-                    c.x, c.y, elev,
-                    MyHom.jitter(MyHom.terrainTop(t), j),
-                    MyHom.jitter(MyHom.terrainTopShade(t), j),
-                    MyHom.jitter(MyHom.terrainSide(t), j),
-                    isWater
-                )
                 val topY = c.y - elev
+
+                if (!explored) {
+                    // Mesh zeichnet die Fog-Flaeche; Dekoration (Sprites, Reach,
+                    // Kueste) nur fuer erkundete Kacheln - sonst wuerde Fog leaken
+                    continue
+                }
 
                 // Erreichbarkeit: Tuerkis-Tonung + Rand (klar sichtbar)
                 if (vm.settings.showReachable && reachable.containsKey(idx)) {
@@ -657,19 +736,31 @@ private fun DrawScope.drawWorld(
                         t == "snow" && v > 0.62f -> drawables.add(topY + 18f to {
                             mhTree(c.x - 8f, topY + 2f, 0.72f, true, true)
                         })
-                        else -> if (!mega) mhTerrainDetail(c.x, topY, t, v, time)
+                        else -> mhTerrainDetail(c.x, topY, t, v, time)
                     }
-                    if (!mega && t == "sand" && v > 0.45f &&
+                    if (t == "sand" && v > 0.45f &&
                         HexMath.neighbors(x, y).any { (nx, ny) ->
                             state.inBounds(nx, ny) && state.terrainAt(nx, ny) == "mountain"
                         }
                     ) {
                         mhEmberFissure(c.x, topY, v, time)
+                        // Stufe 3: aufsteigende Glut-Funken ueber dem Riss
+                        mhEmbers(c.x, topY, v, time)
                     }
                 }
             }
         }
-        camera.visibleCount = visibleTiles
+
+        // Stufe 3: treibende Wolkenschatten ueber dem Terrain (Weltkoordina-
+        // ten, daher im Kamera-withTransform). Zwischen Dekoration (Pass 1)
+        // und Strassen (Pass 2), damit der Schatten unter Roads/Sprites/
+        // Fogbanks liegt. Nur bei aktivierten Animationen: bei animations=
+        // false driftet nichts, die Wolken wuerden als statische dunkle
+        // Flecken auf der Karte festkleben (Alternative time=0-Stand-
+        // position bewusst verworfen).
+        if (vm.settings.animations) {
+            mhCloudShadows(mesh.worldW, mesh.worldH, time)
+        }
 
         // Pass 2: Kopfsteinpflaster-Strassen + Bruecken (Strasse ueber Wasser)
         for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
@@ -802,6 +893,12 @@ private fun DrawScope.drawWorld(
             drawCircle(Gold.copy(alpha = 0.3f), HEX_SIZE * 0.55f, Offset(fx, fy), style = Stroke(1.4f))
         }
     }
+
+    // Stufe 3: diagonale Lichtstrahlen von links-oben im Screen-Space – nur
+    // bei Animationen (sonst laege ein unbewegtes Overlay auf jedem Frame,
+    // das nichts mehr atmosphaerisch vermittelt); vor Grain/Vignette, damit
+    // beide das Licht noch leicht brechen.
+    if (vm.settings.animations) mhLightRays(canvasW, canvasH, time)
 
     // Screen-Space: Oel-Canvas-Grain + atmosphaerische Vignette (My-hom)
     MyHom.grainOverlay(this)

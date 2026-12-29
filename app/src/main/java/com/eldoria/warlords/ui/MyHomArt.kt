@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
@@ -531,6 +532,171 @@ fun DrawScope.mhEmberFissure(cx: Float, topY: Float, v: Float, time: Float) {
         style = Stroke(1.1f)
     )
     glow(cx + 1f, topY + 3f, 7f, rgba(255, 110, 42, 0.25f), 0.5f)
+}
+
+/**
+ * Glut-Partikel ueber Ember-Rissen (Stufe 3): 4 deterministische Funken,
+ * die im Lebenszyklus t2 (0..1) aus dem Riss aufsteigen und dabei verloeschen.
+ * Kein Zufall zur Laufzeit – Seed ist die Kachel-Variante, jede Partikelbahn
+ * bleibt stabil. Immer aufrufen (time=0 => ruhende Glut, wie mhEmberFissure).
+ */
+fun DrawScope.mhEmbers(cx: Float, topY: Float, seedV: Float, time: Float) {
+    for (i in 0 until 4) {
+        // deterministischer Hash je Partikel: Fraktionsanteil von seedV*13.7 + i*2.31
+        val h = (seedV * 13.7f + i * 2.31f) % 1f
+        // Lebenszyklus 0..1: aufsteigende Glut, per 20s-Loop wiederholend
+        val t2 = (time * 0.35f + h) % 1f
+        val x = cx + sin(i * 2.4f + seedV) * 7f
+        val y = topY + 4f - t2 * 34f
+        val alpha = (1f - t2) * (0.5f + 0.3f * sin(time * 3f + i))
+        drawCircle(rgba(255, 150, 60, alpha), 1.4f + h * 1.4f, Offset(x, y))
+        // weicher Schein je Funke: glow (Art.kt) ueberschreibt den Alpha der
+        // Farbe mit seinem a-Parameter – Fade 0.18*(1-t2) daher ueber a reichen
+        glow(x, y, 6f, rgba(255, 110, 42, 1f), 0.18f * (1f - t2))
+    }
+}
+
+// ============================================================
+//  Stufe 3: Atmosphaere – treibende Wolkenschatten (Welt-Space)
+//  und Lichtstrahlen (Screen-Space). Gedeckt, Chiaroscuro, kein Neon:
+//  Schatten dunkeln das Terrain ab, Strahlen hauchen warmes Licht.
+// ============================================================
+
+/**
+ * Eine Schattenwolke: Startposition (Weltpx), Drift als Wrap-Zahl pro 20s-
+ * Loop (dx/dy = k: k=1 durchlaeuft die Spanne einmal je Loop), Radius in
+ * Weltpx und ein vorberechneter RadialBrush (kein Brush-Bau pro Frame).
+ */
+data class CloudShadow(
+    val startX: Float,
+    val startY: Float,
+    val dx: Float,
+    val dy: Float,
+    val r: Float,
+    val brush: Brush
+)
+
+/**
+ * 3 rotierende Wolkenschatten: weiche dunkle Blobs (8,12,18 @ 0.13), die
+ * diagonal ueber die Karte ziehen (gross/schnell kombiniert, damit kein
+ * Parallel-Look entsteht). dx/dy sind GANZE Wrap-Zahlen pro Loop: Die
+ * Drift legt in 20s exakt k*(span) zurueck, dadurch springt beim Reset von
+ * mapTime (0..20) nichts – die effektive Pixelgeschwindigkeit wird erst in
+ * mhCloudShadows aus den echten Weltmassen abgeleitet (span/20 * k).
+ */
+private val CLOUDS: List<CloudShadow> = listOf(
+    CloudShadow(
+        startX = 300f, startY = 250f, dx = 1f, dy = 1f, r = 340f,
+        brush = Brush.radialGradient(
+            listOf(rgba(8, 12, 18, 0.13f), rgba(8, 12, 18, 0f)),
+            center = Offset.Zero, radius = 340f
+        )
+    ),
+    CloudShadow(
+        startX = 1100f, startY = 480f, dx = 1f, dy = 1f, r = 280f,
+        brush = Brush.radialGradient(
+            listOf(rgba(8, 12, 18, 0.13f), rgba(8, 12, 18, 0f)),
+            center = Offset.Zero, radius = 280f
+        )
+    ),
+    CloudShadow(
+        startX = 600f, startY = 650f, dx = 2f, dy = 1f, r = 220f,
+        brush = Brush.radialGradient(
+            listOf(rgba(8, 12, 18, 0.13f), rgba(8, 12, 18, 0f)),
+            center = Offset.Zero, radius = 220f
+        )
+    )
+)
+
+/**
+ * Treibende Wolkenschatten (Weltkoordinaten – innerhalb des Kamera-
+ * withTransform aufrufen, zwischen Dekoration und Strassen, damit sie unter
+ * Roads/Sprites/Fogbanks liegen). Position = Start + Drift, positiv gewrappt
+ * auf [0, span[ und um -r verschoben: Wolken schweben am Rand raus und
+ * gegenueber wieder rein, statt zu springen. Mit dx/dy = k gilt
+ * x = startX + k*(worldW+2r)/20 * time => bei time=20 exakt wieder Start.
+ */
+fun DrawScope.mhCloudShadows(
+    worldW: Float,
+    worldH: Float,
+    time: Float,
+    clouds: List<CloudShadow> = CLOUDS
+) {
+    for (c in clouds) {
+        val spanX = worldW + 2f * c.r
+        val spanY = worldH + 2f * c.r
+        val dxPx = c.dx * spanX / 20f
+        val dyPx = c.dy * spanY / 20f
+        // positiver Modulo (robust auch gegen negative Drift)
+        val x = ((c.startX + dxPx * time) % spanX + spanX) % spanX - c.r
+        val y = ((c.startY + dyPx * time) % spanY + spanY) % spanY - c.r
+        // Brush ist vorberechnet: hier nur noch transformieren + Kreis fuellen
+        withTransform({ translate(x, y) }) {
+            drawCircle(c.brush, radius = c.r, center = Offset.Zero)
+        }
+    }
+}
+
+/** Schalter fuer die Lichtstrahlen (Stufe-3-Tuning): false = ganz aus. */
+private const val RAYS_ENABLED = true
+
+/**
+ * Brush-Cache fuer mhLightRays (0-Allok-Ziel): Gradient-Geometrie (start/
+ * end) und die Band-Positionen haengen nur von der Canvas-Groesse ab, NICHT
+ * von time -> die beiden linearGradient-Buersten werden pro (w,h) einmal
+ * gebaut und wiederverwendet; ein Groessenwechsel baut neu. Nur der Atem-
+ * Alpha pulsiert weiter pro Frame ueber drawRect(alpha=...). Die Brush-Farben
+ * tragen volles Alpha, die Modulation macht der alpha-Parameter (gleiche
+ * Optik wie vorher: Gradient warm -> transparent, Alpha-Puls 0.05+-0.02).
+ */
+private var raysCacheKey: Pair<Float, Float>? = null
+private var raysCachedBrushes: Pair<Brush, Brush>? = null
+
+private fun lightRayBrushes(canvasW: Float, canvasH: Float): Pair<Brush, Brush> {
+    val key = canvasW to canvasH
+    if (raysCacheKey != key || raysCachedBrushes == null) {
+        raysCacheKey = key
+        raysCachedBrushes = Brush.linearGradient(
+            listOf(rgba(255, 236, 180, 1f), Color.Transparent),
+            start = Offset(-canvasW * 0.05f, 0f),
+            end = Offset(canvasW * 0.25f, 0f)
+        ) to Brush.linearGradient(
+            listOf(rgba(255, 236, 180, 1f), Color.Transparent),
+            start = Offset(canvasW * 0.42f, 0f),
+            end = Offset(canvasW * 0.54f, 0f)
+        )
+    }
+    return raysCachedBrushes!!
+}
+
+/**
+ * Lichtstrahlen (Screen-Space, NACH dem Kamera-withTransform und VOR Grain/
+ * Vignette aufrufen): zwei diagonal rotierte Gradient-Baender von links
+ * oben, deren Alpha langsam atmet. Bewusst hauchzart (max ~0.07) – Chiaro-
+ * scuro statt Neon. Nur bei aktivierten Animationen sinnvoll, sonst weglassen.
+ */
+fun DrawScope.mhLightRays(canvasW: Float, canvasH: Float, time: Float) {
+    if (!RAYS_ENABLED) return
+    // Atem-Alpha 0.03..0.07 (Nebenstrahl 0.6x) - moduliert pro Frame nur noch
+    // die drawRect-Aufrufe, die Buersten selbst kommen aus dem Groessen-Cache
+    val a = 0.05f + 0.02f * sin(time * 0.5f)
+    val (mainBrush, sideBrush) = lightRayBrushes(canvasW, canvasH)
+    withTransform({ rotate(-32f, pivot = Offset(canvasW * 0.35f, canvasH * 0.2f)) }) {
+        // Hauptstrahl: breites Band, quer zum Strahl weich auslaufend
+        drawRect(
+            mainBrush,
+            alpha = a,
+            topLeft = Offset(-canvasW * 0.05f, -canvasH * 0.35f),
+            size = Size(canvasW * 0.3f, canvasH * 1.5f)
+        )
+        // Nebenstrahl: schmales, noch leiseres Band weiter rechts
+        drawRect(
+            sideBrush,
+            alpha = a * 0.6f,
+            topLeft = Offset(canvasW * 0.42f, -canvasH * 0.5f),
+            size = Size(canvasW * 0.12f, canvasH * 1.7f)
+        )
+    }
 }
 
 // ---------- Hintergrund + Vignette ----------
