@@ -1,6 +1,7 @@
 package com.eldoria.warlords.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,18 +61,19 @@ class HexMathPickTest {
     fun `Tap leicht versetzt waehlt weiterhin dieselbe Kachel`() {
         val hex = Hex(19, 15)
         val (wx, wy) = HexMath.hexCenterTilt(hex.x, hex.y, r, tilt)
-        // 12 Welt-Pixel Versatz in 8 Richtungen – muss noch die Kachel treffen
-        for ((dx, dy) in listOf(12f to 0f, -12f to 0f, 0f to 8f, 0f to -8f, 8f to 5f, -8f to -5f)) {
+        // 20 Welt-Pixel Versatz in 8 Richtungen – Snap auf naechste Kachel
+        for ((dx, dy) in listOf(20f to 0f, -20f to 0f, 0f to 14f, 0f to -14f, 14f to 9f, -14f to -9f)) {
             val picked = HexMath.pickHexAtWorld(wx + dx, wy + dy, mapW, mapH, r, tilt)
             assertEquals("dx=$dx dy=$dy", hex, picked)
         }
     }
 
     @Test
-    fun `Taps weit ausserhalb der Karte geben null`() {
-        assertNull(HexMath.pickHexAtWorld(-500f, -500f, mapW, mapH, r, tilt))
-        assertNull(HexMath.pickHexAtWorld(99999f, 99999f, mapW, mapH, r, tilt))
-        assertNull(HexMath.pickHexAtWorld(5000f, 3000f, mapW, mapH, r, tilt))
+    fun `Taps weit ausserhalb der Karte snappen auf Randkachel`() {
+        // Snap-Verhalten: IMMER die naechste Kachel zurueckgeben (fingerfreundlich)
+        assertEquals(Hex(0, 0), HexMath.pickHexAtWorld(-500f, -500f, mapW, mapH, r, tilt))
+        assertEquals(Hex(mapW - 1, mapH - 1), HexMath.pickHexAtWorld(99999f, 99999f, mapW, mapH, r, tilt))
+        assertNotNull(HexMath.pickHexAtWorld(5000f, 3000f, mapW, mapH, r, tilt))
     }
 
     @Test

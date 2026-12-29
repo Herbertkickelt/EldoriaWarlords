@@ -308,8 +308,10 @@ fun MapScreen(vm: GameViewModel) {
                                     val spread = (pressed[0].position - pressed[1].position).getDistance()
                                     if (prevSpread > 0f && spread > 4f) {
                                         val factor = spread / prevSpread
+                                        // Untere Grenze: Hexes mindestens ~28px breit
+                                        val minZoom = 28f / (HEX_SIZE * MyHom.SQRT3)
                                         camera.zoom = (camera.zoom * factor)
-                                            .coerceIn(camera.fitZoom * 0.4f, 3f)
+                                            .coerceIn(minZoom, 3f)
                                         isTransform = true
                                     }
                                     prevSpread = spread
@@ -535,10 +537,14 @@ private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val worldH = (mapH * HEX_SIZE * 1.5f + HEX_SIZE) * MyHom.TILT
     val cw = size.width.toFloat()
     val ch = size.height.toFloat()
-    camera.zoom = min(cw * 0.96f / worldW, ch * 0.88f / worldH)
-    camera.fitZoom = camera.zoom
+    val fitZoom = min(cw * 0.96f / worldW, ch * 0.88f / worldH)
+    // Mindest-Zoom: Hexes mindestens 35px breit -> fingerfreundliches Tap-Erlebnis
+    val minUsableZoom = 35f / (HEX_SIZE * MyHom.SQRT3)
+    camera.zoom = maxOf(fitZoom, minUsableZoom)
+    camera.fitZoom = fitZoom
     camera.x = worldW / 2f
     camera.y = worldH / 2f
+    // TODO: Bei Mindest-Zoom (zoom > fitZoom) spaeter auf ausgewaehlten Helden zentieren
 }
 
 private fun DrawScope.drawWorld(

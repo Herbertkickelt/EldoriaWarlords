@@ -197,21 +197,20 @@ object HexMath {
     ): Pair<Float, Float> =
         ((sx - viewW / 2f) / zoom + camX) to ((sy - viewH / 2f) / zoom + camY)
 
-    /** Weltposition -> naechste Kachel (Tilt-Layout, My-hom pickHexAtWorld). */
+    /** Weltposition -> naechste Kachel (IMMER Snap, keine Threshold – Fingerfreundlich). */
     fun pickHexAtWorld(wx: Float, wy: Float, mapW: Int, mapH: Int, r: Float, tilt: Float): Hex? {
         val approxY = Math.round((wy / tilt - r) / (r * 1.5f))
         var best: Hex? = null
         var bestD = Float.MAX_VALUE
-        val thr = r * 0.96f * (r * 0.96f)
-        val y0 = maxOf(0, approxY - 2)
-        val y1 = minOf(mapH - 1, approxY + 2)
+        val y0 = (maxOf(0, approxY - 2)).coerceAtMost(mapH - 1)
+        val y1 = (minOf(mapH - 1, approxY + 2)).coerceAtLeast(0)
         for (ty in y0..y1) {
             for (tx in 0 until mapW) {
                 val (cx, cy) = hexCenterTilt(tx, ty, r, tilt)
                 val dx = wx - cx
                 val dy = (wy - cy) / tilt
                 val d = dx * dx + dy * dy
-                if (d < thr && d < bestD) {
+                if (d < bestD) {
                     bestD = d
                     best = Hex(tx, ty)
                 }
