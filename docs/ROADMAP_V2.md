@@ -1,6 +1,6 @@
 # Eldoria Warlords — Roadmap v2 (240 Items · 8 Kategorien)
 
-> Stand: v1.9.0 · Referenz: HoMM5/6 + Genre-Standards
+> Stand: v1.19.0 · Referenz: HoMM5/6 + Genre-Standards
 > Aufwand: S = < 1 Tag · M = 1–3 Tage · L = > 3 Tage · Prio: P1 (nächste Releases) / P2 (geplant) / P3 (Backlog)
 > Umsetzung: Phase für Phase, jede Phase = ein Release mit CI + APK.
 
@@ -14,17 +14,17 @@
 - **K1-04** Beschwörungszauber — Elementare/Phantome, bestehen bis Kampfende [M · P2]
 - **K1-05** Auferweckung — Tote erhöhen; permanente Variante per Artefakt [M · P2]
 - **K1-06** Kreaturen-Fähigkeiten v2 — Heilung, Betäubung, Gift (Dot), Schildbrecher [M · P1 · ✅ v1.9.0: heal_self/stun_target/poison_dot/breaks_shields]
-- **K1-07** Schuss-System — Nahkampf-Malus für Schützen, Munitionslimit, Distanzmalus [S · P1]
+- **K1-07** Schuss-System — Nahkampf-Malus für Schützen, Distanzmalus [S · P1 · ✅ v1.18.0: Nahkampf-Malus 50% (Trait no_melee_penalty), Distanzmalus >6 Hexes; Munition existiert seit K1-01]
 - **K1-08** Schlachtfeld-Hindernisse — Felsen, Bäume, zerstörbare Deckung [M · P2]
 - **K1-09** Geländeeffekte im Kampf — Sumpf −Bewegung, Magiefeld +Zauber [M · P2]
 - **K1-10** Kriegsmaschinen-Upgrades — Balliste-Schaden, Zelt-Heilung stufenweise [S · P2]
 - **K1-11** Stances — Verteidigungshaltung (+50 % Def, kein Angriff), Wutausbruch [S · P2]
 - **K1-12** Zauberesistenz je Kreatur (Prozent) [S · P2]
 - **K1-13** Mana-Regeneration pro Runde + Mana-Tränke [S · P2]
-- **K1-14** Rückzug & Kapitulation mit Lösegeld [M · P1]
+- **K1-14** Rückzug & Kapitulation mit Lösegeld [M · P1 · ✅ v1.19.0: Flucht (Rumpfarmee) + Kapitulation (2× Anschaffungswert, Armee komplett)]
 - **K1-15** Auto-Kampf-Taktiken (Aggressiv/Defensiv/Zauber-Regeln) [M · P1]
-- **K1-16** Kampftempo-Regler (1×/2×/4×) [S · P1]
-- **K1-17** Schadensvorschau beim Zielen (Formel-Transparenz) [S · P1]
+- **K1-16** Kampftempo-Regler (1×/2×/4×) [S · P1 · ⏸ wartet auf geschrittene Auto-Kampf-Sequenz (K1-15/K1-19) – ohne Animations-Takt kein sinnvolles Ziel]
+- **K1-17** Schadensvorschau beim Zielen (Formel-Transparenz) [S · P1 · ✅ v1.18.0: Langdruck-Dialog mit Schaden/Verlusten/Vergeltung/Malus]
 - **K1-18** Boss-Active-Skills für Tier 6 (Skript-Fähigkeiten, M3-Rest) [M · P1]
 - **K1-19** Kampf-KI v2 — Ziel-Score, Zauber-Einsatz, Rückzug-Heuristik [L · P1]
 - **K1-20** Veteranen-System — Stacks sammeln Kampf-XP (+1 Atk je Stufe) [L · P2]
@@ -62,8 +62,8 @@
 - **K2-19** Verzauberte Felsen (Stat-Objekte) [S · P2]
 - **K2-20** Fruchtbarkeits-Zonen (Wachstum +X je Region) [S · P3]
 - **K2-21** Wochen-Events (Wanderhändler, Ork-Invasion) [M · P2]
-- **K2-22** Seed-Sharing (Seed reproduziert Karte exakt für MP) [S · P1]
-- **K2-23** Minimap mit Nebel + Kamera-Frame [M · P1]
+- **K2-22** Seed-Sharing (Seed reproduziert Karte exakt für MP) [S · P1 · ✅ v1.15.0: Szenario-JSON-Export/Import inkl. Seed]
+- **K2-23** Minimap mit Nebel + Kamera-Frame [M · P1 · ✅ Fog-Farben + Viewport-Rechteck im MapScreen]
 - **K2-24** Objekt-Dichte-Profile (karg/normal/reich) [S · P2]
 - **K2-25** Schlachtfeld-Marker (Ort letzter Kämpfe) [S · P3]
 - **K2-26** Signposts mit Lore-Texten [S · P3]
@@ -75,11 +75,11 @@
 ## K3 — Völker, Einheiten & Helden
 
 - **K3-01** Verzweigte Upgrades: Daten für alle 11 Völker (Engine steht) [M · P1]
-- **K3-02** Upgrade-Wahldialog UI (bei Verzweigungen) [S · P1]
+- **K3-02** Upgrade-Wahldialog UI (bei Verzweigungen) [S · P1 · ✅ v1.6.0 "Aufwertung wählen"]
 - **K3-03** 3 weitere Völker: Eiswacht, Sonnenwüste, Bestienhorde [L · P3]
 - **K3-04** Kommandanten je Fraktion (HoMM6-Battle-Begleiter) [L · P2]
 - **K3-05** Tier-7-Einheiten je Fraktion (Endgame) [M · P2]
-- **K3-06** Fraktions-Passivboni (Untote: keine Moral etc.) [S · P1]
+- **K3-06** Fraktions-Passivboni (Untote: keine Moral etc.) [S · P1 · ✅ v1.19.0: no_morale/melee_master/ranged_master/spellward, Engine-Hooks + Content]
 - **K3-07** Fraktions-Geländebonus (Heimatterrain +Bewegung) [S · P2]
 - **K3-08** Fraktions-Spezialgebäude (Diebesgilde, Magier-Akademie) [M · P2]
 - **K3-09** Fraktions-Kampagnen (je Volk eine, 11 gesamt) [L · P2]
