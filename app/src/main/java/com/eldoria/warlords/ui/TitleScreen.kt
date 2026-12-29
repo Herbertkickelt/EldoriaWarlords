@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -135,13 +136,56 @@ private fun RootMenu(vm: GameViewModel, onSingle: () -> Unit, onMulti: () -> Uni
 
         if (vm.hasSave()) {
             Spacer(Modifier.height(10.dp))
+            var showSlotDialog by remember { mutableStateOf(false) }
             OrnateButton(
                 "Letzte Partie fortsetzen",
-                onClick = { vm.loadGame() },
+                onClick = { showSlotDialog = true },
                 modifier = Modifier.fillMaxWidth(),
                 icon = GI.REFRESH,
                 accent = Positive
             )
+            if (showSlotDialog) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showSlotDialog = false },
+                    title = { androidx.compose.material3.Text("Spielstand wählen", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            vm.saveSlots().filter { it.exists }.forEach { slot ->
+                                Card(
+                                    Modifier.fillMaxWidth().clickable {
+                                        vm.loadFromSlot(slot.name.takeLast(1).toInt())
+                                        showSlotDialog = false
+                                    }.padding(8.dp),
+                                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                                        containerColor = Color(0xFF2A323D)
+                                    )
+                                ) {
+                                    Column(Modifier.padding(8.dp)) {
+                                        Text(
+                                            slot.name + "  ·  Tag " + slot.day,
+                                            color = Color(0xFFe8b64c), fontSize = 14.sp, fontWeight = FontWeight.Bold
+                                        )
+                                        if (slot.scenario.isNotBlank()) {
+                                            Text(
+                                                vm.content.scenarios[slot.scenario]?.name ?: slot.scenario,
+                                                color = Color(0xFFa89877), fontSize = 12.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (vm.saveSlots().none { it.exists }) {
+                                Text("Keine Spielstände vorhanden.", color = Color(0xFFa89877), fontSize = 12.sp)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = { showSlotDialog = false }) {
+                            Text("Abbrechen")
+                        }
+                    }
+                )
+            }
         }
 
         Spacer(Modifier.height(6.dp))

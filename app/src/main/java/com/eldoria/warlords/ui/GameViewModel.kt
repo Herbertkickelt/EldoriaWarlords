@@ -179,6 +179,54 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val saveFile: File
         get() = File(getApplication<Application>().filesDir, "eldoria_save.json")
 
+    data class SaveSlot(val name: String, val file: File, val exists: Boolean, val day: Int, val scenario: String)
+
+    fun saveSlots(): List<SaveSlot> {
+        val dir = getApplication<Application>().filesDir
+        return (1..3).map { slot ->
+            val f = File(dir, "save_slot" + slot + ".json")
+            var day = 0; var scen = ""
+            if (f.exists()) runCatching {
+                val raw = f.readText()
+                // Ohne Regex: indexOf-basiert (keine Escape-Probleme)
+                val dayKey = "\"day\":"
+                val dayStart = raw.indexOf(dayKey)
+                if (dayStart >= 0) {
+                    val numStart = dayStart + dayKey.length
+                    val numEnd = raw.indexOf(',', numStart).let { if (it < 0) raw.indexOf('}', numStart) else it }
+                    if (numEnd > numStart) day = raw.substring(numStart, numEnd).trim().filter { it.isDigit() || it == '-' }.toIntOrNull() ?: 0
+                }
+                val scenKey = "\"scenarioId\":\""
+                val scenStart = raw.indexOf(scenKey)
+                if (scenStart >= 0) {
+                    val scenEnd = raw.indexOf('"', scenStart + scenKey.length)
+                    if (scenEnd > scenStart) scen = raw.substring(scenStart + scenKey.length, scenEnd)
+                }
+            }
+            SaveSlot("Slot " + slot, f, f.exists(), day, scen)
+        }
+    }
+
+    fun saveToSlot(slot: Int) {
+        state?.let { st ->
+            runCatching {
+                File(getApplication<Application>().filesDir, "save_slot" + slot + ".json")
+                    .writeText(GameEngine.save(st))
+            }
+        }
+    }
+
+    fun loadFromSlot(slot: Int): Boolean {
+        val f = File(getApplication<Application>().filesDir, "save_slot" + slot + ".json")
+        if (!f.exists()) return false
+        return runCatching { GameEngine.load(f.readText()) }.map { loaded ->
+            state = loaded
+            selectedHeroId = loaded.heroes.firstOrNull { it.owner == loaded.activePlayer && it.alive }?.id
+            overlay = Overlay.None
+            true
+        }.getOrDefault(false)
+    }
+
     private val contentFile: File
         get() = File(getApplication<Application>().filesDir, "content-pack.json")
 

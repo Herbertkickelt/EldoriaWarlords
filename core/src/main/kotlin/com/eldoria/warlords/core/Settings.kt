@@ -12,7 +12,8 @@ data class GameSettings(
     val showReachable: Boolean = true,  // erreichbare Felder hervorheben
     val tutorialDone: Boolean = false, // Tutorial-Overlay bereits gezeigt
     val sound: Boolean = true,         // Sound-Effekte
-    val music: Boolean = true          // Ambient-Musik
+    val music: Boolean = true,         // Ambient-Musik
+    val battleSpeed: Int = 1           // 1x / 2x / 4x Animations-Tempo
 )
 
 object SettingsSystem {
@@ -56,6 +57,8 @@ object L {
         "reachable" to "Wege-Hervorhebung",
         "sound" to "🔊 Sound-Effekte",
         "music" to "🎵 Ambient-Musik",
+        "battle_speed" to "⚔️ Kampftempo",
+        "battle_speed_sub" to "Animations-Tempo im Kampf",
         "on" to "An",
         "off" to "Aus",
         "back" to "‹ Zurück",
@@ -97,6 +100,8 @@ object L {
         "reachable" to "Path highlighting",
         "sound" to "🔊 Sound effects",
         "music" to "🎵 Ambient music",
+        "battle_speed" to "⚔️ Battle speed",
+        "battle_speed_sub" to "Animation tempo in battle",
         "on" to "On",
         "off" to "Off",
         "back" to "‹ Back",
