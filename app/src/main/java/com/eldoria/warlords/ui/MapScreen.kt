@@ -8,8 +8,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +76,13 @@ fun MapScreen(vm: GameViewModel) {
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var showLog by remember { mutableStateOf(false) }
     var infoPopup by remember { mutableStateOf<TileInfo?>(null) }
+    var tapFlash by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    LaunchedEffect(tapFlash) {
+        if (tapFlash != null) {
+            delay(450)
+            tapFlash = null
+        }
+    }
 
     // Tutorial (erste Partie, 4 Schritte)
     val tutorialSteps = remember(vm.settings.language) {
@@ -231,61 +240,87 @@ fun MapScreen(vm: GameViewModel) {
                             fitCamera(camera, size, state.mapW, state.mapH)
                         }
                     }
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            val newZoom = (camera.zoom * zoom).coerceIn(0.25f, 3f)
-                            camera.x -= pan.x / camera.zoom
-                            camera.y -= pan.y / camera.zoom
-                            camera.zoom = newZoom
-                        }
-                    }
                     .pointerInput(state, vm.selectedHeroId) {
+                        // Ein einziger manueller Gesture-Handler: Tap, Long-Press,
+                        // Pan und Pinch-Zoom in einer Coroutine – keine Detektor-
+                        // Konflikte, jedes Ereignis deterministisch verarbeitet.
+                        val slop = viewConfiguration.touchSlop
                         fun pickHex(offset: Offset): Hex? {
-                            // Inverse Kamera-Transformation + Tilt-Nearest-Suche (My-hom)
-                            val wx = (offset.x - size.width / 2f) / camera.zoom + camera.x
-                            val wy = (offset.y - size.height / 2f) / camera.zoom + camera.y
-                            val approxY = Math.round((wy / MyHom.TILT - HEX_SIZE) / (HEX_SIZE * 1.5f))
-                            var best: Hex? = null
-                            var bestD = Float.MAX_VALUE
-                            val thr = (HEX_SIZE * 0.96f) * (HEX_SIZE * 0.96f)
-                            val y0 = maxOf(0, approxY - 2)
-                            val y1 = minOf(state.mapH - 1, approxY + 2)
-                            for (ty in y0..y1) {
-                                for (tx in 0 until state.mapW) {
-                                    val c = mhCenter(tx, ty)
-                                    val dx = wx - c.x
-                                    val dy = (wy - c.y) / MyHom.TILT
-                                    val d = dx * dx + dy * dy
-                                    if (d < thr && d < bestD) {
-                                        bestD = d
-                                        best = Hex(tx, ty)
-                                    }
-                                }
-                            }
-                            return best
+                            val (wx, wy) = HexMath.screenToWorld(
+                                offset.x, offset.y, camera.x, camera.y, camera.zoom,
+                                size.width.toFloat(), size.height.toFloat()
+                            )
+                            return HexMath.pickHexAtWorld(wx, wy, state.mapW, state.mapH, HEX_SIZE, MyHom.TILT)
                         }
-                        detectTapGestures(
-                            onTap = { offset ->
-                                val hex = pickHex(offset) ?: return@detectTapGestures
-                                if (state.inBounds(hex.x, hex.y)) {
-                                    val heroThere = state.heroAt(hex.x, hex.y)
-                                    if (heroThere != null && heroThere.owner == state.activePlayer) {
-                                        vm.selectHero(heroThere.id)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val downPos = down.position
+                            val downTime = android.os.SystemClock.uptimeMillis()
+                            var isTransform = false
+                            var lastCentroid = downPos
+                            var prevSpread = -1f
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+                                val centroid = if (pressed.size == 1) {
+                                    pressed[0].position
+                                } else {
+                                    val a = pressed[0].position
+                                    val b = pressed[1].position
+                                    Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
+                                }
+                                // Pinch-Zoom (2 Finger)
+                                if (pressed.size >= 2) {
+                                    val spread = (pressed[0].position - pressed[1].position).getDistance()
+                                    if (prevSpread > 0f && spread > 4f) {
+                                        val factor = spread / prevSpread
+                                        camera.zoom = (camera.zoom * factor)
+                                            .coerceIn(camera.fitZoom * 0.4f, 3f)
+                                        isTransform = true
+                                    }
+                                    prevSpread = spread
+                                } else {
+                                    prevSpread = -1f
+                                }
+                                // Pan (Zentroid-Delta in Weltkoordinaten)
+                                val delta = centroid - lastCentroid
+                                val dist = delta.getDistance()
+                                if (dist > 0f && (isTransform || dist > slop)) {
+                                    isTransform = true
+                                    camera.x -= delta.x / camera.zoom
+                                    camera.y -= delta.y / camera.zoom
+                                }
+                                lastCentroid = centroid
+                                if (isTransform) event.changes.forEach { it.consume() }
+                            }
+                            // Finger losgelassen: Tap oder Long-Press?
+                            if (!isTransform) {
+                                val holdMs = android.os.SystemClock.uptimeMillis() - downTime
+                                val hex = pickHex(downPos)
+                                // Tap-Feedback: Goldring an der angetippten Stelle
+                                val (mwx, mwy) = HexMath.screenToWorld(
+                                    downPos.x, downPos.y, camera.x, camera.y, camera.zoom,
+                                    size.width.toFloat(), size.height.toFloat()
+                                )
+                                tapFlash = mwx to mwy
+                                if (hex != null && state.inBounds(hex.x, hex.y)) {
+                                    if (holdMs >= 550L) {
+                                        infoPopup = tileInfo(state, vm, hex.x, hex.y)
                                     } else {
-                                        vm.tapTile(hex.x, hex.y)
+                                        val heroThere = state.heroAt(hex.x, hex.y)
+                                        if (heroThere != null && heroThere.owner == state.activePlayer) {
+                                            vm.selectHero(heroThere.id)
+                                        } else {
+                                            vm.tapTile(hex.x, hex.y)
+                                        }
                                     }
                                 }
-                            },
-                            onLongPress = { offset ->
-                                val hex = pickHex(offset) ?: return@detectTapGestures
-                                if (state.inBounds(hex.x, hex.y)) {
-                                    infoPopup = tileInfo(state, vm, hex.x, hex.y)
-                                }
                             }
-                        )
+                        }
                     }
-            ) {
-                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp)
+                    ) {
+                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash)
             }
 
             MiniMap(
@@ -444,6 +479,7 @@ private data class Camera(
     var x: Float = 0f,          // Welt-X im Bildschirmzentrum (My-hom-Modell)
     var y: Float = 0f,          // Welt-Y im Bildschirmzentrum
     var zoom: Float = 1f,
+    var fitZoom: Float = 1f,    // Zoom der Passung (untere Grenze fuer Gesten)
     var visibleCount: Int = 0
 )
 
@@ -453,6 +489,7 @@ private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val cw = size.width.toFloat()
     val ch = size.height.toFloat()
     camera.zoom = min(cw * 0.96f / worldW, ch * 0.88f / worldH)
+    camera.fitZoom = camera.zoom
     camera.x = worldW / 2f
     camera.y = worldH / 2f
 }
@@ -468,7 +505,8 @@ private fun DrawScope.drawWorld(
     canvasH: Float,
     plateSp: androidx.compose.ui.unit.TextUnit,
     countSp: androidx.compose.ui.unit.TextUnit,
-    levelSp: androidx.compose.ui.unit.TextUnit
+    levelSp: androidx.compose.ui.unit.TextUnit,
+    tapFlash: Pair<Float, Float>? = null
 ) {
     val exploredSet = state.explored.getOrNull(state.activePlayer)
     fun elevOf(x: Int, y: Int): Float {
@@ -520,9 +558,11 @@ private fun DrawScope.drawWorld(
                 )
                 val topY = c.y - elev
 
-                // sanfte Erreichbarkeits-Tonung (My-hom-Tuerkis)
+                // Erreichbarkeit: Tuerkis-Tonung + Rand (klar sichtbar)
                 if (vm.settings.showReachable && reachable.containsKey(idx)) {
-                    drawPath(mhPoly(mhVertices(c.x, topY, HEX_SIZE - 2.5f)), rgba(72, 200, 178, 0.08f))
+                    val reach = mhPoly(mhVertices(c.x, topY, HEX_SIZE - 2.5f))
+                    drawPath(reach, rgba(72, 200, 178, 0.14f))
+                    drawPath(reach, rgba(72, 220, 190, 0.45f), style = Stroke(1.1f))
                 }
 
                 // animierter Kuestenschaum (Land -> Wasser)
@@ -651,6 +691,12 @@ private fun DrawScope.drawWorld(
             if (!hasExploredNeighbor) continue
             val c = mhCenter(x, y)
             mhFogBank(c.x, c.y, time, x, y)
+        }
+
+        // Tap-Feedback: Goldring an der angetippten Weltstelle
+        tapFlash?.let { (fx, fy) ->
+            drawCircle(Gold.copy(alpha = 0.85f), HEX_SIZE * 0.34f, Offset(fx, fy), style = Stroke(2.6f))
+            drawCircle(Gold.copy(alpha = 0.3f), HEX_SIZE * 0.55f, Offset(fx, fy), style = Stroke(1.4f))
         }
     }
 

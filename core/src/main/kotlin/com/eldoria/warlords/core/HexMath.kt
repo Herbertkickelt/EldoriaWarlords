@@ -173,4 +173,45 @@ object HexMath {
         }
         return result
     }
+
+    // ============================================================
+    //  Flach-Tilt-Weltlayout (My-hom-Renderer) + Kamera-Picking
+    // ============================================================
+
+    /** Welt-Pixel-Zentrum einer Kachel im Flach-Tilt-Layout (r = Hex-Radius, pointy-top). */
+    fun hexCenterTilt(x: Int, y: Int, r: Float, tilt: Float): Pair<Float, Float> {
+        val w = r * 1.7320508f
+        val offset = if (y and 1 == 1) w * 0.5f else 0f
+        return (x * w + offset + w * 0.5f) to (y * r * 1.5f + r) * tilt
+    }
+
+    /** Screen-Position -> Weltposition (Kamera: Weltzentrum + Zoom, Ansicht zentriert). */
+    fun screenToWorld(
+        sx: Float, sy: Float, camX: Float, camY: Float, zoom: Float,
+        viewW: Float, viewH: Float
+    ): Pair<Float, Float> =
+        ((sx - viewW / 2f) / zoom + camX) to ((sy - viewH / 2f) / zoom + camY)
+
+    /** Weltposition -> naechste Kachel (Tilt-Layout, My-hom pickHexAtWorld). */
+    fun pickHexAtWorld(wx: Float, wy: Float, mapW: Int, mapH: Int, r: Float, tilt: Float): Hex? {
+        val approxY = Math.round((wy / tilt - r) / (r * 1.5f))
+        var best: Hex? = null
+        var bestD = Float.MAX_VALUE
+        val thr = r * 0.96f * (r * 0.96f)
+        val y0 = maxOf(0, approxY - 2)
+        val y1 = minOf(mapH - 1, approxY + 2)
+        for (ty in y0..y1) {
+            for (tx in 0 until mapW) {
+                val (cx, cy) = hexCenterTilt(tx, ty, r, tilt)
+                val dx = wx - cx
+                val dy = (wy - cy) / tilt
+                val d = dx * dx + dy * dy
+                if (d < thr && d < bestD) {
+                    bestD = d
+                    best = Hex(tx, ty)
+                }
+            }
+        }
+        return best
+    }
 }
