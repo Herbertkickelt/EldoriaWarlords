@@ -229,12 +229,13 @@ fun MapScreen(vm: GameViewModel) {
                             // Perspektiv-Inverse: alle Kacheln projizieren, naechste nehmen
                             val vpX = state.mapW * HEX_SIZE * 1.7320508f / 2f
                             val vpY = -HEX_SIZE * 4f
+                            val maxPy = state.mapH * HEX_SIZE * 1.5f
                             var best = Hex(0, 0)
                             var bestD = Float.MAX_VALUE
                             for (ty in 0 until state.mapH) for (tx in 0 until state.mapW) {
                                 val (px, py) = HexMath.hexCenterPixel(tx, ty, HEX_SIZE)
                                 val elev = elevationFactor(state.terrainAt(tx, ty)) * HEX_SIZE * 0.14f
-                                val per = 1f / (1f + py * PERSP_K)
+                                val per = 1f / (1f + (maxPy - py) * PERSP_K)
                                 val sx = vpX + (px - vpX) * per
                                 val sy = (vpY + (py - vpY) * per) - elev
                                 val d = (offset.x - camera.offsetX - sx * camera.scale).let { it * it } +
@@ -405,14 +406,19 @@ private fun fitCamera(camera: Camera, size: IntSize, mapW: Int, mapH: Int) {
     val w = HEX_SIZE * 1.7320508f
     val hexH = HEX_SIZE * 1.5f
     val mapWidthPx = (mapW + 0.5f) * w
-    val mapHeightPx = (mapH + 0.5f) * hexH * MAP_TILT + HEX_SIZE * 1.2f
+    // perspektivische Gesamthoehe: oben wird per<1 gestaucht, unten (nah) bleibt per≈1
+    val maxPy = mapH * hexH
+    val vpYw = -HEX_SIZE * 4f
+    val perTop = 1f / (1f + maxPy * PERSP_K)
+    val worldTop = (0f - vpYw) * perTop
+    val worldHeight = (maxPy - vpYw) - worldTop
     val cw = size.width.toFloat()
     val ch = size.height.toFloat()
-    val scale = min(cw / mapWidthPx, ch / mapHeightPx) * 0.98f
+    val scale = min(cw / mapWidthPx, ch * 0.88f / worldHeight)
     camera.scale = scale
     // Karte unten verankern (Nahbereich), Fluchtpunkt oben
     camera.offsetX = (cw - mapWidthPx * scale) / 2f
-    camera.offsetY = ch - mapHeightPx * scale * 0.86f
+    camera.offsetY = -0.08f * ch - worldTop * scale
 }
 
 private fun DrawScope.drawWorld(
@@ -430,8 +436,13 @@ private fun DrawScope.drawWorld(
     // ---------- Perspektiv-Projektion (Fluchtpunkt) ----------
     val vpXw = state.mapW * HEX_SIZE * 1.7320508f / 2f   // Fluchtpunkt X (Kartenmitte)
     val vpYw = -HEX_SIZE * 4f                            // Fluchtpunkt Y (ueber der Karte)
+    val maxPyWorld = state.mapH * HEX_SIZE * 1.5f
+    // Aerial Perspective: ferne Kacheln in Dunst tauchen (HoMM6-Tiefe)
+    val HAZE = Color(0xFF293449)
+    fun dusty(c: Color, f: Float): Color = androidx.compose.ui.graphics.lerp(c, HAZE, f.coerceIn(0f, 0.85f))
     fun proj(px: Float, py: Float, z: Float): Triple<Float, Float, Float> {
-        val per = 1f / (1f + py * PERSP_K)
+        // Tiefe: py=0 (oben/fern) wird gestaucht, py=maxPy (unten/nah) bleibt per≈1
+        val per = 1f / (1f + (maxPyWorld - py) * PERSP_K)
         val sx = canvasW / 2f + ((px - vpXw) * per) * camera.scale + camera.offsetX
         val sy = canvasH * 0.14f + ((py - vpYw) * per + z) * camera.scale + camera.offsetY
         return Triple(sx, sy, per * camera.scale)
@@ -471,6 +482,8 @@ private fun DrawScope.drawWorld(
             val (cx, cyTop, sc) = proj(px, py, elev0)
             tileTops[idx] = cyTop
             tileScale[idx] = sc
+            // Aerial Perspective: ferne Kacheln in Dunst tauchen (HoMM6-Tiefe)
+            val fog = (1f - sc / camera.scale).coerceIn(0f, 1f) * 0.55f
             // Viewport-Culling: ausserhalb des Bildschirms nicht zeichnen
             val onscreen = cx > -HEX_SIZE * 2.5f && cx < canvasW + HEX_SIZE * 2.5f &&
                 cyTop > -HEX_SIZE * 3.5f && cyTop < canvasH + HEX_SIZE * 2.5f
@@ -478,7 +491,11 @@ private fun DrawScope.drawWorld(
             visibleTiles++
             if (mega) {
                 if (!explored) fogBatch!!.addPath(hexPath(cx, cyTop, HEX_SIZE * sc))
-                else terrainBatch!!.getOrPut(state.terrainAt(x, y)) { Path() }.addPath(hexPath(cx, cyTop, HEX_SIZE * sc))
+                else {
+                    // Aerial auch im Batch-Modus: Dunst in 5 Stufen quantisieren (Key bleibt batching-freundlich)
+                    val fogLvl = (fog / 0.14f).toInt().coerceIn(0, 4)
+                    terrainBatch!!.getOrPut(state.terrainAt(x, y) + "_" + fogLvl) { Path() }.addPath(hexPath(cx, cyTop, HEX_SIZE * sc))
+                }
                 continue
             }
             if (!explored) {
@@ -492,7 +509,7 @@ private fun DrawScope.drawWorld(
                 continue
             }
             val terrainId = state.terrainAt(x, y)
-            hexPrism(cx, cyTop, HEX_SIZE * sc, elev0, TerrainColors.top(terrainId), TerrainColors.side(terrainId))
+            hexPrism(cx, cyTop, HEX_SIZE * sc, elev0, dusty(TerrainColors.top(terrainId), fog), dusty(TerrainColors.side(terrainId), fog * 1.15f))
             if (vm.settings.fancyTerrain && !simple) {
                 terrainDetails(cx, cyTop, HEX_SIZE * sc, terrainId, idx)
                 if (terrainId == "water") waterShimmer(cx, cyTop, HEX_SIZE * sc, shimmerPhase, idx)
@@ -502,31 +519,32 @@ private fun DrawScope.drawWorld(
     camera.visibleCount = visibleTiles
     if (mega) {
         drawPath(fogBatch!!, Color(0xFF10141C))
-        terrainBatch!!.forEach { (t, p) ->
-            drawPath(p, TerrainColors.top(t))
+        terrainBatch!!.forEach { (key, p) ->
+            val t = key.substringBefore('_')
+            val fogLvl = key.substringAfter('_', "0").toIntOrNull() ?: 0
+            drawPath(p, dusty(TerrainColors.top(t), fogLvl * 0.14f))
             drawPath(p, Color(0x14000000), style = Stroke(1f))
         }
     }
 
     fun topOf(x: Int, y: Int): Float =
-        tileTops[state.idx(x, y)] ?: (HexMath.hexCenterPixel(x, y, HEX_SIZE).second * MAP_TILT)
+        tileTops[state.idx(x, y)] ?: topProj(x, y).second
     fun scaleOf(x: Int, y: Int): Float =
         tileScale[state.idx(x, y)] ?: 1f
 
-    // Küsten: Schaum an Wasser->Land, Sand-Saum an Land->Wasser
+    // Küsten: Schaum an Wasser->Land, Sand-Saum an Land->Wasser (projiziert)
     for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
         val idx = state.idx(x, y)
         if (exploredSet?.contains(idx) != true) continue
         val t = state.terrainAt(x, y)
-        val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-        val cyTop = topOf(x, y)
+        val (cx, cyTop) = topProj(x, y)
+        val sc = scaleOf(x, y)
         HexMath.neighbors(x, y).forEach { (nx, ny) ->
             if (!state.inBounds(nx, ny)) return@forEach
             val nt = state.terrainAt(nx, ny)
             if (nt == t) return@forEach
             if (t != "water" && nt != "water") return@forEach
-            val (ncx, _) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
-            val ncy = topOf(nx, ny)
+            val (ncx, ncy) = topProj(nx, ny)
             val mx = (cx + ncx) / 2f
             val my = (cyTop + ncy) / 2f
             val dx = ncx - cx
@@ -535,90 +553,106 @@ private fun DrawScope.drawWorld(
             if (len == 0f) return@forEach
             val px = -dy / len
             val py = dx / len
-            val half = HEX_SIZE * 0.46f
+            val half = HEX_SIZE * 0.46f * sc
             if (t == "water") coastFoam(mx + px * half, my + py * half, mx - px * half, my - py * half, 3f)
             else coastSand(mx + px * half * 0.75f, my + py * half * 0.75f, mx - px * half * 0.75f, my - py * half * 0.75f, 4f)
         }
     }
 
-    // Wege als Kopfsteinpflaster (nur erforscht)
+    // Wege als Kopfsteinpflaster (nur erforscht, projiziert)
     for (y in 0 until state.mapH) for (x in 0 until state.mapW) {
         val idx = state.idx(x, y)
         if (!state.roadAt(x, y)) continue
         if (exploredSet?.contains(idx) != true) continue
-        val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-        val cyTop = topOf(x, y)
+        val (cx, cyTop) = topProj(x, y)
         HexMath.neighbors(x, y).forEach { (nx, ny) ->
             if (!state.inBounds(nx, ny)) return@forEach
             val nIdx = state.idx(nx, ny)
             if (!state.roadAt(nx, ny) || nIdx < idx) return@forEach
-            val (ncx, _) = HexMath.hexCenterPixel(nx, ny, HEX_SIZE)
-            val ncy = topOf(nx, ny)
-            road(cx, cyTop, ncx, ncy, HEX_SIZE * 0.26f)
+            val (ncx, ncy) = topProj(nx, ny)
+            road(cx, cyTop, ncx, ncy, HEX_SIZE * 0.26f * scaleOf(x, y))
         }
     }
 
-    // Erreichbarkeit des ausgewählten Helden (goldene Felder)
+    // Erreichbarkeit des ausgewählten Helden (goldene Felder, projiziert)
     val showReach = vm.settings.showReachable
     reachable.forEach { (idx, _) ->
         if (!showReach) return@forEach
         val x = idx % state.mapW
         val y = idx / state.mapW
-        val (cx, _) = HexMath.hexCenterPixel(x, y, HEX_SIZE)
-        drawPath(hexPath(cx, topOf(x, y), HEX_SIZE - 1f), Gold.copy(alpha = 0.16f))
-        drawPath(hexPath(cx, topOf(x, y), HEX_SIZE - 2.5f), Gold.copy(alpha = 0.55f), style = Stroke(1.4f))
+        val (cx, cyTop, sc) = topProj(x, y)
+        drawPath(hexPath(cx, cyTop, HEX_SIZE * sc - 1f), Gold.copy(alpha = 0.16f))
+        drawPath(hexPath(cx, cyTop, HEX_SIZE * sc - 2.5f), Gold.copy(alpha = 0.55f), style = Stroke(1.4f))
     }
 
-    // Objekte (jedes mit eigener Grafik)
+    // Sprites (Objekte, Staedte, Helden) gemeinsam projiziert zeichnen –
+    // Maler-Algorithmus hinten -> vorn (y aufsteigend), damit sich nichts ueberlappt
+    val sprites = mutableListOf<Pair<Int, () -> Unit>>()
     state.objects.filter { !it.taken }.forEach { obj ->
         if (!GameEngine.isExplored(state, state.activePlayer, obj.x, obj.y)) return@forEach
-        val (cx, _) = HexMath.hexCenterPixel(obj.x, obj.y, HEX_SIZE)
-        val cy = topOf(obj.x, obj.y)
-        val res = obj.resource?.let { runCatching { com.eldoria.warlords.core.Resource.valueOf(it) }.getOrNull() }
-        when (obj.type) {
-            "MINE" -> mine(cx, cy, HEX_SIZE, obj.owner?.let { playerColor(state, it) })
-            "PILE" -> resourcePile(cx, cy, HEX_SIZE, res ?: com.eldoria.warlords.core.Resource.GOLD)
-            "CHEST" -> chest(cx, cy, HEX_SIZE)
-            "ARTIFACT" -> artifact(cx, cy, HEX_SIZE, obj.x * 31 + obj.y, shimmerPhase * 2f)
-            "GUARD" -> {
-                val creatureId = obj.guards.firstOrNull()?.creatureId
-                guardFigure(cx, cy, HEX_SIZE, creatureId, vm.content)
-                val count = obj.guards.sumOf { it.count }
-                drawText(
-                    textMeasurer, "$count",
-                    topLeft = Offset(cx + HEX_SIZE * 0.15f, cy - HEX_SIZE * 0.75f),
-                    style = TextStyle(fontSize = badgeSp, color = GoldLight, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                )
+        sprites.add(obj.y to {
+            val (cx, cy, sc) = topProj(obj.x, obj.y)
+            val s = HEX_SIZE * sc
+            val res = obj.resource?.let { runCatching { com.eldoria.warlords.core.Resource.valueOf(it) }.getOrNull() }
+            when (obj.type) {
+                "MINE" -> mine(cx, cy, s, obj.owner?.let { playerColor(state, it) })
+                "PILE" -> resourcePile(cx, cy, s, res ?: com.eldoria.warlords.core.Resource.GOLD)
+                "CHEST" -> chest(cx, cy, s)
+                "ARTIFACT" -> artifact(cx, cy, s, obj.x * 31 + obj.y, shimmerPhase * 2f)
+                "GUARD" -> {
+                    val creatureId = obj.guards.firstOrNull()?.creatureId
+                    guardFigure(cx, cy, s, creatureId, vm.content)
+                    val count = obj.guards.sumOf { it.count }
+                    drawText(
+                        textMeasurer, "$count",
+                        topLeft = Offset(cx + s * 0.15f, cy - s * 0.75f),
+                        style = TextStyle(fontSize = badgeSp, color = GoldLight, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    )
+                }
+                "BANK" -> bankBuilding(cx, cy, s)
+                "SHRINE" -> shrine(cx, cy, s, Tears)
+                "WHEEL" -> windmill(cx, cy, s, shimmerPhase)
+                "FORT" -> {
+                    // AoC-Halo: Radius andeuten (perspektivisch skaliert)
+                    drawCircle(Gold.copy(alpha = 0.06f), s * 2.6f, Offset(cx, cy))
+                    drawCircle(Gold.copy(alpha = 0.22f), s * 2.6f, Offset(cx, cy), style = Stroke(width = 1.5f))
+                    village(cx, cy, s, obj.owner?.let { playerColor(state, it) })
+                }
+                "TEAR" -> tear(cx, cy, s, true)
             }
-            "BANK" -> bankBuilding(cx, cy, HEX_SIZE)
-            "SHRINE" -> shrine(cx, cy, HEX_SIZE, Tears)
-            "WHEEL" -> windmill(cx, cy, HEX_SIZE, shimmerPhase)
-            "FORT" -> {
-                // AoC-Halo: Radius andeuten
-                drawCircle(Gold.copy(alpha = 0.07f), HEX_SIZE * 2.6f, Offset(cx, cy))
-                drawCircle(Gold.copy(alpha = 0.28f), HEX_SIZE * 2.6f, Offset(cx, cy), style = Stroke(width = 1.5f))
-                village(cx, cy, HEX_SIZE, obj.owner?.let { playerColor(state, it) })
-            }
-            "TEAR" -> tear(cx, cy, HEX_SIZE, true)
-        }
+        })
     }
 
     // Städte – je Fraktion eigene Grafik
-    state.towns.sortedBy { it.y }.forEach { town ->
+    state.towns.forEach { town ->
         if (!GameEngine.isExplored(state, state.activePlayer, town.x, town.y)) return@forEach
-        val (cx, _) = HexMath.hexCenterPixel(town.x, town.y, HEX_SIZE)
-        slopeShadow(cx, topOf(town.x, town.y), HEX_SIZE, 0f)
-        town(cx, topOf(town.x, town.y), HEX_SIZE, town.factionId, playerColor(state, town.owner))
+        sprites.add(town.y to {
+            val (cx, cy, sc) = topProj(town.x, town.y)
+            slopeShadow(cx, cy, HEX_SIZE * sc, 0f)
+            town(cx, cy, HEX_SIZE * sc, town.factionId, playerColor(state, town.owner))
+        })
     }
 
     // Helden – Reiter mit Banner in Spielerfarbe
     state.heroes.filter { it.alive && it.inTownId == null }.forEach { hero ->
         if (!GameEngine.isExplored(state, state.activePlayer, hero.x, hero.y)) return@forEach
-        val (cx, _) = HexMath.hexCenterPixel(hero.x, hero.y, HEX_SIZE)
-        val cy = topOf(hero.x, hero.y)
-        val selected = vm.selectedHeroId == hero.id
-        heroFigure(cx, cy, HEX_SIZE, hero.factionId, playerColor(state, hero.owner), selected, selPulse)
+        sprites.add(hero.y to {
+            val (cx, cy, sc) = topProj(hero.x, hero.y)
+            val selected = vm.selectedHeroId == hero.id
+            heroFigure(cx, cy, HEX_SIZE * sc, hero.factionId, playerColor(state, hero.owner), selected, selPulse)
+        })
     }
+    sprites.sortedBy { it.first }.forEach { it.second() }
+
+    // Vignette (HoMM6-Atmosphäre): Bildränder sanft abdunkeln
+    val vinR = (if (canvasW > canvasH) canvasW else canvasH) * 0.75f
+    drawRect(
+        Brush.radialGradient(
+            colors = listOf(Color.Transparent, Color(0x59000000)),
+            center = Offset(canvasW / 2f, canvasH * 0.55f),
+            radius = vinR
+        )
+    )
 }
 
 

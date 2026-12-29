@@ -317,7 +317,9 @@ fun BattleScreen(vm: GameViewModel) {
                     }
                 }
 
-                battle.stacks.filter { it.count > 0 }.forEach { stack ->
+                // Maler-Algorithmus: Stacks hinten (kleines y) zuerst zeichnen,
+                // sonst uebermalen ferne Einheiten nahe (Overlap-Bug)
+                battle.stacks.filter { it.count > 0 }.sortedBy { it.y * 100 + it.x }.forEach { stack ->
                     val px = stack.x * w2 + (if (stack.y % 2 == 0) 0f else w2 / 2f)
                     val py = stack.y * effHex * 1.5f * BATTLE_TILT
                     val cx = originX + px

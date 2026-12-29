@@ -121,20 +121,21 @@ fun hexWidth(size: Float) = size * 2f * 0.8660254f
 // ============================================================
 
 object TerrainColors {
+    // HoMM6-Palette: dunkler, gesaettigt, warmes Licht statt Pastell
     fun top(id: String): Color = when (id) {
-        "sand" -> Color(0xFFF2E3B0); "forest" -> Color(0xFF6AA847); "hills" -> Color(0xFFB6C27C)
-        "mountain" -> Color(0xFFB3B8BE); "water" -> Color(0xFF3F9AE0); "swamp" -> Color(0xFF82905A)
-        "snow" -> Color(0xFFF7FAFD); else -> Color(0xFF92CD5E)
+        "sand" -> Color(0xFFEBD79E); "forest" -> Color(0xFF3E7A2E); "hills" -> Color(0xFF9CAB5C)
+        "mountain" -> Color(0xFFA6ADB5); "water" -> Color(0xFF2E86C0); "swamp" -> Color(0xFF6E7F4A)
+        "snow" -> Color(0xFFF1F5FA); else -> Color(0xFF5FA843)
     }
     fun bottom(id: String): Color = when (id) {
-        "sand" -> Color(0xFFDAC58A); "forest" -> Color(0xFF518E35); "hills" -> Color(0xFF8F9D5C)
-        "mountain" -> Color(0xFF8A8F96); "water" -> Color(0xFF2B78BC); "swamp" -> Color(0xFF5F6D3F)
-        "snow" -> Color(0xFFD3DDE7); else -> Color(0xFF6DB247)
+        "sand" -> Color(0xFFD9BE7E); "forest" -> Color(0xFF2F6122); "hills" -> Color(0xFF7E8C47)
+        "mountain" -> Color(0xFF83898F); "water" -> Color(0xFF1E6AA3); "swamp" -> Color(0xFF566436)
+        "snow" -> Color(0xFFD9E2EC); else -> Color(0xFF4C8E35)
     }
     fun side(id: String): Color = when (id) {
-        "sand" -> Color(0xFFB89E62); "forest" -> Color(0xFF3F7229); "hills" -> Color(0xFF7A8748)
-        "mountain" -> Color(0xFF6E737A); "water" -> Color(0xFF1F5A95); "swamp" -> Color(0xFF4F5C34)
-        "snow" -> Color(0xFFBFCBD6); else -> Color(0xFF589A38)
+        "sand" -> Color(0xFFBFA262); "forest" -> Color(0xFF25491B); "hills" -> Color(0xFF66723A)
+        "mountain" -> Color(0xFF696F75); "water" -> Color(0xFF15568A); "swamp" -> Color(0xFF45502B)
+        "snow" -> Color(0xFFC2CEDA); else -> Color(0xFF3E7229)
     }
 }
 
