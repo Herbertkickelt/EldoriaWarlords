@@ -12,6 +12,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.util.lerp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,6 +84,32 @@ fun MapScreen(vm: GameViewModel) {
             delay(450)
             tapFlash = null
         }
+    }
+
+    // Pfadvorschau (My-hom-Fluss): 1. Tap = Route zeigen, Tap aufs Ziel = Ritt
+    var plannedTarget by remember { mutableStateOf<Hex?>(null) }
+    var plannedPath by remember { mutableStateOf<List<Hex>?>(null) }
+    LaunchedEffect(vm.selectedHeroId, state) {
+        plannedTarget = null
+        plannedPath = null
+    }
+
+    // Animierte Ritte: alte Position -> neue Position mit Startzeit
+    var heroAnim by remember { mutableStateOf<Map<String, Triple<Offset, Offset, Long>>>(emptyMap()) }
+    var lastHeroPos by remember(state.seed) { mutableStateOf<Map<String, Hex>>(emptyMap()) }
+    LaunchedEffect(state) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val cur = state.heroes.filter { it.alive }.associate { it.id to Hex(it.x, it.y) }
+        val next = heroAnim.toMutableMap()
+        next.keys.retainAll { id -> (now - (next[id]?.third ?: 0L)) < 400L && id in cur }
+        cur.forEach { (id, hex) ->
+            val old = lastHeroPos[id]
+            if (old != null && old != hex) {
+                next[id] = Triple(mhCenter(old.x, old.y), mhCenter(hex.x, hex.y), now)
+            }
+        }
+        heroAnim = next
+        lastHeroPos = cur
     }
 
     // Tutorial (erste Partie, 4 Schritte)
@@ -309,8 +337,22 @@ fun MapScreen(vm: GameViewModel) {
                                         infoPopup = tileInfo(state, vm, hex.x, hex.y)
                                     } else {
                                         val heroThere = state.heroAt(hex.x, hex.y)
+                                        val sel = vm.selectedHeroId?.let { state.hero(it) }
                                         if (heroThere != null && heroThere.owner == state.activePlayer) {
                                             vm.selectHero(heroThere.id)
+                                        } else if (sel != null && sel.owner == state.activePlayer && sel.alive &&
+                                            (hex.x != sel.x || hex.y != sel.y)
+                                        ) {
+                                            // Pfadvorschau-Fluss: 1. Tap zeigt Route, Tap aufs Ziel startet
+                                            if (plannedTarget == hex) {
+                                                vm.tapTile(hex.x, hex.y)
+                                            } else {
+                                                val path = GameEngine.pathTo(
+                                                    state, vm.content, sel.id, hex.x, hex.y
+                                                )
+                                                plannedPath = path
+                                                plannedTarget = if (path != null) hex else null
+                                            }
                                         } else {
                                             vm.tapTile(hex.x, hex.y)
                                         }
@@ -320,7 +362,7 @@ fun MapScreen(vm: GameViewModel) {
                         }
                     }
                     ) {
-                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash)
+                drawWorld(state, vm, textMeasurer, reachable, camera, mapTime, size.width.toFloat(), size.height.toFloat(), plateSp, countSp, levelSp, tapFlash, plannedPath, heroAnim)
             }
 
             MiniMap(
@@ -506,7 +548,9 @@ private fun DrawScope.drawWorld(
     plateSp: androidx.compose.ui.unit.TextUnit,
     countSp: androidx.compose.ui.unit.TextUnit,
     levelSp: androidx.compose.ui.unit.TextUnit,
-    tapFlash: Pair<Float, Float>? = null
+    tapFlash: Pair<Float, Float>? = null,
+    plannedPath: List<Hex>? = null,
+    heroAnim: Map<String, Triple<Offset, Offset, Long>> = emptyMap()
 ) {
     val exploredSet = state.explored.getOrNull(state.activePlayer)
     fun elevOf(x: Int, y: Int): Float {
@@ -668,7 +712,11 @@ private fun DrawScope.drawWorld(
 
         state.heroes.filter { it.alive && it.inTownId == null }.forEach { hero ->
             if (!GameEngine.isExplored(state, state.activePlayer, hero.x, hero.y)) return@forEach
-            val c = mhCenter(hero.x, hero.y)
+            // Animierter Ritt: alte -> neue Kachelposition interpolieren (350 ms)
+            val c = heroAnim[hero.id]?.let { (from, to, start) ->
+                val t = ((android.os.SystemClock.uptimeMillis() - start) / 350f).coerceIn(0f, 1f)
+                Offset(lerp(from.x, to.x, t), lerp(from.y, to.y, t))
+            } ?: mhCenter(hero.x, hero.y)
             val topY = c.y - elevOf(hero.x, hero.y)
             val ownerCol = playerColor(state, hero.owner)
             drawables.add(topY + 10f to {
@@ -691,6 +739,35 @@ private fun DrawScope.drawWorld(
             if (!hasExploredNeighbor) continue
             val c = mhCenter(x, y)
             mhFogBank(c.x, c.y, time, x, y)
+        }
+
+        // Pass 4: Geplante Route (My-hom-Stil) - gruen heute, amber spaeter
+        plannedPath?.let { path ->
+            val hero = vm.selectedHeroId?.let { state.hero(it) }
+            if (hero != null && path.isNotEmpty()) {
+                var running = 0
+                var prev = mhCenter(hero.x, hero.y).let { Offset(it.x, it.y - elevOf(hero.x, hero.y)) }
+                val moveLeft = hero.movementLeft
+                path.forEachIndexed { i, hex ->
+                    val c = mhCenter(hex.x, hex.y)
+                    val cur = Offset(c.x, c.y - elevOf(hex.x, hex.y))
+                    val cost = HexMath.tileCost(state, vm.content, hex.x, hex.y).coerceAtLeast(0)
+                    running += cost
+                    val today = running <= moveLeft
+                    val col = if (today) Color(0xFF4ADE80) else Color(0xFFF5B942)
+                    drawLine(rgba(0, 0, 0, 0.55f), prev, cur, 4.5f)
+                    drawLine(
+                        col, prev, cur, 2.4f,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f))
+                    )
+                    val isLast = i == path.lastIndex
+                    drawCircle(if (isLast) col else col.copy(alpha = 0.8f), if (isLast) 8f else 4.2f, cur)
+                    if (isLast) {
+                        mhPlate(textMeasurer, running.toString() + " BP", cur.x, cur.y - 28f, col, countSp)
+                    }
+                    prev = cur
+                }
+            }
         }
 
         // Tap-Feedback: Goldring an der angetippten Weltstelle
