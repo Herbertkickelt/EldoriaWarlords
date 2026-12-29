@@ -616,7 +616,7 @@ private fun DrawScope.drawWorld(
             val terrainId = state.terrainAt(x, y)
             hexPrismProj(
                 top, tileBaseCorners(proj, px, py),
-                dusty(TerrainColors.top(terrainId), fog),
+                dusty(TerrainColors.topVariant(terrainId, idx), fog),
                 dusty(TerrainColors.side(terrainId), fog * 1.15f)
             )
             if (vm.settings.fancyTerrain && !simple) {
@@ -706,7 +706,7 @@ private fun DrawScope.drawWorld(
             val s = HEX_SIZE * sc
             val res = obj.resource?.let { runCatching { com.eldoria.warlords.core.Resource.valueOf(it) }.getOrNull() }
             when (obj.type) {
-                "MINE" -> mine(cx, cy, s, obj.owner?.let { playerColor(state, it) })
+                "MINE" -> mine(cx, cy, s, obj.owner?.let { playerColor(state, it) }, res)
                 "PILE" -> resourcePile(cx, cy, s, res ?: com.eldoria.warlords.core.Resource.GOLD)
                 "CHEST" -> chest(cx, cy, s)
                 "ARTIFACT" -> artifact(cx, cy, s, obj.x * 31 + obj.y, shimmerPhase * 2f)

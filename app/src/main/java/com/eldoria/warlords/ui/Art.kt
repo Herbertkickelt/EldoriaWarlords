@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -139,20 +140,37 @@ private fun DrawScope.sideQuad(a: Offset, b: Offset, aBase: Offset, bBase: Offse
  * Hex-Prisma aus projizierten Ober-/Unterecken (Eckenreihenfolge pointy-top:
  * 0=oben, 1=OR, 2=UR, 3=unten, 4=UL, 5=OL). Vorderflächen: 4→3→2.
  */
-fun DrawScope.hexPrismProj(topPts: Array<Offset>, basePts: Array<Offset>, top: Color, side: Color) {
+fun DrawScope.hexPrismProj(topPts: Array<Offset>, basePts: Array<Offset>, top: Color, side: Color, edges: Boolean = true) {
     sideQuad(topPts[4], topPts[3], basePts[4], basePts[3], lt(side, 0.06f))
     sideQuad(topPts[3], topPts[2], basePts[3], basePts[2], dk(side, 0.32f))
     var minY = Float.MAX_VALUE
     var maxY = -Float.MAX_VALUE
-    topPts.forEach { o -> if (o.y < minY) minY = o.y; if (o.y > maxY) maxY = o.y }
+    var mx = 0f
+    var my = 0f
+    topPts.forEach { o ->
+        if (o.y < minY) minY = o.y
+        if (o.y > maxY) maxY = o.y
+        mx += o.x; my += o.y
+    }
+    mx /= topPts.size
+    my /= topPts.size
     val t = polyPath(topPts)
-    drawPath(t, vg(lt(top, 0.14f), top, dk(top, 0.12f), minY, maxY))
-    drawPath(t, Color(0x16000000), style = Stroke(1f))
+    drawPath(t, vg(lt(top, 0.16f), top, dk(top, 0.12f), minY, maxY))
+    if (edges) {
+        // Ambient Occlusion am Innenrand + Sonnen-Kante links oben (moderner Kachel-Look)
+        val inset = Array(6) { i ->
+            Offset(mx + (topPts[i].x - mx) * 0.92f, my + (topPts[i].y - my) * 0.92f)
+        }
+        drawPath(polyPath(inset), Color(0x28000000), style = Stroke(2.4f))
+        ln(inset[5].x, inset[5].y, inset[0].x, inset[0].y, Color(0x3CFFF6D8), 1.7f)
+        ln(inset[0].x, inset[0].y, inset[1].x, inset[1].y, Color(0x2EFFF6D8), 1.4f)
+    }
+    drawPath(t, Color(0x12000000), style = Stroke(1f))
 }
 
 /** Dunkles Prisma für unerforschtes Gebiet (blaugrauer Wolkennebel). */
 fun DrawScope.fogPrismProj(topPts: Array<Offset>, basePts: Array<Offset>) {
-    hexPrismProj(topPts, basePts, Color(0xFF1C232C), Color(0xFF0F1318))
+    hexPrismProj(topPts, basePts, Color(0xFF1C232C), Color(0xFF0F1318), edges = false)
 }
 
 // ============================================================
@@ -160,21 +178,29 @@ fun DrawScope.fogPrismProj(topPts: Array<Offset>, basePts: Array<Offset>) {
 // ============================================================
 
 object TerrainColors {
-    // HoMM6-Palette: dunkler, gesaettigt, warmes Licht statt Pastell
+    // Moderne Palette: saettigt, aber harmonisch, cineastischer Kontrast
     fun top(id: String): Color = when (id) {
-        "sand" -> Color(0xFFEBD79E); "forest" -> Color(0xFF3E7A2E); "hills" -> Color(0xFF9CAB5C)
-        "mountain" -> Color(0xFFA6ADB5); "water" -> Color(0xFF2E86C0); "swamp" -> Color(0xFF6E7F4A)
-        "snow" -> Color(0xFFF1F5FA); else -> Color(0xFF5FA843)
+        "sand" -> Color(0xFFDFC284); "forest" -> Color(0xFF2E6423); "hills" -> Color(0xFF8C9650)
+        "mountain" -> Color(0xFF939AA3); "water" -> Color(0xFF1D6DA6); "swamp" -> Color(0xFF57693D)
+        "snow" -> Color(0xFFEAF0F6); else -> Color(0xFF5A9A3E)
     }
     fun bottom(id: String): Color = when (id) {
-        "sand" -> Color(0xFFD9BE7E); "forest" -> Color(0xFF2F6122); "hills" -> Color(0xFF7E8C47)
-        "mountain" -> Color(0xFF83898F); "water" -> Color(0xFF1E6AA3); "swamp" -> Color(0xFF566436)
-        "snow" -> Color(0xFFD9E2EC); else -> Color(0xFF4C8E35)
+        "sand" -> Color(0xFFCBAD6C); "forest" -> Color(0xFF1F4A17); "hills" -> Color(0xFF6E7840)
+        "mountain" -> Color(0xFF707680); "water" -> Color(0xFF12558A); "swamp" -> Color(0xFF3E4C2C)
+        "snow" -> Color(0xFFD0DCE7); else -> Color(0xFF478030)
     }
     fun side(id: String): Color = when (id) {
-        "sand" -> Color(0xFFBFA262); "forest" -> Color(0xFF25491B); "hills" -> Color(0xFF66723A)
-        "mountain" -> Color(0xFF696F75); "water" -> Color(0xFF15568A); "swamp" -> Color(0xFF45502B)
-        "snow" -> Color(0xFFC2CEDA); else -> Color(0xFF3E7229)
+        "sand" -> Color(0xFFB39355); "forest" -> Color(0xFF173D12); "hills" -> Color(0xFF5A6432)
+        "mountain" -> Color(0xFF5C626B); "water" -> Color(0xFF0E4A7A); "swamp" -> Color(0xFF333F24)
+        "snow" -> Color(0xFFBAC9D7); else -> Color(0xFF3B6E27)
+    }
+
+    /** Per-Tile-Variation: subtiler Helligkeits-Jitter pro Seed (organisches Kartenbild). */
+    fun topVariant(id: String, seed: Int): Color {
+        val rnd = java.util.Random((seed * 7919L) + 13L)
+        val f = (rnd.nextFloat() - 0.5f) * 0.09f
+        val base = top(id)
+        return if (f >= 0f) lerp(base, Color.White, f) else lerp(base, Color.Black, -f)
     }
 }
 
@@ -285,111 +311,218 @@ fun DrawScope.waterShimmer(cx: Float, cy: Float, size: Float, phase: Float, seed
 // ============================================================
 
 private fun DrawScope.conifer(cx: Float, baseY: Float, h: Float) {
-    shadow(cx, baseY, h * 0.42f, h * 0.14f, 0.3f)
-    ln(cx, baseY, cx, baseY - h * 0.3f, Color(0xFF5A3F24), h * 0.11f)
-    for (i in 0 until 3) {
-        val t = i / 2f
-        val y0 = baseY - h * 0.12f - t * h * 0.42f
-        val w = h * (0.5f - t * 0.2f)
-        val top = y0 - h * 0.48f
-        fp(path(Offset(cx - w, y0), Offset(cx, top), Offset(cx, y0)), vg(Color(0xFF8FD15C), Color(0xFF4E9A36), top, y0))
-        fp(path(Offset(cx, top), Offset(cx + w, y0), Offset(cx, y0)), vg(Color(0xFF4C9A34), Color(0xFF2B6A20), top, y0))
+    // Kontakt-Schatten + Stamm mit Wurzelansatz
+    shadow(cx, baseY, h * 0.46f, h * 0.15f, 0.32f)
+    ln(cx, baseY, cx, baseY - h * 0.32f, Color(0xFF54371E), h * 0.11f)
+    fp(path(Offset(cx - h * 0.16f, baseY), Offset(cx + h * 0.16f, baseY), Offset(cx + h * 0.07f, baseY - h * 0.1f), Offset(cx - h * 0.07f, baseY - h * 0.1f)), Color(0xFF6A4A28))
+    // vier Kronen-Ebenen, hinten dunkler, vorne belichtet
+    for (i in 0 until 4) {
+        val t = i / 3f
+        val y0 = baseY - h * 0.08f - t * h * 0.55f
+        val w = h * (0.56f - t * 0.26f)
+        val top = y0 - h * 0.3f
+        val lit = if (i >= 2) Color(0xFF7CC24E) else Color(0xFF5EA236)
+        val mid = Color(0xFF3F8A2C)
+        val dark = Color(0xFF1B4015)
+        fp(path(Offset(cx - w, y0), Offset(cx, top), Offset(cx, y0)), vg(lit, mid, top, y0))
+        fp(path(Offset(cx, top), Offset(cx + w, y0), Offset(cx, y0)), vg(mid, dark, top, y0))
     }
+    // Lichtkante links oben
+    ln(cx - h * 0.13f, baseY - h * 0.42f, cx - h * 0.03f, baseY - h * 0.86f, Color(0x55B6E88A), 1.5f)
+    ln(cx + h * 0.03f, baseY - h * 0.55f, cx + h * 0.10f, baseY - h * 0.3f, Color(0x331B4015), 1.2f)
 }
 
 private fun DrawScope.broadleaf(cx: Float, baseY: Float, h: Float, rnd: java.util.Random) {
-    shadow(cx, baseY, h * 0.45f, h * 0.15f, 0.3f)
-    ln(cx, baseY, cx + h * 0.05f, baseY - h * 0.45f, Color(0xFF6A4A2A), h * 0.12f)
-    val cy = baseY - h * 0.62f
-    for (t in listOf(Triple(-h * 0.22f, -h * 0.02f, h * 0.26f), Triple(h * 0.2f, -h * 0.04f, h * 0.25f), Triple(0f, -h * 0.25f, h * 0.27f))) {
-        val (dx, dy, r) = t
-        circ(cx + dx, cy + dy, r, Brush.radialGradient(listOf(lt(Color(0xFF7CC24E), 0.35f + rnd.nextFloat() * 0.1f), Color(0xFF4E9A36), Color(0xFF2F6F24)), center = Offset(cx + dx - r * 0.4f, cy + dy - r * 0.4f), radius = r * 1.3f))
+    shadow(cx, baseY, h * 0.5f, h * 0.16f, 0.32f)
+    // Stamm + zwei Aeste
+    ln(cx, baseY, cx + h * 0.04f, baseY - h * 0.48f, Color(0xFF6A4A2A), h * 0.12f)
+    ln(cx + h * 0.02f, baseY - h * 0.3f, cx - h * 0.18f, baseY - h * 0.45f, Color(0xFF5A3E22), h * 0.06f)
+    ln(cx + h * 0.02f, baseY - h * 0.34f, cx + h * 0.2f, baseY - h * 0.52f, Color(0xFF5A3E22), h * 0.06f)
+    // Krone: 5 Bloecke in drei Tiefenebenen
+    val cy = baseY - h * 0.68f
+    val blobs = listOf(
+        Triple(-h * 0.26f, -h * 0.02f, h * 0.3f), Triple(h * 0.24f, -h * 0.04f, h * 0.28f),
+        Triple(0f, -h * 0.28f, h * 0.3f), Triple(-h * 0.1f, -h * 0.12f, h * 0.34f), Triple(h * 0.1f, -h * 0.1f, h * 0.3f)
+    )
+    blobs.forEachIndexed { i, (dx, dy, r) ->
+        val dark = if (i % 2 == 0) Color(0xFF2F6F24) else Color(0xFF38802A)
+        circ(cx + dx, cy + dy + r * 0.25f, r, dark)
     }
+    blobs.forEachIndexed { i, (dx, dy, r) ->
+        val lit = lt(Color(0xFF7CC24E), 0.15f + rnd.nextFloat() * 0.2f)
+        circ(cx + dx - r * 0.12f, cy + dy - r * 0.14f, r * 0.85f, lit)
+    }
+    // Glanzpunkte
+    circ(cx - h * 0.12f, cy - h * 0.24f, h * 0.06f, Color(0x66D8F0A0))
+    circ(cx + h * 0.2f, cy - h * 0.1f, h * 0.045f, Color(0x55D8F0A0))
 }
 
 private fun DrawScope.hill(cx: Float, baseY: Float, s: Float) {
-    val p = Path().apply { moveTo(cx - s * 0.6f, baseY); cubicTo(cx - s * 0.5f, baseY - s * 0.7f, cx - s * 0.05f, baseY - s * 0.75f, cx + s * 0.1f, baseY - s * 0.35f); cubicTo(cx + s * 0.3f, baseY - s * 0.55f, cx + s * 0.55f, baseY - s * 0.3f, cx + s * 0.6f, baseY); close() }
-    drawPath(p, lg(Color(0xFFC9D48E), Color(0xFF6E7B45), cx - s * 0.5f, baseY - s * 0.6f, cx + s * 0.6f, baseY))
-    drawPath(p, Color(0x22000000), style = Stroke(1f))
-    ln(cx - s * 0.1f, baseY - s * 0.35f, cx + s * 0.1f, baseY - s * 0.3f, Color(0x332A3A1A), 1.5f)
-    circ(cx + s * 0.3f, baseY - s * 0.12f, s * 0.07f, Color(0xFF8A8A7A))
+    val p = Path().apply {
+        moveTo(cx - s * 0.62f, baseY)
+        cubicTo(cx - s * 0.52f, baseY - s * 0.72f, cx - s * 0.05f, baseY - s * 0.78f, cx + s * 0.1f, baseY - s * 0.38f)
+        cubicTo(cx + s * 0.3f, baseY - s * 0.58f, cx + s * 0.55f, baseY - s * 0.32f, cx + s * 0.62f, baseY)
+        close()
+    }
+    drawPath(p, lg(Color(0xFFCDD68E), Color(0xFF66723C), cx - s * 0.5f, baseY - s * 0.65f, cx + s * 0.6f, baseY))
+    drawPath(p, Color(0x24000000), style = Stroke(1f))
+    // Schattenseite rechts + Konturlinien
+    drawPath(Path().apply {
+        moveTo(cx + s * 0.1f, baseY - s * 0.38f)
+        cubicTo(cx + s * 0.3f, baseY - s * 0.58f, cx + s * 0.55f, baseY - s * 0.32f, cx + s * 0.62f, baseY)
+        lineTo(cx + s * 0.1f, baseY)
+        close()
+    }, Color(0x2A000000))
+    ln(cx - s * 0.12f, baseY - s * 0.36f, cx + s * 0.1f, baseY - s * 0.3f, Color(0x402A3A1A), 1.6f)
+    ln(cx - s * 0.3f, baseY - s * 0.22f, cx - s * 0.05f, baseY - s * 0.18f, Color(0x2E2A3A1A), 1.3f)
+    // Lichtkante oben
+    ln(cx - s * 0.42f, baseY - s * 0.42f, cx - s * 0.1f, baseY - s * 0.72f, Color(0x50E8F0B0), 1.4f)
+    // Steinchen
+    circ(cx + s * 0.32f, baseY - s * 0.12f, s * 0.055f, Color(0xFF8E8A78))
+    circ(cx + s * 0.3f, baseY - s * 0.14f, s * 0.03f, Color(0xFFAAA898))
 }
 
 private fun DrawScope.mountain(cx: Float, baseY: Float, s: Float) {
-    // Nebengipfel (atmosphärisch heller)
-    fp(path(Offset(cx - s * 0.95f, baseY), Offset(cx - s * 0.45f, baseY - s * 0.8f), Offset(cx + s * 0.05f, baseY)), vg(Color(0xFFB9C0C9), Color(0xFF8C939B), baseY - s * 0.8f, baseY))
-    val P = Offset(cx + s * 0.08f, baseY - s * 1.25f)
-    val L = Offset(cx - s * 0.7f, baseY)
-    val R = Offset(cx + s * 0.9f, baseY)
+    // Basis-Schuttkegel
+    fp(path(Offset(cx - s * 1.05f, baseY), Offset(cx + s * 1.05f, baseY), Offset(cx, baseY - s * 0.4f)), vg(Color(0xFF6E747E), Color(0xFF454B54), baseY - s * 0.4f, baseY))
+    // Nebengipfel links (atmosphaerisch)
+    fp(path(Offset(cx - s * 0.95f, baseY), Offset(cx - s * 0.45f, baseY - s * 0.82f), Offset(cx + s * 0.05f, baseY)), vg(Color(0xFFC6CCD4), Color(0xFF8C939B), baseY - s * 0.82f, baseY))
+    val P = Offset(cx + s * 0.08f, baseY - s * 1.3f)
+    val L = Offset(cx - s * 0.72f, baseY)
+    val R = Offset(cx + s * 0.92f, baseY)
     val F = Offset(cx + s * 0.22f, baseY)
-    fp(path(L, P, F), lg(Color(0xFFD5D9DD), Color(0xFF9A9FA6), L.x, P.y, F.x, baseY))
-    fp(path(P, R, F), lg(Color(0xFF7E848B), Color(0xFF55595F), P.x, P.y, R.x, baseY))
-    // Schneekappe mit Zackenrand
-    val cap = path(Offset(P.x - s * 0.19f, P.y + s * 0.42f), Offset(P.x - s * 0.1f, P.y + s * 0.3f), Offset(P.x - s * 0.02f, P.y + s * 0.4f), Offset(P.x + s * 0.08f, P.y + s * 0.26f), Offset(P.x + s * 0.16f, P.y + s * 0.38f), Offset(P.x + s * 0.26f, P.y + s * 0.5f), P)
-    drawPath(cap, vg(Color.White, Color(0xFFDDE6EE), P.y, P.y + s * 0.5f))
-    // Felsrillen
-    ln(P.x + s * 0.05f, P.y + s * 0.55f, F.x + s * 0.05f, baseY - s * 0.1f, Color(0x33666666), 1.3f)
-    ln(P.x - s * 0.12f, P.y + s * 0.6f, L.x + s * 0.25f, baseY - s * 0.15f, Color(0x22FFFFFF), 1.2f)
+    // Hauptgipfel: Lichtseite / Schattenseite mit Felsschlieren
+    fp(path(L, P, F), lg(Color(0xFFDDE1E5), Color(0xFF9A9FA6), L.x, P.y, F.x, baseY))
+    fp(path(P, R, F), lg(Color(0xFF7E848B), Color(0xFF4E5258), P.x, P.y, R.x, baseY))
+    ln(P.x + s * 0.05f, P.y + s * 0.5f, F.x + s * 0.02f, baseY - s * 0.1f, Color(0x4A54585E), 1.6f)
+    ln(P.x - s * 0.16f, P.y + s * 0.42f, L.x + s * 0.3f, baseY - s * 0.15f, Color(0x3AFFFFFF), 1.3f)
+    // Schneekappe mit Zackenrand + Saumlicht
+    val cap = path(Offset(P.x - s * 0.2f, P.y + s * 0.42f), Offset(P.x - s * 0.1f, P.y + s * 0.3f), Offset(P.x - s * 0.02f, P.y + s * 0.4f), Offset(P.x + s * 0.08f, P.y + s * 0.26f), Offset(P.x + s * 0.16f, P.y + s * 0.38f), Offset(P.x + s * 0.27f, P.y + s * 0.5f), P)
+    drawPath(cap, vg(Color.White, Color(0xFFD5E0EA), P.y, P.y + s * 0.5f))
+    ln(P.x - s * 0.18f, P.y + s * 0.38f, P.x + s * 0.24f, P.y + s * 0.46f, Color(0x55B8D8F0), 1.2f)
+    // Gipfellicht
+    ln(P.x - s * 0.06f, P.y + s * 0.05f, P.x + s * 0.06f, P.y + s * 0.02f, Color(0x66FFFFFF), 1.4f)
 }
 
 internal fun DrawScope.tuft(cx: Float, cy: Float, s: Float, c: Color, light: Color) {
-    ln(cx - s * 0.1f, cy, cx - s * 0.22f, cy - s * 0.3f, c, 1.6f)
-    ln(cx, cy, cx, cy - s * 0.36f, c, 1.6f)
-    ln(cx + s * 0.1f, cy, cx + s * 0.22f, cy - s * 0.28f, c, 1.6f)
-    ln(cx + s * 0.02f, cy, cx + s * 0.06f, cy - s * 0.3f, light, 1.2f)
+    ln(cx - s * 0.1f, cy, cx - s * 0.24f, cy - s * 0.3f, c, 1.7f)
+    ln(cx, cy, cx - s * 0.01f, cy - s * 0.38f, c, 1.7f)
+    ln(cx + s * 0.1f, cy, cx + s * 0.24f, cy - s * 0.28f, c, 1.7f)
+    ln(cx + s * 0.03f, cy, cx + s * 0.07f, cy - s * 0.32f, light, 1.2f)
+    ln(cx - s * 0.04f, cy, cx - s * 0.08f, cy - s * 0.22f, light, 1f)
 }
 
 private fun DrawScope.flower(cx: Float, cy: Float, s: Float, c: Color) {
-    for (i in 0 until 5) { val a = i * PI.toFloat() * 2f / 5f; circ(cx + cos(a) * s * 0.07f, cy + sin(a) * s * 0.07f, s * 0.06f, c) }
+    for (i in 0 until 5) {
+        val a = i * PI.toFloat() * 2f / 5f
+        circ(cx + cos(a) * s * 0.075f, cy + sin(a) * s * 0.075f, s * 0.062f, c)
+    }
     circ(cx, cy, s * 0.05f, Color(0xFFFFE066))
+    circ(cx, cy, s * 0.025f, Color(0xFFFFC848))
 }
 
-/** Terrain-Details ohne Hintergrund (für 3D-Deckflächen). */
+private fun DrawScope.rockDot(cx: Float, cy: Float, r: Float) {
+    circ(cx, cy, r, Color(0xFF8E8A80))
+    circ(cx - r * 0.25f, cy - r * 0.3f, r * 0.55f, Color(0xFFB4B2A8))
+}
+
+/** Terrain-Details ohne Hintergrund (fuer 3D-Deckflaechen) – v2 modern. */
 fun DrawScope.terrainDetails(cx: Float, cy: Float, size: Float, terrainId: String, seed: Int) {
     val rnd = java.util.Random(seed.toLong() * 7919L)
     val s = size
     when (terrainId) {
         "grass" -> {
-            tuft(cx - s * 0.3f + rnd.nextFloat() * 6f, cy + s * 0.25f, s, Color(0xFF3F8A2C), Color(0xFFB6E88A))
-            tuft(cx + s * 0.28f, cy + s * 0.1f, s * 0.8f, Color(0xFF3F8A2C), Color(0xFFB6E88A))
-            if (rnd.nextFloat() < 0.45f) flower(cx - s * 0.1f + rnd.nextFloat() * s * 0.3f, cy - s * 0.1f, s, if (rnd.nextBoolean()) Color.White else Color(0xFFFFC8DE))
-            if (rnd.nextFloat() < 0.3f) flower(cx + s * 0.35f, cy + s * 0.05f, s * 0.8f, Color(0xFFFFE066))
+            // weiche Licht-Flecken
+            oval(cx - s * 0.15f, cy - s * 0.05f, s * 0.5f, s * 0.22f, Color(0x147CC24E))
+            tuft(cx - s * 0.3f + rnd.nextFloat() * 5f, cy + s * 0.25f, s, Color(0xFF3F8A2C), Color(0xFFB6E88A))
+            tuft(cx + s * 0.26f, cy + s * 0.08f, s * 0.85f, Color(0xFF3F8A2C), Color(0xFFB6E88A))
+            tuft(cx + s * 0.02f, cy - s * 0.18f, s * 0.6f, Color(0xFF4A9434), Color(0xFFA8E478))
+            if (rnd.nextFloat() < 0.5f) flower(cx - s * 0.12f + rnd.nextFloat() * s * 0.3f, cy - s * 0.05f, s, if (rnd.nextBoolean()) Color.White else Color(0xFFFFC8DE))
+            if (rnd.nextFloat() < 0.35f) flower(cx + s * 0.33f, cy + s * 0.02f, s * 0.8f, Color(0xFFFFE066))
+            if (rnd.nextFloat() < 0.22f) rockDot(cx - s * 0.38f, cy + s * 0.1f, s * 0.05f)
         }
         "forest" -> {
-            if (rnd.nextBoolean()) { conifer(cx - s * 0.3f, cy + s * 0.32f, s * 0.95f); if (rnd.nextBoolean()) broadleaf(cx + s * 0.26f, cy + s * 0.12f, s * 0.8f, rnd) else conifer(cx + s * 0.28f, cy + s * 0.1f, s * 0.75f) }
-            else { broadleaf(cx - s * 0.3f, cy + s * 0.32f, s * 0.95f, rnd); conifer(cx + s * 0.28f, cy + s * 0.1f, s * 0.85f) }
-            tuft(cx, cy + s * 0.35f, s * 0.7f, Color(0xFF2F6F24), Color(0xFF9ED67A))
+            if (rnd.nextBoolean()) {
+                conifer(cx - s * 0.3f, cy + s * 0.32f, s * 0.98f)
+                if (rnd.nextBoolean()) broadleaf(cx + s * 0.26f, cy + s * 0.12f, s * 0.82f, rnd) else conifer(cx + s * 0.3f, cy + s * 0.08f, s * 0.72f)
+            } else {
+                broadleaf(cx - s * 0.3f, cy + s * 0.32f, s * 0.95f, rnd)
+                conifer(cx + s * 0.28f, cy + s * 0.08f, s * 0.85f)
+            }
+            // Unterwuchs
+            tuft(cx - s * 0.02f, cy + s * 0.36f, s * 0.7f, Color(0xFF2F6F24), Color(0xFF9ED67A))
+            tuft(cx + s * 0.4f, cy + s * 0.3f, s * 0.55f, Color(0xFF2F6F24), Color(0xFF9ED67A))
         }
-        "hills" -> { hill(cx - s * 0.15f, cy + s * 0.3f, s * 0.9f); hill(cx + s * 0.35f, cy + s * 0.38f, s * 0.6f) }
-        "mountain" -> mountain(cx, cy + s * 0.42f, s)
+        "hills" -> {
+            hill(cx - s * 0.15f, cy + s * 0.3f, s * 0.95f)
+            hill(cx + s * 0.36f, cy + s * 0.38f, s * 0.62f)
+            tuft(cx - s * 0.35f, cy + s * 0.42f, s * 0.5f, Color(0xFF4A6A28), Color(0xFF9ED67A))
+        }
+        "mountain" -> {
+            mountain(cx, cy + s * 0.42f, s)
+            rockDot(cx - s * 0.55f, cy + s * 0.35f, s * 0.06f)
+            rockDot(cx + s * 0.6f, cy + s * 0.38f, s * 0.045f)
+        }
         "water" -> {
-            ln(cx - s * 0.35f, cy - s * 0.12f, cx + s * 0.15f, cy - s * 0.12f, Color(0x88DDF2FF), 2f)
-            ln(cx - s * 0.1f, cy + s * 0.22f, cx + s * 0.4f, cy + s * 0.22f, Color(0x88DDF2FF), 2f)
+            // drei Wellenaerke + Tiefenfleck
+            for (i in 0 until 3) {
+                val wy = cy - s * 0.18f + i * s * 0.2f
+                val wx = cx - s * 0.32f + (i % 2) * s * 0.14f
+                drawPath(Path().apply {
+                    moveTo(wx, wy)
+                    quadraticBezierTo(wx + s * 0.14f, wy - s * 0.07f, wx + s * 0.28f, wy)
+                }, Color(0xB8DDF2FF), style = Stroke(1.8f, cap = StrokeCap.Round))
+            }
+            oval(cx + s * 0.1f, cy + s * 0.05f, s * 0.3f, s * 0.12f, Color(0x2812536A))
         }
         "swamp" -> {
-            oval(cx - s * 0.15f, cy + s * 0.2f, s * 0.3f, s * 0.13f, Color(0xFF3E5A5A))
-            oval(cx - s * 0.15f, cy + s * 0.17f, s * 0.22f, s * 0.08f, Color(0xFF6A8A86))
-            for (dx in listOf(-0.42f, -0.3f, 0.3f, 0.4f)) { ln(cx + dx * s, cy + s * 0.35f, cx + dx * s + 2f, cy - s * 0.05f, Color(0xFF3A4A2A), 1.8f); circ(cx + dx * s + 2f, cy - s * 0.05f, 1.6f, Color(0xFF7A5A2A)) }
+            // Pfuetze mit Reflexion
+            oval(cx - s * 0.15f, cy + s * 0.22f, s * 0.34f, s * 0.15f, Color(0xFF37424A))
+            oval(cx - s * 0.15f, cy + s * 0.19f, s * 0.26f, s * 0.09f, Color(0xFF6A8A86))
+            ln(cx - s * 0.26f, cy + s * 0.19f, cx - s * 0.05f, cy + s * 0.19f, Color(0x88D8E8E4), 1.1f)
+            // Schilf mit Kolben
+            for (dx in listOf(-0.42f, -0.32f, 0.32f, 0.44f)) {
+                ln(cx + dx * s, cy + s * 0.38f, cx + dx * s + s * 0.03f, cy - s * 0.08f, Color(0xFF3A4A2A), 1.9f)
+                circ(cx + dx * s + s * 0.03f, cy - s * 0.08f, s * 0.045f, Color(0xFF7A5A2A))
+            }
+            oval(cx + s * 0.18f, cy + s * 0.32f, s * 0.18f, s * 0.07f, Color(0xFF4A4A2E))
         }
         "sand" -> {
-            ln(cx - s * 0.3f, cy, cx + s * 0.1f, cy - s * 0.05f, Color(0x88FFEFC0), 1.5f)
-            ln(cx - s * 0.05f, cy + s * 0.25f, cx + s * 0.35f, cy + s * 0.2f, Color(0x88FFEFC0), 1.5f)
-            repeat(3) { circ(cx + (rnd.nextFloat() - 0.5f) * s, cy + (rnd.nextFloat() - 0.4f) * s * 0.6f, 1.5f, Color(0x66A89058)) }
+            // Duehnen-Rippen + Kiesel + trockener Grashalm
+            for (i in 0 until 3) {
+                val wy = cy - s * 0.1f + i * s * 0.18f
+                drawPath(Path().apply {
+                    moveTo(cx - s * 0.42f, wy)
+                    quadraticBezierTo(cx, wy + s * 0.07f, cx + s * 0.4f, wy)
+                }, Color(0x55C9A86E), style = Stroke(1.4f, cap = StrokeCap.Round))
+            }
+            rockDot(cx - s * 0.25f, cy + s * 0.2f, s * 0.045f)
+            rockDot(cx + s * 0.3f, cy + s * 0.28f, s * 0.035f)
+            ln(cx + s * 0.1f, cy + s * 0.34f, cx + s * 0.16f, cy + s * 0.16f, Color(0xFFB09858), 1.3f)
         }
         "snow" -> {
-            oval(cx - s * 0.2f, cy + s * 0.25f, s * 0.32f, s * 0.12f, Color(0xFFD3DDE7))
-            oval(cx - s * 0.2f, cy + s * 0.22f, s * 0.3f, s * 0.1f, Color.White)
-            oval(cx + s * 0.3f, cy + s * 0.05f, s * 0.2f, s * 0.08f, Color(0xFFD3DDE7))
-            oval(cx + s * 0.3f, cy + s * 0.03f, s * 0.18f, s * 0.07f, Color.White)
+            // Schneewehe + funkeln
+            oval(cx - s * 0.2f, cy + s * 0.26f, s * 0.36f, s * 0.13f, Color(0xFFCBD9E5))
+            oval(cx - s * 0.2f, cy + s * 0.23f, s * 0.32f, s * 0.1f, Color.White)
+            oval(cx + s * 0.3f, cy + s * 0.06f, s * 0.22f, s * 0.08f, Color(0xFFD3DDE7))
+            oval(cx + s * 0.3f, cy + s * 0.03f, s * 0.18f, s * 0.06f, Color(0xFFF4F8FC))
             if (rnd.nextBoolean()) snowConifer(cx + s * 0.1f, cy + s * 0.32f, s * 0.8f)
+            // Funkeln
+            val sx = cx - s * 0.1f + rnd.nextFloat() * s * 0.5f
+            ln(sx - s * 0.05f, cy - s * 0.15f, sx + s * 0.05f, cy - s * 0.15f, Color(0xAAFFFFFF), 1.1f)
+            ln(sx, cy - s * 0.2f, sx, cy - s * 0.1f, Color(0xAAFFFFFF), 1.1f)
         }
     }
 }
 
-/** Schnee auf Nadelbäumen. */
+/** Schnee auf Nadelbaeumen. */
 private fun DrawScope.snowConifer(cx: Float, baseY: Float, h: Float) {
     conifer(cx, baseY, h)
-    for (i in 0 until 3) { val t = i / 2f; val y0 = baseY - h * 0.12f - t * h * 0.42f - h * 0.3f; circ(cx + (t - 0.5f) * h * 0.1f, y0, h * 0.07f, Color(0xE6FFFFFF)) }
+    for (i in 0 until 4) {
+        val t = i / 3f
+        val y0 = baseY - h * 0.12f - t * h * 0.55f - h * 0.28f
+        fp(path(Offset(cx - h * 0.1f, y0 + h * 0.06f), Offset(cx + h * 0.1f, y0 + h * 0.06f), Offset(cx, y0)), Color(0xE6FFFFFF))
+    }
 }
 
 // ============================================================
@@ -942,16 +1075,30 @@ fun DrawScope.town(cx: Float, cy: Float, size: Float, factionId: String, ownerCo
     window(cx - s * 0.03f, groundY - s * 1.1f, s * 0.08f, s * 0.12f)
     // Wehrmauer
     rrect(cx - s * 0.62f, groundY - s * 0.75f, s * 1.24f, s * 0.55f, s * 0.04f, lg(lt(pal.primary, 0.15f), dk(pal.primary, 0.4f), cx - s * 0.6f, groundY - s * 0.75f, cx + s * 0.6f, groundY))
+    for (r in 0 until 2) for (i in 0 until 5) ln(cx - s * 0.6f + (i + 1) * s * 0.2f + (if (r % 2 == 0) 0f else s * 0.1f), groundY - s * 0.75f + r * s * 0.2f, cx - s * 0.6f + (i + 1) * s * 0.2f + (if (r % 2 == 0) 0f else s * 0.1f), groundY - s * 0.75f + (r + 1) * s * 0.2f, Color(0x262A2E36), 1f)
+    ln(cx - s * 0.62f, groundY - s * 0.55f, cx + s * 0.62f, groundY - s * 0.55f, Color(0x262A2E36), 1f)
     for (i in 0..7) rrect(cx - s * 0.6f + i * s * 0.16f, groundY - s * 0.84f, s * 0.08f, s * 0.1f, 1f, vg(lt(pal.primary, 0.1f), pal.primary, groundY - s * 0.84f, groundY - s * 0.74f))
     // Seitliche Türme
     towerShape(cx - s * 0.78f, groundY - s * 1.15f, s * 0.2f, s * 0.95f, pal.primary, pal.secondary)
     towerShape(cx + s * 0.58f, groundY - s * 1.15f, s * 0.2f, s * 0.95f, pal.primary, pal.secondary)
     window(cx - s * 0.72f, groundY - s * 0.95f, s * 0.07f, s * 0.1f); window(cx + s * 0.64f, groundY - s * 0.95f, s * 0.07f, s * 0.1f)
+    // Wimpel an den Seitentürmen in Spielerfarbe
+    for (tx in listOf(-0.72f, 0.64f)) {
+        ln(cx + tx * s, groundY - s * 1.16f, cx + tx * s, groundY - s * 1.42f, Color(0xFF6B4A2A), s * 0.03f)
+        fp(path(Offset(cx + tx * s, groundY - s * 1.42f), Offset(cx + tx * s + s * 0.18f, groundY - s * 1.35f), Offset(cx + tx * s, groundY - s * 1.28f)), lt(ownerColor, 0.25f))
+    }
     // Tor
     val gate = Path().apply { moveTo(cx - s * 0.16f, groundY - s * 0.2f); lineTo(cx - s * 0.16f, groundY - s * 0.5f); quadraticBezierTo(cx, groundY - s * 0.75f, cx + s * 0.16f, groundY - s * 0.5f); lineTo(cx + s * 0.16f, groundY - s * 0.2f); close() }
     drawPath(gate, vg(Color(0xFF4A2E12), Color(0xFF2A1808), groundY - s * 0.75f, groundY - s * 0.2f))
-    ln(cx, groundY - s * 0.7f, cx, groundY - s * 0.2f, Color(0xFF1A0F04), 1.5f)
+    // Torflugel + Fallgitter-Streben
+    ln(cx, groundY - s * 0.72f, cx, groundY - s * 0.2f, Color(0xFF1A0F04), 1.5f)
     ln(cx - s * 0.16f, groundY - s * 0.45f, cx + s * 0.16f, groundY - s * 0.45f, Color(0xFF1A0F04), 1.5f)
+    ln(cx - s * 0.16f, groundY - s * 0.35f, cx + s * 0.16f, groundY - s * 0.35f, Color(0xFF1A0F04), 1.5f)
+    ln(cx - s * 0.08f, groundY - s * 0.68f, cx - s * 0.08f, groundY - s * 0.2f, Color(0xFF8A7A5A), 1.1f)
+    ln(cx + s * 0.08f, groundY - s * 0.68f, cx + s * 0.08f, groundY - s * 0.2f, Color(0xFF8A7A5A), 1.1f)
+    // gepflasterter Torweg
+    fp(path(Offset(cx - s * 0.18f, groundY), Offset(cx + s * 0.18f, groundY), Offset(cx + s * 0.28f, groundY + s * 0.14f), Offset(cx - s * 0.28f, groundY + s * 0.14f)), vg(Color(0xFF9A9084), Color(0xFF6A6258), groundY, groundY + s * 0.14f))
+    for (i in 0 until 4) ln(cx - s * 0.24f + i * s * 0.12f, groundY + s * 0.03f, cx - s * 0.28f + i * s * 0.12f, groundY + s * 0.13f, Color(0x332A2A26), 1f)
     // Palas (Vordergrund)
     rrect(cx - s * 0.35f, groundY - s * 1.0f, s * 0.55f, s * 0.6f, s * 0.03f, lg(lt(pal.secondary, 0.25f), dk(pal.secondary, 0.3f), cx - s * 0.3f, groundY - s * 1.0f, cx + s * 0.2f, groundY - s * 0.4f))
     fp(path(Offset(cx - s * 0.4f, groundY - s * 1.0f), Offset(cx - s * 0.08f, groundY - s * 1.3f), Offset(cx + s * 0.24f, groundY - s * 1.0f)), lg(lt(pal.dark, 0.2f), dk(pal.dark, 0.3f), cx - s * 0.3f, groundY - s * 1.3f, cx + s * 0.2f, groundY - s * 1.0f))
@@ -979,78 +1126,128 @@ fun DrawScope.village(cx: Float, cy: Float, size: Float, ownerColor: Color?) {
     if (ownerColor != null) { ln(cx - s * 0.42f + s * 0.21f, groundY - s * 0.3f - s * 0.19f, cx - s * 0.42f + s * 0.21f, groundY - s * 0.3f - s * 0.6f, Color(0xFF6B4A2A), 2f); circ(cx - s * 0.21f, groundY - s * 0.9f, s * 0.08f, ownerColor) }
 }
 
-/** Mine je Fraktion (Farbe = Spieler). */
-fun DrawScope.mine(cx: Float, cy: Float, size: Float, ownerColor: Color?) {
+/** Mine mit Rohstoff-Akzent (Farbe = Spieler). */
+fun DrawScope.mine(cx: Float, cy: Float, size: Float, ownerColor: Color?, resource: Resource? = null) {
     val s = size
     val groundY = cy + s * 0.5f
-    shadow(cx, groundY, s * 0.8f, s * 0.22f, 0.35f)
-    // Fels
-    val rock = Path().apply { moveTo(cx - s * 0.7f, groundY); lineTo(cx - s * 0.5f, groundY - s * 0.6f); lineTo(cx - s * 0.1f, groundY - s * 0.8f); lineTo(cx + s * 0.3f, groundY - s * 0.7f); lineTo(cx + s * 0.65f, groundY - s * 0.35f); lineTo(cx + s * 0.7f, groundY); close() }
-    drawPath(rock, lg(Color(0xFF9A8F80), Color(0xFF5A5046), cx - s * 0.6f, groundY - s * 0.8f, cx + s * 0.6f, groundY))
+    shadow(cx, groundY, s * 0.85f, s * 0.24f, 0.35f)
+    // Fels in zwei Facetten (Licht links, Schatten rechts)
+    val rock = Path().apply { moveTo(cx - s * 0.72f, groundY); lineTo(cx - s * 0.5f, groundY - s * 0.62f); lineTo(cx - s * 0.1f, groundY - s * 0.85f); lineTo(cx + s * 0.32f, groundY - s * 0.72f); lineTo(cx + s * 0.66f, groundY - s * 0.36f); lineTo(cx + s * 0.72f, groundY); close() }
+    drawPath(rock, lg(Color(0xFFA8A096), Color(0xFF5A5046), cx - s * 0.6f, groundY - s * 0.85f, cx + s * 0.6f, groundY))
+    drawPath(Path().apply { moveTo(cx - s * 0.1f, groundY - s * 0.85f); lineTo(cx + s * 0.32f, groundY - s * 0.72f); lineTo(cx + s * 0.66f, groundY - s * 0.36f); lineTo(cx + s * 0.3f, groundY - s * 0.3f); close() }, Color(0x332A2E36))
     drawPath(rock, OUTLINE, style = Stroke(1f))
-    ln(cx - s * 0.35f, groundY - s * 0.45f, cx - s * 0.15f, groundY - s * 0.2f, Color(0x44000000), 1.2f)
-    ln(cx + s * 0.15f, groundY - s * 0.55f, cx + s * 0.35f, groundY - s * 0.3f, Color(0x44000000), 1.2f)
-    // Stolleneingang
-    val entrance = Path().apply { moveTo(cx - s * 0.22f, groundY); lineTo(cx - s * 0.22f, groundY - s * 0.3f); quadraticBezierTo(cx, groundY - s * 0.55f, cx + s * 0.22f, groundY - s * 0.3f); lineTo(cx + s * 0.22f, groundY); close() }
-    drawPath(entrance, vg(Color(0xFF140E08), Color(0xFF000000), groundY - s * 0.55f, groundY))
-    ln(cx - s * 0.26f, groundY - s * 0.32f, cx - s * 0.26f, groundY, Color(0xFF6B4A2A), s * 0.06f)
-    ln(cx + s * 0.26f, groundY - s * 0.32f, cx + s * 0.26f, groundY, Color(0xFF6B4A2A), s * 0.06f)
-    ln(cx - s * 0.28f, groundY - s * 0.32f, cx + s * 0.28f, groundY - s * 0.32f, Color(0xFF6B4A2A), s * 0.06f)
-    // Loren-Gleis
-    ln(cx - s * 0.1f, groundY - s * 0.05f, cx - s * 0.3f, groundY + s * 0.1f, Color(0xFF3A2E22), 1.5f); ln(cx + s * 0.1f, groundY - s * 0.05f, cx - s * 0.1f, groundY + s * 0.1f, Color(0xFF3A2E22), 1.5f)
-    // Fahne
+    ln(cx - s * 0.38f, groundY - s * 0.46f, cx - s * 0.16f, groundY - s * 0.2f, Color(0x4A000000), 1.3f)
+    ln(cx + s * 0.16f, groundY - s * 0.56f, cx + s * 0.36f, groundY - s * 0.3f, Color(0x4A000000), 1.3f)
+    ln(cx - s * 0.52f, groundY - s * 0.5f, cx - s * 0.44f, groundY - s * 0.58f, Color(0x3EFFFFFF), 1.2f)
+    // Stolleneingang mit Doppel-Timbering
+    val entrance = Path().apply { moveTo(cx - s * 0.22f, groundY); lineTo(cx - s * 0.22f, groundY - s * 0.3f); quadraticBezierTo(cx, groundY - s * 0.56f, cx + s * 0.22f, groundY - s * 0.3f); lineTo(cx + s * 0.22f, groundY); close() }
+    drawPath(entrance, vg(Color(0xFF120C06), Color(0xFF000000), groundY - s * 0.56f, groundY))
+    ln(cx - s * 0.27f, groundY - s * 0.33f, cx - s * 0.27f, groundY, Color(0xFF6B4A2A), s * 0.07f)
+    ln(cx + s * 0.27f, groundY - s * 0.33f, cx + s * 0.27f, groundY, Color(0xFF6B4A2A), s * 0.07f)
+    ln(cx - s * 0.29f, groundY - s * 0.33f, cx + s * 0.29f, groundY - s * 0.33f, Color(0xFF7A5530), s * 0.07f)
+    ln(cx - s * 0.29f, groundY - s * 0.42f, cx + s * 0.29f, groundY - s * 0.42f, Color(0xFF5E3F20), s * 0.05f)
+    // Rohstoff-Schimmer am Eingang
+    val resColor = when (resource) {
+        Resource.GOLD -> Gold; Resource.WOOD -> Color(0xFFB08A54); Resource.ORE -> Color(0xFFB8C0C8)
+        Resource.CRYSTAL -> ManaBlue; Resource.GEMS -> Color(0xFFC85AD9); Resource.AETHER -> Color(0xFFB07AE8)
+        else -> Color(0xFF9A8F80)
+    }
+    glow(cx, groundY - s * 0.2f, s * 0.3f, resColor, 0.45f)
+    circ(cx, groundY - s * 0.2f, s * 0.05f, lt(resColor, 0.5f))
+    // Lore mit Erz auf Schienen
+    ln(cx - s * 0.12f, groundY - s * 0.02f, cx - s * 0.55f, groundY + s * 0.1f, Color(0xFF3A2E22), 2f)
+    ln(cx + s * 0.12f, groundY - s * 0.02f, cx - s * 0.35f, groundY + s * 0.1f, Color(0xFF3A2E22), 2f)
+    for (i in 1..3) ln(cx - s * 0.5f + i * s * 0.12f, groundY + s * 0.09f, cx - s * 0.48f + i * s * 0.12f, groundY + s * 0.01f, Color(0xFF6A5A46), 1.6f)
+    rrect(cx - s * 0.14f, groundY - s * 0.14f, s * 0.24f, s * 0.12f, 1.5f, vg(Color(0xFF5A4A38), Color(0xFF2E241A), groundY - s * 0.14f, groundY - s * 0.02f))
+    circ(cx - s * 0.08f, groundY - s * 0.01f, s * 0.035f, Color(0xFF3A2E22))
+    circ(cx + s * 0.04f, groundY - s * 0.01f, s * 0.035f, Color(0xFF3A2E22))
+    // Fahne mit Player-Farbe
     if (ownerColor != null) {
-        ln(cx - s * 0.5f, groundY - s * 0.6f, cx - s * 0.5f, groundY - s * 1.2f, Color(0xFF6B4A2A), s * 0.05f)
-        fp(path(Offset(cx - s * 0.5f, groundY - s * 1.2f), Offset(cx - s * 0.15f, groundY - s * 1.1f), Offset(cx - s * 0.5f, groundY - s * 1.0f)), ownerColor)
-        circ(cx - s * 0.5f, groundY - s * 1.22f, s * 0.04f, Gold)
+        ln(cx - s * 0.52f, groundY - s * 0.62f, cx - s * 0.52f, groundY - s * 1.24f, Color(0xFF6B4A2A), s * 0.05f)
+        fp(path(Offset(cx - s * 0.52f, groundY - s * 1.24f), Offset(cx - s * 0.14f, groundY - s * 1.13f), Offset(cx - s * 0.52f, groundY - s * 1.02f)), lg(lt(ownerColor, 0.3f), dk(ownerColor, 0.3f), cx - s * 0.52f, groundY - s * 1.24f, cx - s * 0.14f, groundY - s * 1.02f))
+        circ(cx - s * 0.52f, groundY - s * 1.26f, s * 0.045f, Gold)
     }
 }
 
-/** Ressourcenhaufen. */
+/** Ressourcenhaufen (v2: facettiert, metallisch, mit Funkeln). */
 fun DrawScope.resourcePile(cx: Float, cy: Float, size: Float, resource: Resource?) {
     val s = size
     val groundY = cy + s * 0.5f
-    shadow(cx, groundY, s * 0.6f, s * 0.18f, 0.3f)
+    shadow(cx, groundY, s * 0.62f, s * 0.19f, 0.3f)
     when (resource) {
         Resource.GOLD -> {
-            for ((dx, dy) in listOf(-0.22f to 0f, 0.2f to 0.05f, 0f to -0.2f, -0.25f to -0.25f, 0.22f to -0.2f)) {
-                rrect(cx + dx * s - s * 0.2f, groundY + dy * s - s * 0.16f, s * 0.4f, s * 0.18f, 3f, lg(GoldLight, GoldDark, cx + dx * s - s * 0.2f, groundY + dy * s - s * 0.16f, cx + dx * s + s * 0.2f, groundY + dy * s))
-                ln(cx + dx * s - s * 0.15f, groundY + dy * s - s * 0.13f, cx + dx * s + s * 0.15f, groundY + dy * s - s * 0.13f, Color(0x66FFFFFF), 1.5f)
+            for ((dx, dy) in listOf(-0.22f to 0.02f, 0.2f to 0.06f, 0f to -0.16f, -0.24f to -0.2f, 0.22f to -0.18f)) {
+                val x = cx + dx * s
+                val y = groundY + dy * s
+                // Muenze: Ellipse mit Kante + Praegeglanz
+                oval(x, y, s * 0.21f, s * 0.08f, GoldDark)
+                oval(x, y - s * 0.02f, s * 0.2f, s * 0.075f, Gold)
+                oval(x - s * 0.03f, y - s * 0.03f, s * 0.12f, s * 0.04f, GoldLight)
+                circ(x + s * 0.05f, y - s * 0.05f, s * 0.02f, Color(0xAAFFFFFF))
             }
-            glow(cx, groundY - s * 0.2f, s * 0.6f, Gold, 0.25f)
+            glow(cx, groundY - s * 0.22f, s * 0.6f, Gold, 0.3f)
+            ln(cx - s * 0.1f, groundY - s * 0.32f, cx + s * 0.02f, groundY - s * 0.24f, Color(0x88FFF2B0), 1.3f)
         }
         Resource.WOOD -> {
-            for (i in 0..2) { val y = groundY - s * 0.1f - i * s * 0.14f; rrect(cx - s * 0.4f, y - s * 0.12f, s * 0.8f, s * 0.14f, s * 0.07f, lg(Color(0xFFA87A44), Color(0xFF6B4520), cx - s * 0.4f, y, cx + s * 0.4f, y)); circ(cx - s * 0.4f, y - s * 0.05f, s * 0.07f, Color(0xFFD9B48C)); circ(cx - s * 0.4f, y - s * 0.05f, s * 0.025f, Color(0xFF8A5A2A)) }
-            rrect(cx + s * 0.05f, groundY - s * 0.52f, s * 0.5f, s * 0.14f, s * 0.07f, lg(Color(0xFFA87A44), Color(0xFF6B4520), cx, groundY - s * 0.52f, cx, groundY - s * 0.38f))
+            // Stappel 3+2 mit Jahresring-Enden
+            for (i in 0..2) {
+                val y = groundY - s * 0.1f - i * s * 0.15f
+                rrect(cx - s * 0.42f, y - s * 0.13f, s * 0.84f, s * 0.15f, s * 0.075f, lg(Color(0xFFB0854C), Color(0xFF6B4520), cx - s * 0.42f, y, cx + s * 0.42f, y))
+                ln(cx - s * 0.38f, y - s * 0.05f, cx + s * 0.38f, y - s * 0.05f, Color(0x334A2E12), 1f)
+            }
+            for (dx in listOf(-0.18f, 0.14f)) {
+                val x = cx + dx * s
+                val y = groundY - s * 0.45f
+                rrect(x - s * 0.2f, y - s * 0.12f, s * 0.42f, s * 0.14f, s * 0.07f, lg(Color(0xFFA87A44), Color(0xFF5E3E1C), x - s * 0.2f, y, x + s * 0.22f, y))
+            }
+            // Stirnseiten
+            for ((dx, y) in listOf(-0.32f to -0.1f, 0.1f to -0.1f, -0.06f to -0.25f)) {
+                val x = cx + dx * s + s * 0.3f
+                circ(x, groundY + y * s, s * 0.075f, Color(0xFFD9B48C))
+                circ(x, groundY + y * s, s * 0.04f, Color(0xFFB08A54))
+                circ(x, groundY + y * s, s * 0.018f, Color(0xFF8A6A3A))
+            }
         }
         Resource.ORE -> {
-            for (t in listOf(Triple(-0.2f, -0.15f, 0.26f), Triple(0.22f, -0.1f, 0.22f), Triple(0f, -0.35f, 0.2f))) {
+            // facettierte Brocken mit Funkeln
+            for (t in listOf(Triple(-0.2f, -0.14f, 0.28f), Triple(0.24f, -0.1f, 0.24f), Triple(0.02f, -0.36f, 0.21f))) {
                 val (dx, dy, r) = t
-                circ(cx + dx * s, groundY + dy * s, r * s, Brush.radialGradient(listOf(Color(0xFFB8C0C8), Color(0xFF5E666E)), center = Offset(cx + dx * s - r * s * 0.4f, groundY + dy * s - r * s * 0.4f), radius = r * s * 1.2f))
-                circ(cx + dx * s + r * s * 0.1f, groundY + dy * s - r * s * 0.1f, r * s * 0.2f, SteelLight)
+                val x = cx + dx * s
+                val y = groundY + dy * s
+                val rr = r * s
+                fp(path(Offset(x - rr, y), Offset(x - rr * 0.6f, y - rr * 0.8f), Offset(x + rr * 0.3f, y - rr), Offset(x + rr, y - rr * 0.3f), Offset(x + rr * 0.8f, y + rr * 0.3f), Offset(x, y + rr * 0.35f)), lg(Color(0xFFC6CDD4), Color(0xFF5E666E), x - rr, y - rr, x + rr, y + rr))
+                fp(path(Offset(x - rr * 0.6f, y - rr * 0.8f), Offset(x + rr * 0.3f, y - rr), Offset(x, y - rr * 0.3f), Offset(x - rr * 0.4f, y - rr * 0.25f)), Color(0xFFAEB6BE))
+                ln(x + rr * 0.2f, y - rr * 0.55f, x + rr * 0.45f, y - rr * 0.2f, Color(0xEEF2F6FF), 1.4f)
             }
         }
         Resource.GEMS -> {
             for ((dx, c) in listOf(-0.3f to Blood, 0f to Tears, 0.3f to Color(0xFFC85AD9))) {
-                val x = cx + dx * s; val y = groundY - s * 0.22f
-                glow(x, y, s * 0.3f, c, 0.4f)
-                fp(path(Offset(x - s * 0.14f, y), Offset(x - s * 0.07f, y - s * 0.2f), Offset(x + s * 0.07f, y - s * 0.2f), Offset(x + s * 0.14f, y), Offset(x, y + s * 0.16f)), lg(lt(c, 0.5f), dk(c, 0.3f), x - s * 0.14f, y - s * 0.2f, x + s * 0.14f, y + s * 0.16f))
-                ln(x - s * 0.07f, y - s * 0.2f, x - s * 0.03f, y + s * 0.1f, Color(0x88FFFFFF), 1f)
+                val x = cx + dx * s
+                val y = groundY - s * 0.2f
+                glow(x, y, s * 0.32f, c, 0.45f)
+                // facettierter Edelstein: Krone + Sparkle
+                fp(path(Offset(x - s * 0.15f, y), Offset(x - s * 0.07f, y - s * 0.2f), Offset(x + s * 0.07f, y - s * 0.2f), Offset(x + s * 0.15f, y), Offset(x, y + s * 0.17f)), lg(lt(c, 0.5f), dk(c, 0.3f), x - s * 0.15f, y - s * 0.2f, x + s * 0.15f, y + s * 0.17f))
+                fp(path(Offset(x - s * 0.07f, y - s * 0.2f), Offset(x + s * 0.07f, y - s * 0.2f), Offset(x, y)), lt(c, 0.3f))
+                ln(x - s * 0.02f, y - s * 0.24f, x + s * 0.05f, y - s * 0.16f, Color(0xCCFFFFFF), 1.1f)
             }
         }
         Resource.CRYSTAL -> {
-            for ((dx, h) in listOf(-0.28f to 0.35f, 0f to 0.55f, 0.28f to 0.3f)) {
-                val x = cx + dx * s; val y = groundY
-                glow(x, y - h * s * 0.5f, s * 0.3f, ManaBlue, 0.4f)
-                fp(path(Offset(x - s * 0.12f, y), Offset(x - s * 0.05f, y - h * s), Offset(x + s * 0.05f, y - h * s * 0.9f), Offset(x + s * 0.12f, y)), lg(lt(ManaBlue, 0.5f), dk(ManaBlue, 0.2f), x - s * 0.12f, y - h * s, x + s * 0.12f, y))
-                ln(x - s * 0.05f, y - h * s * 0.9f, x - s * 0.03f, y - s * 0.05f, Color(0xAAFFFFFF), 1.2f)
+            for ((dx, h) in listOf(-0.28f to 0.38f, 0f to 0.58f, 0.28f to 0.32f)) {
+                val x = cx + dx * s
+                val y = groundY
+                glow(x, y - h * s * 0.5f, s * 0.32f, ManaBlue, 0.45f)
+                fp(path(Offset(x - s * 0.13f, y), Offset(x - s * 0.05f, y - h * s), Offset(x + s * 0.05f, y - h * s * 0.88f), Offset(x + s * 0.13f, y)), lg(lt(ManaBlue, 0.55f), dk(ManaBlue, 0.25f), x - s * 0.13f, y - h * s, x + s * 0.13f, y))
+                ln(x - s * 0.05f, y - h * s * 0.85f, x - s * 0.02f, y - s * 0.05f, Color(0xCCFFFFFF), 1.3f)
             }
         }
         Resource.AETHER -> {
             for (tt in listOf(Triple(-0.2f, -0.12f, 0.2f), Triple(0.2f, -0.1f, 0.18f), Triple(0f, -0.3f, 0.17f))) {
                 val (dx, dy, r) = tt
-                glow(cx + dx * s, groundY + dy * s, r * s * 1.6f, Color(0xFFB08AE0), 0.5f)
-                circ(cx + dx * s, groundY + dy * s, r * s, Brush.radialGradient(listOf(Color(0xFFF0E2FF), Color(0xFFB07AE8), Color(0xFF5E2E9A)), center = Offset(cx + dx * s - r * s * 0.4f, groundY + dy * s - r * s * 0.4f), radius = r * s * 1.2f))
+                val x = cx + dx * s
+                val y = groundY + dy * s
+                glow(x, y, r * s * 1.8f, Color(0xFFB08AE0), 0.5f)
+                circ(x, y, r * s, Brush.radialGradient(listOf(Color(0xFFF4ECFF), Color(0xFFB07AE8), Color(0xFF5E2E9A)), center = Offset(x - r * s * 0.4f, y - r * s * 0.4f), radius = r * s * 1.2f))
+                drawCircle(Color(0xFFD8B8F0), r * s * 1.35f, Offset(x, y), style = Stroke(1f))
             }
             glow(cx, groundY - s * 0.2f, s * 0.55f, Color(0xFFB07AE8), 0.3f)
         }
@@ -1067,9 +1264,15 @@ fun DrawScope.chest(cx: Float, cy: Float, size: Float) {
     rrect(cx - s * 0.42f, groundY - s * 0.38f, s * 0.84f, s * 0.38f, 3f, wood)
     val lid = Path().apply { moveTo(cx - s * 0.42f, groundY - s * 0.38f); quadraticBezierTo(cx, groundY - s * 0.85f, cx + s * 0.42f, groundY - s * 0.38f); close() }
     drawPath(lid, lg(lt(Color(0xFF9A6432), 0.15f), dk(Color(0xFF9A6432), 0.3f), cx - s * 0.4f, groundY - s * 0.8f, cx + s * 0.4f, groundY - s * 0.38f))
-    for (dx in listOf(-0.3f, 0f, 0.3f)) { ln(cx + dx * s, groundY - s * 0.38f, cx + dx * s, groundY, Gold, s * 0.05f); drawPath(Path().apply { moveTo(cx + dx * s, groundY - s * 0.38f); quadraticBezierTo(cx + dx * s * 0.5f, groundY - s * 0.7f, cx, groundY - s * 0.74f) }, Gold, style = Stroke(s * 0.05f)) }
-    rrect(cx - s * 0.08f, groundY - s * 0.45f, s * 0.16f, s * 0.16f, 2f, vg(GoldLight, GoldDark, groundY - s * 0.45f, groundY - s * 0.29f))
-    glow(cx, groundY - s * 0.3f, s * 0.55f, Gold, 0.22f)
+    for (dx in listOf(-0.3f, 0f, 0.3f)) { ln(cx + dx * s, groundY - s * 0.38f, cx + dx * s, groundY, Gold, s * 0.05f); ln(cx + dx * s - s * 0.02f, groundY - s * 0.36f, cx + dx * s - s * 0.02f, groundY - s * 0.02f, Color(0x55FFFFFF), 1f) }
+    for (dx in listOf(-0.3f, 0.3f)) drawPath(Path().apply { moveTo(cx + dx * s, groundY - s * 0.38f); quadraticBezierTo(cx + dx * s * 0.5f, groundY - s * 0.7f, cx, groundY - s * 0.74f) }, Gold, style = Stroke(s * 0.05f))
+    // Schloss mit Schluesselloch
+    rrect(cx - s * 0.09f, groundY - s * 0.46f, s * 0.18f, s * 0.17f, 2f, vg(GoldLight, GoldDark, groundY - s * 0.46f, groundY - s * 0.29f))
+    drawRect(Color(0xFF2A1808), Offset(cx - s * 0.015f, groundY - s * 0.4f), Size(s * 0.03f, s * 0.06f))
+    circ(cx, groundY - s * 0.38f, s * 0.02f, Color(0xFF2A1808))
+    // Lichte Kante auf dem Deckel
+    drawPath(Path().apply { moveTo(cx - s * 0.4f, groundY - s * 0.38f); quadraticBezierTo(cx, groundY - s * 0.83f, cx + s * 0.4f, groundY - s * 0.38f) }, Color(0x44FFF6D8), style = Stroke(1.3f))
+    glow(cx, groundY - s * 0.3f, s * 0.55f, Gold, 0.25f)
 }
 
 /** Artefakt: schwebender Gegenstand mit Lichtaura. */
@@ -1146,9 +1349,18 @@ fun DrawScope.windmill(cx: Float, cy: Float, size: Float, phase: Float) {
     fp(path(Offset(cx - s * 0.26f, groundY - s * 0.8f), Offset(cx, groundY - s * 1.1f), Offset(cx + s * 0.26f, groundY - s * 0.8f)), vg(Color(0xFFB3553A), Color(0xFF7A2E20), groundY - s * 1.1f, groundY - s * 0.8f))
     val hy = groundY - s * 0.75f
     rotate(phase * 360f, Offset(cx, hy)) {
-        for (i in 0 until 4) { rotate(i * 90f, Offset(cx, hy)) { rrect(cx - s * 0.04f, hy - s * 0.6f, s * 0.08f, s * 0.55f, 1f, vg(Color(0xFFF6F0E0), Color(0xFFC9BFA5), hy - s * 0.6f, hy - s * 0.05f)) } }
+        for (i in 0 until 4) {
+            rotate(i * 90f, Offset(cx, hy)) {
+                // Sparren + Tuch
+                ln(cx, hy, cx, hy - s * 0.62f, Color(0xFF8A7A5A), 1.6f)
+                fp(path(Offset(cx - s * 0.03f, hy - s * 0.58f), Offset(cx + s * 0.02f, hy - s * 0.62f), Offset(cx + s * 0.16f, hy - s * 0.2f), Offset(cx - s * 0.03f, hy - s * 0.18f)), vg(Color(0xFFF6F0E0), Color(0xFFBDB09A), hy - s * 0.62f, hy - s * 0.18f))
+            }
+        }
     }
-    circ(cx, hy, s * 0.06f, Color(0xFF5A4A32))
+    circ(cx, hy, s * 0.065f, Color(0xFF5A4A32))
+    circ(cx - s * 0.015f, hy - s * 0.015f, s * 0.03f, Color(0xFF8A7A5A))
+    // Fensterglanz
+    window(cx - s * 0.06f, groundY - s * 0.6f, s * 0.1f, s * 0.12f)
 }
 
 /** Tränensee / Blutsee. */
@@ -1160,7 +1372,12 @@ fun DrawScope.tear(cx: Float, cy: Float, size: Float, tears: Boolean) {
     glow(cx, groundY - s * 0.1f, s * 0.5f, c, 0.4f)
     val drop = Path().apply { moveTo(cx, groundY - s * 0.95f); cubicTo(cx + s * 0.25f, groundY - s * 0.55f, cx + s * 0.18f, groundY - s * 0.3f, cx, groundY - s * 0.3f); cubicTo(cx - s * 0.18f, groundY - s * 0.3f, cx - s * 0.25f, groundY - s * 0.55f, cx, groundY - s * 0.95f); close() }
     drawPath(drop, Brush.radialGradient(listOf(Color.White, lt(c, 0.4f), c), center = Offset(cx - s * 0.05f, groundY - s * 0.7f), radius = s * 0.45f))
-    circ(cx - s * 0.06f, groundY - s * 0.7f, s * 0.04f, Color.White)
+    drawPath(drop, Color(0x33FFFFFF), style = Stroke(1.2f))
+    circ(cx - s * 0.06f, groundY - s * 0.72f, s * 0.045f, Color.White)
+    circ(cx + s * 0.05f, groundY - s * 0.5f, s * 0.028f, Color(0xB8FFFFFF))
+    // Funkelstrahlen
+    ln(cx - s * 0.2f, groundY - s * 0.85f, cx + s * 0.2f, groundY - s * 0.85f, Color(0x55FFFFFF), 1f)
+    ln(cx, groundY - s * 1.05f, cx, groundY - s * 0.65f, Color(0x55FFFFFF), 1f)
 }
 
 /** Belagerungsmauer. */
